@@ -54,9 +54,17 @@ export function planRecovery({ wasSuspended, ctxState, transportMode = 'direct',
  * @param {number} s.gain          Master gain value (0..1)
  * @param {number|null} s.rms      Analyser RMS (0..1), null if not available
  * @param {number} [s.prevHealth]  Accumulated bad samples from previous call
+ * @param {number} [s.threshold]   Muestras malas consecutivas antes de actuar
+ *   (por defecto HEALTH_THRESHOLD). QA 2026-11-18 — en el arranque, algunos
+ *   OEMs (confirmado Honor/Magic OS) revocan el audio focus del contexto
+ *   repetidamente durante ~20-30s hasta asentarse; cada detección tardía
+ *   deja el motor en silencio más tiempo del necesario y el reintento
+ *   (recoverFade) se escucha como "fade in y colapsa" en bucle. Un umbral
+ *   más bajo durante esa ventana no cambia el comportamiento en reposo
+ *   (ver `simulation.js`, que solo pasa un threshold menor recién arrancado).
  * @returns {{ action: 'resume'|'refade'|'none', health: number }}
  */
-export function evaluateAudioHealth({ isPlaying, ctxState, gain, rms, prevHealth = 0 }) {
+export function evaluateAudioHealth({ isPlaying, ctxState, gain, rms, prevHealth = 0, threshold = HEALTH_THRESHOLD }) {
   // Not playing or no context yet → nothing to do.
   if (!isPlaying || ctxState == null) return { action: 'none', health: 0 };
 
@@ -65,7 +73,7 @@ export function evaluateAudioHealth({ isPlaying, ctxState, gain, rms, prevHealth
   // Context suspended by the OS → count consecutive samples, then resume.
   if (ctxState === 'suspended' || ctxState === 'interrupted') {
     health += 1;
-    if (health >= HEALTH_THRESHOLD) return { action: 'resume', health: 0 };
+    if (health >= threshold) return { action: 'resume', health: 0 };
     return { action: 'none', health };
   }
 
@@ -75,7 +83,7 @@ export function evaluateAudioHealth({ isPlaying, ctxState, gain, rms, prevHealth
   if (gain > 0.02) {
     if (rms !== null && rms < 0.003) {
       health += 1;
-      if (health >= HEALTH_THRESHOLD) return { action: 'refade', health: 0 };
+      if (health >= threshold) return { action: 'refade', health: 0 };
       return { action: 'none', health };
     }
   }

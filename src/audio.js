@@ -270,6 +270,14 @@ export class BinauralEngine {
     this._wave = wave;
     this._playing = true;
     this._sessionId += 1;
+    // QA 2026-11-18 — algunos OEMs (confirmado Honor/Magic OS) revocan el
+    // audio focus del contexto repetidamente en los primeros ~20-30s de una
+    // sesión nueva hasta asentarse. `_startedAt` le permite al watchdog de
+    // simulation.js reaccionar más rápido SOLO durante esa ventana, sin
+    // volver más sensible (con más falsos positivos) la detección en reposo.
+    // Mismo reloj que simulation.loop() (performance.now()), NUNCA Date.now():
+    // se compara contra el `now` de ese loop, que es performance.now().
+    this._startedAt = performance.now();
     this._createSources(base, beat, wave);
     // En modo 'element', arranca el elemento real dentro del gesto de play:
     // es ÉL el que el SO ve como reproducción (MediaSession, audio focus).

@@ -281,8 +281,21 @@ export class SimulationEngine {
     // La condición 'none' es silencio deliberado (control): el watchdog no
     // debe intentar "recuperar" una sesión que no tiene estímulo.
     if (this.isPlaying && this.audio && this.audio.ctx && this.audio._condition !== 'none' && !document.hidden) {
+      // QA 2026-11-18 — confirmado en vivo (Honor/Magic OS): el contexto
+      // puede quedar rebotando suspended/running durante ~20-30s tras un
+      // play recién hecho (el OS revoca el audio focus repetidamente hasta
+      // asentarse). Con el muestreo/umbral de reposo (500ms × 3 muestras =
+      // 1.5s por ciclo) cada rebote deja ~1.5s de silencio antes de que
+      // recoverFade() reaccione, y se repite seguido durante esa ventana —
+      // se oye como "fade in y colapsa" en bucle. Una ventana corta tras el
+      // play reacciona más rápido (150ms × 1 muestra) sin tocar la detección
+      // en reposo, que debe seguir siendo conservadora para no pelear con
+      // caídas de RMS momentáneas normales (ver evaluateAudioHealth).
+      const sinceStart = this.audio._startedAt ? now - this.audio._startedAt : Infinity;
+      const inStartupWindow = sinceStart < 30000;
+      const checkInterval = inStartupWindow ? 150 : 500;
       if (now < this._nextAudioCheck) return;
-      this._nextAudioCheck = now + 500;
+      this._nextAudioCheck = now + checkInterval;
       // La restauración del primer plano ya se encarga de la recuperación.
       const rg = window.__restoreGate;
       if (rg) {
@@ -299,6 +312,7 @@ export class SimulationEngine {
         gain,
         rms,
         prevHealth: this._audioHealth,
+        threshold: inStartupWindow ? 1 : undefined,
       });
       // El analizador está antes del transporte. Señal presente con un
       // reloj MediaStream detenido requiere recuperar la salida, no el grafo.
