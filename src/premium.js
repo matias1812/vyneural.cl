@@ -112,15 +112,17 @@ function pricingPitch(key, plans) {
     const savingsPct = Math.round((1 - plan.amount / yearlyIfMonthly) * 100);
     if (savingsPct <= 0) return null;
     return {
-      badge: `Ahorrás ${savingsPct}%`,
+      badge: `¡Ahorra ${savingsPct}%!`,
       caption: `Equivale a ${clp.format(equivMonthly)}/mes`,
+      comparison: yearlyIfMonthly, comparisonLabel: "12 mensualidades",
       title: `Pagando mes a mes te saldría ${clp.format(yearlyIfMonthly)} al año.`,
     };
   }
   if (key === 'lifetime') {
     const monthsToPayItself = Math.ceil(plan.amount / monthly.amount);
     return {
-      badge: 'Se paga solo',
+      badge: 'Pago único · Ahorro a largo plazo',
+      comparison: monthly.amount * 24, comparisonLabel: "24 mensualidades",
       caption: `En ${monthsToPayItself} meses de uso`,
       title: `Después de ${monthsToPayItself} meses de plan mensual ya lo pagaste — de ahí en más, gratis para siempre.`,
     };
@@ -433,10 +435,11 @@ function renderPlans(plans, status, oneclick) {
       `;
     }
     card.innerHTML = `
-      ${featured ? `<span class="premium-plan-badge">${ICONS.flame} Plan anual</span>` : ''}
+      ${featured ? `<span class="premium-plan-badge">${ICONS.flame} Mejor precio anual</span>` : ''}
       ${key === 'monthly' ? `<span class="premium-ship" aria-hidden="true">${ICONS.rocket}</span>` : ''}
       <h3>${info.icon} ${info.title}</h3>
       <p class="rutina-hint">${info.tagline}</p>
+      ${pitch?.comparison && pitch.comparison > plan.amount ? `<p class="premium-pitch-caption" style="margin-bottom:.15rem"><s>${clp.format(pitch.comparison)}</s> · ${pitch.comparisonLabel}</p>` : ''}
       <p class="premium-price">${priceLine}</p>
       ${pitch ? `
         <div class="premium-pitch-row" title="${pitch.title}">
