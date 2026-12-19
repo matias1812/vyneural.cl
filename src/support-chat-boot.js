@@ -79,7 +79,9 @@ function warmSupportChat() {
  * hiciera, después de la primera carga habría dos handlers y open() correría
  * dos veces por click, duplicando el round-trip de premium/conversación).
  */
+import { signal } from './engagement.js';
 export function openSupportChat() {
+  signal('support_opened', 'support');
   if (api) {
     api.open();
     return;

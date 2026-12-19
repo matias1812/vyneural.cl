@@ -9,6 +9,7 @@
 // quien ya pagó (ver isPremiumUser).
 
 import { getAccessToken } from '../api/client.js';
+import { signal } from '../engagement.js';
 import { listPlans, premiumStatus } from '../api/billing.js';
 import { createPremiumOrbit } from './premium-orbit.js';
 import './premium-gate.css';
@@ -116,6 +117,10 @@ export function openPremiumRequired(message) {
   modal.querySelector('#premium-required-text').textContent = message;
   if (modal.open) return;
   modal.showModal();
+  signal('offer_viewed', 'gate');
+  const link = modal.querySelector('.premium-offer-cta');
+  link.href = link.href.split('#')[0].split('?')[0] + '?via=gate#plan-monthly';
+  link.onclick = () => signal('offer_clicked', 'gate');
   animate();
   const price = modal.querySelector('[data-price]');
   price.hidden = true;

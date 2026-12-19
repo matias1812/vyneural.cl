@@ -296,7 +296,72 @@ function renderActiveBanner(status) {
   banner.classList.add('hidden');
 }
 
+import { signal } from './engagement.js';
+import { openSupportChat } from './support-chat-boot.js';
+import './growth.css';
+
+const via = new URLSearchParams(location.search).get('via');
+const originPlan = ['gate','welcome','progress','loyalty','account','return','reactivation','checkout','renewal'].includes(via) ? via : 'premium';
+let viewed = false;
+import { get as loadPromotion } from './api/client.js';
+let promotionVersion = 0;
+async function highlight(status) {
+  const version = ++promotionVersion;
+  const box = $('coupon-highlight');
+  box.hidden = true;
+  if (!status || status.is_premium || detectNativeBridge()?.platform === 'android') return;
+  const promo = await loadPromotion('/api/v1/spotlight').catch(() => null);
+  if (!promo || version !== promotionVersion) return;
+  box.innerHTML = '<strong></strong><small>Para el plan mensual o anual. Requiere validar tarjeta y se cobra automáticamente al finalizar la prueba. Sujeto a cupos. Revisa el código en tu cuenta antes de pagar.</small><a class="vy-action">Revisar cupón →</a>';
+  box.querySelector('strong').textContent = promo.days + ' días de prueba · Código ' + promo.code;
+  const link = box.querySelector('a');
+  link.href = '/cuenta?promo=' + encodeURIComponent(promo.code) + '#cuenta-coupon-card';
+  link.onclick = () => signal('campaign_click', 'premium');
+  box.hidden = false;
+  signal('campaign_view', 'premium');
+  const expiry = setInterval(() => {
+    if (version !== promotionVersion || Date.now() >= Date.parse(promo.ends)) {
+      clearInterval(expiry);
+      if (version === promotionVersion) box.hidden = true;
+    }
+  }, 30000);
+}
+
+function guide(plans, status) {
+  void highlight(status);
+  const box = $('plan-guide');
+  $('plan-help').onclick = openSupportChat;
+  if (!viewed) {
+    signal('premium_viewed', originPlan);
+    viewed = true;
+  }
+  box.hidden = true;
+  if (status?.is_premium || detectNativeBridge()?.platform === 'android' ||
+      !PLAN_ORDER.every(k => plans[k]?.amount > 0)) return;
+  const input = $('plan-months');
+  const choice = $('plan-choice');
+  const money = n => n.toLocaleString('es-CL', { style: 'currency', currency: 'CLP' });
+  function update() {
+    const months = Number(input.value);
+    const total = { monthly: plans.monthly.amount * months,
+      annual: plans.annual.amount * Math.ceil(months / 12), lifetime: plans.lifetime.amount };
+    const key = PLAN_ORDER.reduce((best,k) => total[k] < total[best] ? k : best);
+    const name = { monthly: 'mensual', annual: 'anual', lifetime: 'de por vida' }[key];
+    const saving = total.monthly - total[key];
+    $('plan-advice').textContent = months + (months === 1 ? ' mes' : ' meses') + ' · ' +
+      money(total[key]) + ' en total' + (saving ? ' · Ahorras ' + money(saving) + ' frente al mensual' : '');
+    choice.textContent = 'Ver plan ' + name + ' →';
+    choice.href = '#plan-' + key;
+    choice.onclick = () => signal('offer_clicked', 'premium', key);
+  }
+  input.oninput = update;
+  input.onchange = () => signal('compare', 'premium');
+  update();
+  box.hidden = false;
+}
+
 function renderPlans(plans, status, oneclick) {
+  guide(plans, status);
   const wrap = $('premium-plans');
   if (!wrap) return;
   lastPremiumStatus = status;
@@ -368,7 +433,7 @@ function renderPlans(plans, status, oneclick) {
       `;
     }
     card.innerHTML = `
-      ${featured ? `<span class="premium-plan-badge">${ICONS.flame} Más elegido</span>` : ''}
+      ${featured ? `<span class="premium-plan-badge">${ICONS.flame} Plan anual</span>` : ''}
       ${key === 'monthly' ? `<span class="premium-ship" aria-hidden="true">${ICONS.rocket}</span>` : ''}
       <h3>${info.icon} ${info.title}</h3>
       <p class="rutina-hint">${info.tagline}</p>
@@ -543,6 +608,7 @@ async function buyPlan(plan, btn, activePlanKey) {
         return;
       }
       const productId = GOOGLE_PLAY_PRODUCT_IDS[plan];
+      signal('checkout_started', originPlan, plan);
       const purchase = await startPlayPurchase(productId, plan !== 'lifetime');
       if (purchase.cancelled) {
         // El usuario cerró el flujo de Play sin comprar — no es un error,
@@ -623,6 +689,7 @@ async function buyPlan(plan, btn, activePlanKey) {
     // "después" desde /cuenta (ver oneclick_finish, que cobra el primer
     // período de una si el usuario no tiene Premium vigente todavía).
     if (plan === 'lifetime') {
+      signal('checkout_started', originPlan, plan);
       const { url, token } = await createPayment(plan);
       // Transbank exige un POST real del navegador con token_ws — no un
       // fetch ni un simple location.href (ver docs del flujo Webpay Plus).
@@ -631,6 +698,7 @@ async function buyPlan(plan, btn, activePlanKey) {
       $('webpay-token').value = token;
       form.submit();
     } else {
+      signal('checkout_started', originPlan, plan);
       const result = await inscribeOneclick(plan);
       if (result.switched) {
         // Ya había una tarjeta activa — el backend cambió el plan directo,
@@ -647,6 +715,7 @@ async function buyPlan(plan, btn, activePlanKey) {
       form.submit();
     }
   } catch (err) {
+    signal('checkout_error', originPlan, plan);
     clearTimeout(timer);
     btn.disabled = false;
     btn.textContent = originalLabel;

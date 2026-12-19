@@ -49,7 +49,7 @@
             <a href="#cuenta-admin-coupon-sales-card">Ventas por cupón</a>
             <a href="#cuenta-admin-sales-card">Ventas</a>
             <a href="#cuenta-admin-accounting-card">Contabilidad</a>
-            <a href="#cuenta-admin-analytics-card">Uso por plataforma</a>
+            <a href="#cuenta-admin-analytics-card">Escucha, ventas y CRM</a>
             <a href="#cuenta-admin-support-card">Soporte</a>
             <a href="#cuenta-admin-contracts-card">Contratos</a>
             <a href="#cuenta-admin-google-play-codes-card">Google Play</a>
@@ -249,7 +249,7 @@
 
         <div class="page-card admin-accounting-card-full" id="cuenta-admin-analytics-card">
           <div class="rutina-head">
-            <h3>📊 Uso por plataforma</h3>
+            <h3>Escucha, ventas y CRM</h3>
           </div>
           <form id="admin-analytics-form" class="cuenta-form">
             <div class="cuenta-form-row">
@@ -266,6 +266,19 @@
             </div>
             <div class="auth-error hidden" id="admin-analytics-error" role="alert"></div>
           </form>
+          <details class="vy-insight">
+            <summary>Destacar un cupón en Premium web</summary>
+            <p id="promo-state" role="status"></p>
+            <form class="cuenta-form" id="promo-editor">
+              <label>Código activo <input required maxlength="32" name="code"></label>
+              <label>Desde <input type="datetime-local" name="starts" required></label>
+              <label>Hasta <input type="datetime-local" name="ends" required></label>
+              <small>Hora de este dispositivo. Cambia la difusión, sin modificar la validez del código ni las comisiones. Reemplaza la promoción anterior.</small>
+              <button class="cuenta-btn" type="submit">Programar promoción</button>
+              <button class="cuenta-btn" id="remove-promo" type="button">Retirar del escaparate</button>
+            </form>
+          </details>
+          <section id="growth-report" class="vy-insight" aria-live="polite"></section>
           <div id="admin-analytics-summary"></div>
         </div>
 
@@ -298,6 +311,18 @@
                   <span class="admin-conn-dot is-down" id="admin-support-chat-conn-dot" title="Sincronizando (sin conexión en vivo)" aria-hidden="true"></span>
                 </div>
                 <div class="admin-chat" id="admin-support-chat-messages"></div>
+                <label id="topic-box">Seguimiento
+                  <select id="support-topic" class="cuenta-btn">
+                    <option>Consulta</option><option>Venta</option><option>Pago</option><option>Seguimiento</option><option>Técnico</option>
+                  </select>
+                  <small id="topic-state" role="status"></small>
+                </label>
+                <select id="quick-answer" class="cuenta-btn" aria-label="Insertar respuesta sin enviar">
+                  <option value="">Insertar respuesta…</option>
+                  <option value="¿Qué te gustaría hacer con Premium? Puedo ayudarte a comparar el plan mensual, el anual y el acceso de por vida.">Comparar planes</option>
+                  <option value="¿Compraste desde Android o desde la web? Inicia sesión con tu cuenta original. Si el cobro ya aparece, evita repetirlo mientras lo revisamos.">Recuperar compra</option>
+                  <option value="¿En qué paso se detuvo el pago? Puedes enviarnos el mensaje de error sin incluir datos de tarjeta ni claves.">Problema de pago</option>
+                </select>
                 <form class="cuenta-form admin-support-reply-form" id="admin-support-reply-form">
                   <div class="admin-inline-row">
                     <input type="text" class="admin-support-reply-input" id="admin-support-reply-input" aria-label="Respuesta de soporte" placeholder="Responder…" maxlength="2000" required />

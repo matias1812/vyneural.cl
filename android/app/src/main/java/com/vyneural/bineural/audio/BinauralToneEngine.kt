@@ -329,6 +329,7 @@ class BinauralToneEngine {
                     val w = tr.write(samples, off, samples.size - off)
                     if (w < 0) return
                     if (w == 0) Thread.sleep(2)
+                    if (currentGain > SILENT_GAIN && w > 0) audioFrames.addAndGet((w / 2).toLong())
                     off += w
                 }
                 if (track === tr) gain.set(currentGain)
@@ -350,7 +351,9 @@ class BinauralToneEngine {
         }
     }
 
-    private companion object {
+    companion object {
+        private val audioFrames = java.util.concurrent.atomic.AtomicLong()
+        fun renderedSeconds(): Double = audioFrames.get() / 44100.0
         // Los dos coeficientes son POR BLOQUE de `blockSamples` frames
         // (2048 @ 44,1 kHz ≈ 46,4 ms), no por segundo.
         /** Subida (play/resume/volumen arriba/fin de duck): entrada suave,

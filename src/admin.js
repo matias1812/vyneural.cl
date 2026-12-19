@@ -993,7 +993,11 @@ async function pollAdminSupportMessages(conversationId, container) {
 /** Muestra en el panel derecho (fijo) una conversación YA cerrada: sin chat
  * ni formulario de respuesta (el backend purga el texto de los mensajes al
  * cerrar, data-minimization), solo email + rating (★) + fecha de cierre. */
+import { put as putTopic } from './api/client.js';
+
 function showResolvedConversation(conversationId) {
+  $('topic-box').hidden = true;
+  $('quick-answer').hidden = true;
   closeAdminSupportConversation();
   adminSupportOpenId = conversationId;
   const item = adminSupportResolvedItems.find((c) => c.id === conversationId);
@@ -1016,6 +1020,28 @@ async function openAdminSupportConversation(conversationId) {
   const view = adminSupportView;
   adminSupportOpenId = conversationId;
   const item = adminSupportPendingItems.find((c) => c.id === conversationId);
+  $('topic-box').hidden = false;
+  $('quick-answer').hidden = false;
+  const topic = $('support-topic');
+  topic.value = item?.topic || 'Consulta';
+  topic.disabled = false;
+  $('topic-state').textContent = '';
+  topic.onchange = async () => {
+    topic.disabled = true;
+    try {
+      const result = await putTopic('/api/v1/admin/support-topic/' + conversationId, { topic:topic.value });
+      if (item) item.topic = result.topic;
+      if (adminSupportOpenId === conversationId) {
+        $('topic-state').textContent = 'Guardado';
+        renderAdminSupportList();
+      }
+    } catch {
+      if (adminSupportOpenId === conversationId) {
+        topic.value = item?.topic || 'Consulta';
+        $('topic-state').textContent = 'No se guardó';
+      }
+    } finally { if (adminSupportOpenId === conversationId) topic.disabled = false; }
+  };
   $('admin-support-chat-empty').classList.add('hidden');
   $('admin-support-chat-active').classList.remove('hidden');
   $('admin-support-chat-header-email').textContent = (item && item.user_email) || '';
@@ -1089,6 +1115,7 @@ function renderAdminSupportRow(c) {
           <b>${escapeHtml(email)}</b>
           ${awaitingReply ? '<span class="admin-support-reply-dot" title="Esperando tu respuesta" aria-label="Esperando tu respuesta"></span>' : ''}
         </span>
+        <small>${c.premium ? 'Premium' : 'Gratis'} · ${escapeHtml(c.topic || 'Consulta')}</small>
         <small class="admin-support-preview">${preview ? `"${preview}"` : `${c.message_count ?? 0} mensajes`}</small>
       </span>
       <span class="admin-support-summary-time">${fmtDateOrDash(c.last_message_at)}</span>
@@ -1844,10 +1871,13 @@ function renderUsageAnalytics(data) {
   summaryEl.innerHTML = html || '<p class="cuenta-empty">Sin datos para el período seleccionado.</p>';
 }
 
+import { loadGrowth } from './growth-admin.js';
+
 async function loadUsageAnalytics() {
   const summaryEl = $('admin-analytics-summary');
   const daysInput = $('admin-analytics-days');
   const days = parseInt(daysInput?.value || '30', 10);
+  void loadGrowth(days);
   if (summaryEl) summaryEl.innerHTML = '<p class="cuenta-empty">Cargando…</p>';
   try {
     const data = await getUsageAnalytics(days);
@@ -1858,6 +1888,13 @@ async function loadUsageAnalytics() {
 }
 
 function wireUsageAnalyticsForm() {
+  $('quick-answer').onchange = e => {
+    const input = $('admin-support-reply-input');
+    input.value = [input.value, e.target.value].filter(Boolean).join(' ');
+    e.target.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  };
   const form = $('admin-analytics-form');
   if (!form) return;
   form.addEventListener('submit', (e) => {

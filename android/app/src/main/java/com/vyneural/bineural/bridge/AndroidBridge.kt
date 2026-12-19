@@ -382,6 +382,7 @@ class AndroidBridge(
                     val d = JSONObject()
                         .put("provider", "native")
                         .put("audioActive", Diagnostics.audioActive)
+                        .put("renderedSeconds", com.vyneural.bineural.audio.BinauralToneEngine.renderedSeconds())
                         .put("serviceRunning", AudioForegroundService.isRunning(context))
                         .put("focusState", Diagnostics.focusState)
                         .put("focusReacquireCount", Diagnostics.focusReacquireCount)

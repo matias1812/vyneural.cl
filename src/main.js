@@ -83,6 +83,9 @@ import { syncFavoriteToCloud, syncUnfavoriteFromCloud } from './api/fav-sync.js'
 import { createFrequency, listFrequencies } from './api/frequencies.js';
 // Bloqueo Premium del modo Personalizado (aditivo): mismo criterio en el
 // generador y en /cuenta, ver src/ui/premium-gate.js.
+import { createMeter } from './core/listening.js';
+import { sessionSignal } from './engagement.js';
+import { showProgress } from './progress.js';
 import { isPremiumUser, invalidatePremiumCache, openPremiumRequired } from './ui/premium-gate.js';
 import { initLampColor } from './ui/lamp-color.js';
 // Alarmas en la nube (P6-FEAT-001): la alarma del generador se sincroniza al
@@ -392,6 +395,7 @@ function syncUiWithNativeSession() {
   // UI y el visualizador web (mudo). El estado real lo sigue poseyendo el SO.
   playing = true;
   sessionStartTime = Date.now();
+  meter.start(true);
   lifecycle.transition('start');
   audioState.transition('system_play', { reason: 'page-reload-sync' });
   // R1 — tras el resync con sesión nativa activa, la máquina debe llegar a
@@ -757,6 +761,26 @@ let timerInterval = null;
 let pausedRemainingMs = null;
 let accentColor = STATES[0].color;
 let sessionStartTime = 0;
+let emitPlayback = () => {};
+function audioBand() {
+  const beat = currentParams().beat;
+  if (!(beat > 0)) return 'player';
+  return beat < 4 ? 'delta' : beat < 8 ? 'theta' : beat < 13 ? 'alpha' : beat < 30 ? 'beta' : 'gamma';
+}
+const meter = createMeter(() => {
+  try {
+    const bridge = nativeAudio();
+    if (bridge) return parseBridgeResponse(bridge.getAudioState())?.renderedSeconds;
+    return volumeLevel > 0 ? simulation.audio.ctx?.currentTime : undefined;
+  } catch { return undefined; }
+}, (kind, id, seconds) => {
+  if (kind === 'started') emitPlayback = sessionSignal();
+  try { emitPlayback(kind, audioBand(), '', id, seconds); } catch { /* El audio tiene prioridad. */ }
+},
+() => globalThis.crypto?.randomUUID?.() || String(Date.now()));
+setInterval(() => meter.tick(), 30000);
+window.addEventListener('pagehide', () => meter.tick());
+document.addEventListener('visibilitychange', () => meter.tick());
 let sessionAmbient = []; // ambientes activos al iniciar la sesión (para el resumen)
 let fading = false;
 // Colores del visualizador (se inicializan aquí para que estén disponibles
@@ -1215,6 +1239,7 @@ function start({ resume = false, source = 'ui-play' } = {}) {
     // servicio nativo (P5.3 — la WebView solo dibuja).
     startAnchor();
   }
+  meter.start(freshSession);
   setAudioProvider(nb ? 'native' : 'web');
   playBtn.classList.add('playing');
   playBtn.innerHTML = ICONS.pause;
@@ -1280,6 +1305,7 @@ function stopAnchor() {
 }
 
 function stop(withSummary) {
+  meter.end(!!withSummary);
   traceCausal('STOP', withSummary ? 'timer-complete' : 'user-stop', {
     from: audioState.state,
   });
@@ -1337,6 +1363,7 @@ setInterval(async () => {
 // se sincroniza la UI y el visualizador web (mudo), sin reenviar STOP al
 // servicio, así un play posterior retoma la MISMA sesión nativa.
 function pauseSession(source = 'lock-screen') {
+  meter.pause();
   if (!playing) return;
   // P5.2 — protocolo simétrico: la pausa de la UI/teclado/API también pausa el
   // servicio nativo (antes solo se sincronizaba la UI y el motor nativo seguía
@@ -1396,12 +1423,14 @@ function resumeSession(source = 'lock-screen') {
 // localStorage y refresca el resumen del día.
 function recordHistory() {
   if (!sessionStartTime) return;
-  const durMin = Math.max(1, Math.round((Date.now() - sessionStartTime) / 60000));
+  const seconds = meter.seconds();
+  if (!seconds) { sessionStartTime = 0; return; }
+  const durMin = Math.max(1, Math.round(seconds / 60));
   const rec = {
     id: selected.id,
     name: selected.name,
     band: selected.band,
-    min: durMin,
+    min: durMin, seconds,
     ts: Date.now(),
   };
   const h = sanitizeHistory(lsGet(LS_HISTORY, []));
@@ -1415,6 +1444,11 @@ function recordHistory() {
 // El historial vive en el botón con forma de reloj (esquina superior
 // izquierda del visualizador): solo el icono, y el resumen del día se
 // muestra como tooltip. La lista completa está en el modal.
+function historyDuration(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? minutes + ' min ' + seconds % 60 + ' s' : seconds + ' s';
+}
+
 function updateHistory() {
   const btn = document.getElementById('history-btn');
   if (!btn) return;
@@ -1422,8 +1456,7 @@ function updateHistory() {
   const h = sanitizeHistory(lsGet(LS_HISTORY, []));
   const today = h.filter((r) => new Date(r.ts).toDateString() === new Date().toDateString());
   if (today.length) {
-    const mins = today.reduce((a, r) => a + r.min, 0);
-    const hm = mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
+    const hm = historyDuration(today.reduce((a, r) => a + (r.seconds ?? r.min * 60), 0));
     btn.setAttribute('aria-label', `Historial de sesiones · ${hm} hoy`);
     btn.title = `Historial de sesiones · ${hm} hoy`;
   } else {
@@ -1434,6 +1467,7 @@ function updateHistory() {
 
 function openHistory() {
   renderHistory();
+  showProgress(sanitizeHistory(lsGet(LS_HISTORY, [])), isPremiumUser, 'history-progress');
   document.getElementById('history-modal').classList.remove('hidden');
 }
 
@@ -1448,8 +1482,7 @@ function renderHistory() {
   const empty = document.getElementById('history-empty');
   const today = h.filter((r) => new Date(r.ts).toDateString() === new Date().toDateString());
   if (today.length) {
-    const mins = today.reduce((a, r) => a + r.min, 0);
-    const hm = mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
+    const hm = historyDuration(today.reduce((a, r) => a + (r.seconds ?? r.min * 60), 0));
     todayEl.classList.remove('hidden');
     todayEl.innerHTML = `${ICONS.clock} Hoy: <b>${hm}</b> de práctica · ${today.length} ${today.length === 1 ? 'sesión' : 'sesiones'}`;
   } else {
@@ -1472,7 +1505,7 @@ function renderHistory() {
     li.innerHTML = `
       <span class="hl-icon" style="color:${state ? state.color : 'var(--accent)'}">${state ? state.icon : ICONS.history}</span>
       <span class="hl-main"><b>${r.name}</b><small>${r.band} · ${when}</small></span>
-      <span class="hl-min">${r.min} min</span>
+      <span class="hl-min">${historyDuration(r.seconds ?? r.min * 60)}</span>
     `;
     li.addEventListener('click', () => {
       const st = STATES.find((s) => s.id === r.id);
@@ -1611,7 +1644,7 @@ const summaryModal = document.getElementById('summary-modal');
 const AMBIENT_NAMES = { lluvia: 'Lluvia', rio: 'Río', bosque: 'Bosque', pajaros: 'Pájaros', oceano: 'Océano', fuego: 'Fuego' };
 
 function captureSessionSummary() {
-  const elapsed = Math.max(0, Math.round((Date.now() - sessionStartTime) / 1000));
+  const elapsed = meter.seconds();
   const p = currentParams();
   const amb = sessionAmbient.map((t) => AMBIENT_NAMES[t] || t);
   return {
@@ -1625,6 +1658,7 @@ function captureSessionSummary() {
 }
 
 function showSessionSummary(s) {
+  showProgress(sanitizeHistory(lsGet(LS_HISTORY, [])), isPremiumUser);
   if (!summaryModal) return;
   document.getElementById('summary-duration').textContent =
     s.elapsed >= 60 ? `${Math.floor(s.elapsed / 60)} min ${s.elapsed % 60} s` : `${s.elapsed} s`;
@@ -1820,7 +1854,10 @@ if (seqCancelBtn) {
 // Aplica un nivel de volumen compartido por el slider de las gotas y el del
 // modo girado.
 function setVolume(v) {
+  const muting = (volumeLevel > 0) !== (parseFloat(v) > 0);
+  if (muting) meter.tick();
   volumeLevel = parseFloat(v);
+  if (muting) meter.tick();
   volume.value = String(volumeLevel);
   if (volumeLabel) volumeLabel.textContent = `${Math.round(volumeLevel * 100)}%`;
   // APK: el nivel real lo aplica el servicio nativo (la web está muda); no

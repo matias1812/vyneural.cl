@@ -78,6 +78,7 @@ export function sanitizeHistory(raw) {
       name: typeof r.name === 'string' ? r.name : r.id,
       band: typeof r.band === 'string' ? r.band : '',
       min: Math.max(1, Math.round(r.min)),
+      ...(Number.isFinite(r.seconds) ? { seconds: r.seconds } : {}),
       ts: r.ts,
     }));
 }

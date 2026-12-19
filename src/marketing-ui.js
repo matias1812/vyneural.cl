@@ -5,7 +5,7 @@ export const MARKETING_CONTENT_PREFERENCES = Object.freeze([
   'guides_exercises', 'product_updates', 'educational_content', 'offers', 'community',
 ]);
 export const MARKETING_STAGES = Object.freeze([
-  'prospect', 'trial', 'active_customer', 'former_customer',
+  'prospect', 'trial', 'subscriber', 'active_customer', 'former_customer',
 ]);
 
 const GOAL_LABELS = Object.freeze({
@@ -24,6 +24,7 @@ const GOAL_LABELS = Object.freeze({
 const STAGE_LABELS = Object.freeze({
   prospect: 'Estás explorando Vyneural',
   trial: 'Tienes un período de prueba activo',
+  subscriber: 'Tienes acceso Premium sin cobro registrado',
   active_customer: 'Tienes un plan activo',
   former_customer: 'Tu plan anterior ya no está activo',
 });

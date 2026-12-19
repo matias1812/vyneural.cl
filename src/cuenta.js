@@ -1,3 +1,5 @@
+import { wireMeasurement, signal } from './engagement.js';
+import './growth.css';
 // src/cuenta.js
 // Página /cuenta — vista de usuario consumiendo los endpoints del backend:
 // perfil (auth/me), favoritos, frecuencias, alarmas y push. La gestión de
@@ -740,6 +742,8 @@ function wireCouponButton() {
   const switchEl = $('cuenta-coupon-switch');
   const switchLabel = $('cuenta-coupon-switch-label');
   const errorEl = $('cuenta-coupon-error');
+  const promo = new URLSearchParams(location.search).get('promo');
+  if (input && promo && promo.length <= 32) input.value = promo;
   if (lookupBtn) lookupBtn.addEventListener('click', lookupCouponCode);
   if (input) {
     input.addEventListener('keydown', (e) => {
@@ -1141,11 +1145,13 @@ async function loadMarketingProfile() {
 }
 
 function wireMarketing() {
-  // Las 4 preguntas de marketing (goal/content_preferences/discovery/
-  // satisfaction) se responden únicamente en el stepper progresivo de
-  // onboarding (ui/onboarding-modal.js, showEditFlow()), disparado durante
-  // el uso de la app — no hay botón de edición manual en /cuenta. Acá solo
-  // queda el control de suscripción a correos (consentimiento DOI).
+  wireMeasurement($('usage-optin'));
+  $('edit-topics').onclick = async () => {
+    const { showEditFlow } = await import('./ui/onboarding-modal.js');
+    await showEditFlow('content_preferences');
+  };
+  $('cuenta-coupon-lookup')?.addEventListener('click', () => signal('referral', 'account'));
+  $('cuenta-premium-link')?.addEventListener('click', () => signal('offer_clicked', 'account'));
   const consentButton = $('marketing-consent-action');
   if (consentButton) consentButton.addEventListener('click', async () => {
     const error = $('marketing-consent-error');

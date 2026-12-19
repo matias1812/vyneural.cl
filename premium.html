@@ -125,6 +125,19 @@
             <p id="premium-active-text"></p>
           </div>
 
+          <aside class="vy-insight" id="coupon-highlight" hidden></aside>
+          <section class="vy-insight" id="plan-guide" hidden>
+            <strong>¿Cuántos meses quieres usar Premium?</strong>
+            <input type="range" min="1" max="36" value="12" id="plan-months" aria-label="Meses de uso">
+            <output id="plan-advice" for="plan-months" aria-live="polite"></output>
+            <a class="vy-action" id="plan-choice">Ver plan</a>
+            <small>Comparamos pagos completos a precios actuales, sin cupones. Cada período mensual cubre 30 días.</small>
+          </section>
+          <details class="vy-insight">
+            <summary>¿Dudas antes de comprar?</summary>
+            <p>Mensual y anual se renuevan automáticamente. De por vida se paga una vez. Si ya compraste, inicia sesión con tu cuenta original antes de volver a pagar.</p>
+            <button type="button" class="vy-action" id="plan-help">Hablar con soporte</button>
+          </details>
           <div class="card-grid" id="premium-plans">
             <p class="cuenta-empty">Cargando planes…</p>
           </div>
