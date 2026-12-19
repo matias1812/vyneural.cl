@@ -111,7 +111,9 @@ function createOffer() {
   return { modal, animate };
 }
 
+import { sessionActive } from '../session-promotion.js';
 export function openPremiumRequired(message) {
+  if (sessionActive()) return;
   offer ??= createOffer();
   const { modal, animate } = offer;
   modal.querySelector('#premium-required-text').textContent = message;

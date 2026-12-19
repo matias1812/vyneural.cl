@@ -1,6 +1,7 @@
 import { signal, undecided, setMeasurement } from './engagement.js';
 import { listPlans } from './api/billing.js';
 import './growth.css';
+import { sessionActive } from './session-promotion.js';
 
 export async function showProgress(history, premium, target = 'listening-progress') {
   const box = document.getElementById(target);
@@ -55,4 +56,35 @@ export async function showProgress(history, premium, target = 'listening-progres
     note.textContent = 'Ahorra ' + savings + '% con el anual frente a 12 pagos mensuales.';
     row.append(note);
   }
+}
+
+let idleVersion = 0;
+export async function showIdleOffer(premium) {
+  const box = document.getElementById('idle-premium');
+  if (!box) return;
+  const version = ++idleVersion;
+  box.hidden = true;
+  if (sessionActive() || await premium().catch(() => true)) return;
+  const data = await listPlans().catch(() => null);
+  if (version !== idleVersion || sessionActive() || !data?.plans) return;
+  const monthly = data.plans.monthly?.amount;
+  const annual = data.plans.annual?.amount;
+  const native = Boolean(window.AndroidBridge || window.AndroidBridgeNative);
+  const saving = 12 * monthly - annual;
+  if (!native && !(saving > 0 && annual > 0)) return;
+  box.innerHTML = '<small>PREMIUM · PLAN ANUAL</small><strong></strong><span></span><a class="vy-action">Ver planes y beneficios →</a>';
+  const money = value => new Intl.NumberFormat('es-CL', {style:'currency',currency:'CLP'}).format(value);
+  box.querySelector('strong').textContent = native ? 'Desbloquea todas las experiencias' : 'Ahorra ' + money(saving) + ' al año';
+  box.querySelector('span').textContent = native ? 'Compara los precios disponibles en Google Play.' : money(annual) + ' al año frente a ' + money(monthly*12) + ' en 12 mensualidades.';
+  const link = box.querySelector('a');
+  link.href = (location.protocol === 'file:' ? './premium.html' : '/premium') + '?via=welcome#plan-annual';
+  link.onclick = () => signal('offer_clicked','welcome','annual');
+  box.hidden = false;
+  const observer = new IntersectionObserver(entries => {
+    if (!sessionActive() && entries.some(e => e.isIntersecting)) {
+      signal('offer_viewed','welcome','annual');
+      observer.disconnect();
+    }
+  });
+  observer.observe(box);
 }

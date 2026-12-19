@@ -50,7 +50,9 @@ function handleResolved(step, count, result) {
   saveState(state);
 }
 
+import { sessionActive } from './session-promotion.js';
 export async function evaluateOnboarding() {
+  if (sessionActive()) return;
   if (evaluating) return;
   if (!getAccessToken()) return;
   evaluating = true;
@@ -78,6 +80,7 @@ export async function evaluateOnboarding() {
     }
 
     const mod = await import('./ui/onboarding-modal.js');
+    if (sessionActive()) return;
     mod.showMilestoneStep(step, {
       profile,
       onResolved: (result) => handleResolved(step, count, result),

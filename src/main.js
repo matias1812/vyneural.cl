@@ -85,7 +85,8 @@ import { createFrequency, listFrequencies } from './api/frequencies.js';
 // generador y en /cuenta, ver src/ui/premium-gate.js.
 import { createMeter } from './core/listening.js';
 import { sessionSignal } from './engagement.js';
-import { showProgress } from './progress.js';
+import { showProgress, showIdleOffer } from './progress.js';
+import { setSessionActive } from './session-promotion.js';
 import { isPremiumUser, invalidatePremiumCache, openPremiumRequired } from './ui/premium-gate.js';
 import { initLampColor } from './ui/lamp-color.js';
 // Alarmas en la nube (P6-FEAT-001): la alarma del generador se sincroniza al
@@ -395,6 +396,7 @@ function syncUiWithNativeSession() {
   // UI y el visualizador web (mudo). El estado real lo sigue poseyendo el SO.
   playing = true;
   sessionStartTime = Date.now();
+  setSessionActive(true);
   meter.start(true);
   lifecycle.transition('start');
   audioState.transition('system_play', { reason: 'page-reload-sync' });
@@ -1239,6 +1241,7 @@ function start({ resume = false, source = 'ui-play' } = {}) {
     // servicio nativo (P5.3 — la WebView solo dibuja).
     startAnchor();
   }
+  setSessionActive(true);
   meter.start(freshSession);
   setAudioProvider(nb ? 'native' : 'web');
   playBtn.classList.add('playing');
@@ -1324,6 +1327,8 @@ function stop(withSummary) {
   disarmSeqTimer();
   const summary = withSummary ? captureSessionSummary() : null;
   recordHistory();
+  setSessionActive(false);
+  void showIdleOffer(isPremiumUser);
   saveSession();
   // Cierre sincronizado (P31): audio, UI, MediaSession, timer y registro de
   // eventos quedan alineados; nunca dejan MediaSession en 'playing' con la
@@ -5803,3 +5808,6 @@ if (comoFunciona) {
     }
   });
 }
+
+void showIdleOffer(isPremiumUser);
+document.addEventListener('vyneural:auth', () => void showIdleOffer(isPremiumUser));

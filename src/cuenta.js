@@ -431,6 +431,7 @@ function renderPremium(status, oneclick) {
   if (!badge || !text) return;
   currentPremiumPlan = status ? status.current_plan : null;
 
+  if (link && status && !status.is_premium) link.textContent = 'Explorar Premium · compara el ahorro anual';
   if (!status) {
     badge.textContent = 'Sin datos';
     badge.className = 'roadmap-status rs-bad';
