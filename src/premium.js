@@ -105,7 +105,10 @@ const FEATURES = [
 function pricingPitch(key, plans) {
   const monthly = plans.monthly;
   const plan = plans[key];
-  if (!monthly || !plan || key === 'monthly') return null;
+  if (!monthly || !plan) return null;
+  if (key === 'monthly') return {
+    badge: 'Precio de entrada', caption: `Solo ${clp.format(Math.round(plan.amount / (plan.days || 30)))}/día aprox.`, title: 'Acceso completo con pago mensual.'
+  };
   if (key === 'annual' && plan.days) {
     const equivMonthly = Math.round(plan.amount / 12);
     const yearlyIfMonthly = monthly.amount * 12;
@@ -121,9 +124,9 @@ function pricingPitch(key, plans) {
   if (key === 'lifetime') {
     const monthsToPayItself = Math.ceil(plan.amount / monthly.amount);
     return {
-      badge: 'Pago único · Ahorro a largo plazo',
+      badge: `¡Ahorra ${Math.max(0, Math.round((1 - plan.amount / (monthly.amount * 24)) * 100))}%!`,
       comparison: monthly.amount * 24, comparisonLabel: "24 mensualidades",
-      caption: `En ${monthsToPayItself} meses de uso`,
+      caption: `Pago único · se amortiza en ${monthsToPayItself} meses`,
       title: `Después de ${monthsToPayItself} meses de plan mensual ya lo pagaste — de ahí en más, gratis para siempre.`,
     };
   }
@@ -435,7 +438,7 @@ function renderPlans(plans, status, oneclick) {
       `;
     }
     card.innerHTML = `
-      ${featured ? `<span class="premium-plan-badge">${ICONS.flame} Mejor precio anual</span>` : ''}
+      <span class="premium-plan-badge">${key === 'annual' ? '🔥 Mejor ahorro anual' : key === 'monthly' ? '⚡ Acceso flexible' : '✦ Acceso para siempre'}</span>
       ${key === 'monthly' ? `<span class="premium-ship" aria-hidden="true">${ICONS.rocket}</span>` : ''}
       <h3>${info.icon} ${info.title}</h3>
       <p class="rutina-hint">${info.tagline}</p>
