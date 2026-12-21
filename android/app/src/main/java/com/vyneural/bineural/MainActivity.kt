@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
         Diagnostics.bridgeStatus = "PENDING"
 
         webView = WebView(this)
+        webView.setBackgroundColor(getColor(R.color.ic_launcher_background))
         setContentView(webView)
         // P8 — antes el permiso de notificaciones era estrictamente "bajo
         // demanda" (el usuario tenía que entrar a la campana y tocar

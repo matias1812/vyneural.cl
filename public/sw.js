@@ -6,7 +6,7 @@
 // handler. El bump fuerza a limpiar cualquier respuesta de API vieja que
 // hubiera quedado guardada en v3 antes de este fix.
 const CACHE = 'vyneural-v4';
-const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon.svg?v=2', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

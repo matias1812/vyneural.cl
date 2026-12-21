@@ -301,7 +301,7 @@ function modalHTML() {
   <div class="auth-modal hidden" id="auth-modal" role="dialog" aria-modal="true" aria-label="Iniciar sesión o crear cuenta">
     <div class="auth-card">
       <div class="auth-head">
-        <span class="auth-logo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span class="auth-logo"><img src="${location.protocol === 'file:' ? './icons/icon-192.png' : '/icons/icon-192.png'}" width="42" height="42" alt=""></span>
         <div class="auth-title-wrap">
           <h3 id="auth-title">Iniciar sesión</h3>
           <p id="auth-sub">Tu cuenta sincroniza favoritos, frecuencias y rutinas entre dispositivos.</p>

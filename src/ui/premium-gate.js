@@ -53,7 +53,7 @@ function createOffer() {
   modal.innerHTML = `
     <div class="premium-offer-visual" aria-hidden="true"><canvas width="480" height="240" hidden></canvas></div>
     <div class="premium-offer-brand">
-      <span class="premium-offer-brand-icon"><img src="${location.protocol === 'file:' ? './icon.svg' : '/icon.svg'}" alt="" width="18" height="18"></span>
+      <span class="premium-offer-brand-icon"><img src="${location.protocol === 'file:' ? './icons/icon-192.png' : '/icons/icon-192.png'}" alt="" width="34" height="34"></span>
       Vyneural
     </div>
     <button type="button" class="premium-offer-close" aria-label="Cerrar oferta" autofocus>✕</button>
@@ -68,8 +68,6 @@ function createOffer() {
       <p class="premium-offer-terms">Renovación cada 30 días. Cancela cuando quieras desde tu cuenta.</p>
     </div>`;
   const canvas = modal.querySelector('canvas');
-  const navbarIcon = document.querySelector('.site-nav .site-brand .brand-ico svg');
-  if (navbarIcon) modal.querySelector('.premium-offer-brand-icon').replaceChildren(navbarIcon.cloneNode(true));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame;
   let draw;
