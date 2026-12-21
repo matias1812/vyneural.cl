@@ -783,9 +783,11 @@ a:hover {
 }
 
 .premium-price-reference s {
-  color: var(--text-dim);
-  font-size: 1rem;
-  font-weight: 650;
+  color: #e1c6cf;
+  font-size: 1.15rem;
+  font-weight: 750;
+  text-decoration-color: #fb7185;
+  text-decoration-thickness: 2px;
 }
 
 .premium-deal .premium-price {
@@ -798,6 +800,11 @@ a:hover {
   white-space: normal;
   color: #0b0d1a;
   text-shadow: none;
+  background: linear-gradient(105deg, #ffe8a3, #ffca70);
+  font-size: .86rem;
+  font-weight: 850;
+  border-radius: 6px 12px 12px 6px;
+  box-shadow: 0 5px 18px -7px #ffdb90a0;
 }
 
 .premium-plan h3 {

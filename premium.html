@@ -96,36 +96,25 @@
       </nav>
 
       <header class="page-hero">
-        <span class="page-kicker">Vyneural Premium</span>
-        <h1>Llevá tu práctica al día a día.</h1>
+        <span class="page-kicker">✦ Ofertas Vyneural Premium</span>
+        <h1>¡Tu momento de disfrutar Premium!</h1>
         <p class="page-lead">
-          Escuchá 26 presets gratis. Con Premium podés guardar frecuencias personalizadas,
-          armar itinerarios con alarmas y acceder a la serie Solfeggio completa, las resonancias
-          Schumann y los presets inspirados en Gateway y Hemi-Sync.
+          Elige tu oferta y desbloquea todas las experiencias, frecuencias personalizadas,
+          rutinas y alarmas ilimitadas.
         </p>
       </header>
 
       <div class="page-body">
-        <div class="page-card hidden" id="premium-gate">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-          <h2>Elegí un plan y creá tu cuenta al pagar</h2>
-          <p>
-            Mirá los planes libremente acá abajo. Para comprar necesitás una cuenta
-            (Premium se ata a tu cuenta para que te siga en todos tus dispositivos) — te
-            la pedimos recién al tocar "Comprar", es gratis e instantánea.
-          </p>
-          <div class="cuenta-gate-actions">
-            <button type="button" class="hero-cta" id="premium-login-btn">Iniciar sesión</button>
-            <button type="button" class="hero-cta hero-cta-ghost" id="premium-register-btn">Crear cuenta</button>
-          </div>
-        </div>
-
         <div id="premium-content">
           <div class="page-card hidden" id="premium-active-banner">
             <p id="premium-active-text"></p>
           </div>
 
           <aside class="vy-insight" id="coupon-highlight" hidden></aside>
+          <div class="card-grid" id="premium-plans">
+            <p class="cuenta-empty">Cargando planes…</p>
+          </div>
+          <div class="auth-error hidden" id="premium-error" role="alert"></div>
           <section class="vy-insight" id="plan-guide" hidden>
             <strong>¿Cuántos meses quieres usar Premium?</strong>
             <input type="range" min="1" max="36" value="12" id="plan-months" aria-label="Meses de uso">
@@ -138,11 +127,16 @@
             <p>Mensual y anual se renuevan automáticamente. De por vida se paga una vez. Si ya compraste, inicia sesión con tu cuenta original antes de volver a pagar.</p>
             <button type="button" class="vy-action" id="plan-help">Hablar con soporte</button>
           </details>
-          <div class="card-grid" id="premium-plans">
-            <p class="cuenta-empty">Cargando planes…</p>
-          </div>
+        </div>
 
-          <div class="auth-error hidden" id="premium-error" role="alert"></div>
+        <div class="page-card hidden" id="premium-gate">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <h2>Tu cuenta Premium</h2>
+          <p>Crea tu cuenta gratis al elegir un plan y disfruta Premium en todos tus dispositivos.</p>
+          <div class="cuenta-gate-actions">
+            <button type="button" class="hero-cta" id="premium-login-btn">Iniciar sesión</button>
+            <button type="button" class="hero-cta hero-cta-ghost" id="premium-register-btn">Crear cuenta</button>
+          </div>
         </div>
 
         <div class="page-note hidden" id="premium-note-web">

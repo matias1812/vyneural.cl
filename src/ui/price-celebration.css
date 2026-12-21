@@ -1,0 +1,119 @@
+/* Cosmic campaign artwork. The prices stay legible throughout the reveal. */
+.premium-deal.price-celebration,
+.welcome-premium-deal.price-celebration {
+  --campaign-accent: var(--plan-accent, #c4b5fd);
+  --campaign-gold: #ffe8a3;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 85% 20%, color-mix(in srgb, var(--campaign-accent) 24%, transparent), transparent 58%),
+    radial-gradient(ellipse at 5% 100%, #ffe8a31a, transparent 50%), #121326;
+  border: 1px solid color-mix(in srgb, var(--campaign-accent) 65%, #ffe8a3);
+  box-shadow: inset 0 0 28px #a78bfa12, 0 8px 26px -18px var(--campaign-accent);
+}
+
+.price-celebration > :not(.price-celebration-sparks) {
+  position: relative;
+  z-index: 1;
+}
+
+.price-celebration-label {
+  display: block;
+  color: var(--campaign-gold);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.price-celebration .price-celebration-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .4rem;
+  margin: 0;
+  color: #fff6de;
+  line-height: 1.05;
+  background: none;
+}
+
+.price-celebration .price-celebration-amount strong {
+  color: #fff6de;
+  font-size: clamp(1.95rem, 6vw, 2.65rem);
+  font-weight: 850;
+  letter-spacing: -.065em;
+  text-shadow: 0 0 24px #ffdc8350;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-celebration-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 82% 13%, #ffe8a3 0 1px, transparent 2px),
+    radial-gradient(circle at 91% 47%, #e7d5ff 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 18%, #a5cbff 0 1px, transparent 2px),
+    radial-gradient(circle at 97% 31%, #ffe8a3 0 1px, transparent 2px),
+    radial-gradient(circle at 5% 85%, #ffe8a3 0 1px, transparent 2px);
+}
+
+.price-celebration-sparks::before,
+.price-celebration-sparks::after {
+  content: '';
+  position: absolute;
+  top: 26%;
+  right: 12%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  color: #ffe8a3;
+  background: currentColor;
+  opacity: .6;
+  box-shadow: 0 -29px currentColor, 21px -21px var(--campaign-accent),
+    29px 0 currentColor, 21px 21px var(--campaign-accent), 0 29px currentColor,
+    -21px 21px var(--campaign-accent), -29px 0 currentColor, -21px -21px var(--campaign-accent),
+    11px -42px var(--campaign-accent), 42px 11px currentColor, -11px 42px var(--campaign-accent), -42px -11px currentColor;
+}
+
+.price-celebration-sparks::after {
+  top: 75%;
+  right: 5%;
+  color: var(--campaign-accent);
+  transform: scale(.65) rotate(20deg);
+  opacity: .45;
+}
+
+.price-celebration-visible .price-celebration-sparks::before {
+  animation: campaign-firework 1.35s cubic-bezier(.1,.65,.25,1) both;
+}
+
+.price-celebration-visible .price-celebration-sparks::after {
+  animation: campaign-firework 1.2s .24s cubic-bezier(.1,.65,.25,1) both;
+}
+
+.price-celebration-visible .price-celebration-amount strong {
+  display: inline-block;
+  transform-origin: left center;
+  animation: campaign-price-arrival .8s .12s ease-out both;
+}
+
+@keyframes campaign-firework {
+  0% { transform: scale(.18); opacity: 0; }
+  38% { opacity: 1; }
+  100% { transform: scale(1.55) rotate(22deg); opacity: .2; }
+}
+
+@keyframes campaign-price-arrival {
+  0% { transform: scale(.94); }
+  45% { transform: scale(1.06); text-shadow: 0 0 28px #ffe8a3a0; }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price-celebration-visible .price-celebration-sparks::before,
+  .price-celebration-visible .price-celebration-sparks::after,
+  .price-celebration-visible .price-celebration-amount strong { animation: none; }
+}

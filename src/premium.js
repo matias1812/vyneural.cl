@@ -96,6 +96,7 @@ const FEATURES = [
 ];
 
 import { pricingPitch, clp } from './core/premium-pricing.js';
+import { celebratePrice } from './ui/price-celebration.js';
 
 // Espera >4s sin respuesta = probable cold start del backend (Render free) —
 // mismo criterio y mismo umbral que src/ui/auth.js.
@@ -366,8 +367,8 @@ function renderPlans(plans, status, oneclick) {
     card.id = `plan-${key}`;
     card.className = `page-card premium-plan premium-plan-${key}${featured ? ' premium-plan-featured' : ''}`;
     const priceLine = plan.days
-      ? `${clp.format(plan.amount)} <span class="cuenta-meta">/ ${plan.days === 365 ? 'año' : plan.days + ' días'}</span>`
-      : `${clp.format(plan.amount)} <span class="cuenta-meta">pago único</span>`;
+      ? `<strong>${clp.format(plan.amount)}</strong><span class="cuenta-meta">/ ${plan.days === 365 ? 'año' : plan.days + ' días'}</span>`
+      : `<strong>${clp.format(plan.amount)}</strong><span class="cuenta-meta">pago único</span>`;
     const cardLabel = oneclick && oneclick.card_type && oneclick.card_last_digits
       ? `${oneclick.card_type} •••• ${oneclick.card_last_digits}`
       : 'tarjeta guardada';
@@ -401,13 +402,15 @@ function renderPlans(plans, status, oneclick) {
       `;
     }
     card.innerHTML = `
-      <span class="premium-plan-badge">${key === 'annual' ? 'Mejor ahorro anual' : key === 'monthly' ? 'Bienvenida Premium' : 'Mejor valor a largo plazo'}</span>
+      <span class="premium-plan-badge">${key === 'annual' ? 'Oferta anual' : key === 'monthly' ? 'Oferta mensual' : 'Oferta de por vida'}</span>
       ${key === 'monthly' ? `<span class="premium-ship" aria-hidden="true">${ICONS.rocket}</span>` : ''}
       <h3>${info.icon} ${info.title}</h3>
       <p class="rutina-hint">${info.tagline}</p>
-      <div class="premium-deal">
+      <div class="premium-deal price-celebration">
+        <span class="price-celebration-sparks" aria-hidden="true"></span>
         ${pitch?.comparison ? `<p class="premium-price-reference"><span>${pitch.comparisonLabel}</span><s>${clp.format(pitch.comparison)}</s></p>` : ''}
-        <p class="premium-price">${priceLine}</p>
+        <span class="price-celebration-label">${key === 'monthly' ? 'Empieza hoy por solo' : 'Hoy pagas solo'}</span>
+        <p class="premium-price price-celebration-amount">${priceLine}</p>
         ${pitch ? `
           <div class="premium-pitch-row">
             <span class="premium-pitch">${ICONS.sparkles} ${pitch.badge}</span>
@@ -423,6 +426,9 @@ function renderPlans(plans, status, oneclick) {
       ${buttonHTML}
     `;
     wrap.appendChild(card);
+    if (!lifetimeActive && !isActiveAutoRenew && !disableForGooglePlay) {
+      celebratePrice(card.querySelector('.price-celebration'));
+    }
   }
   // Defensivo: si el backend alguna vez devuelve un shape que no calza con
   // ningún key de PLAN_ORDER, la grilla no debe quedar en blanco sin

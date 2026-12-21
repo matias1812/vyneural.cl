@@ -17,10 +17,14 @@
 .welcome-premium .premium-offer-body { padding-top: .15rem; }
 .welcome-premium-label {
   display: inline-block;
-  color: #d6c7ff;
-  font-size: .78rem;
-  font-weight: 750;
+  color: #261735;
+  background: linear-gradient(115deg, #ffe8a3, #ffc86f);
+  border-radius: 6px 12px 12px 6px;
+  padding: .4rem .75rem;
+  font-size: .8rem;
+  font-weight: 850;
   margin-bottom: .75rem;
+  box-shadow: 0 6px 22px -8px #ffdb90b0;
 }
 
 .welcome-premium-deal {
@@ -31,21 +35,20 @@
   border-radius: 1rem;
 }
 
-.welcome-premium-deal small { color: #c8cce9; }
+.welcome-premium-deal small { display: block; color: #c8cce9; margin-bottom: .35rem; }
 .welcome-premium-deal .welcome-premium-price { margin: .25rem 0; line-height: 1.15; }
-.welcome-premium-price strong {
-  color: #eef0ff;
-  font-size: clamp(2.1rem, 10vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -.045em;
-}
+.welcome-premium-deal .price-celebration-amount strong { font-size: clamp(2.35rem, 12vw, 3.5rem); }
 
 .welcome-premium-price span { color: #9aa0c3; font-size: .85rem; }
 .welcome-premium-deal .welcome-premium-daily {
-  margin: .35rem 0 0;
-  color: #a78bfa;
+  display: inline-block;
+  margin: .5rem 0 0;
+  padding: .3rem .55rem;
+  background: #ffe8a3;
+  border-radius: 6px 12px 12px 6px;
+  color: #261735;
   font-size: .9rem;
-  font-weight: 750;
+  font-weight: 850;
 }
 
 .welcome-premium-benefits {

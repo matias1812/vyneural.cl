@@ -3,6 +3,7 @@ import { getAccessToken } from '../api/client.js';
 import { signal } from '../engagement.js';
 import { clp, monthlyValue } from '../core/premium-pricing.js';
 import { sessionActive } from '../session-promotion.js';
+import { celebratePrice } from './price-celebration.js';
 import './premium-gate.css';
 import './welcome-offer.css';
 
@@ -58,12 +59,14 @@ export async function showWelcomeOffer({ premium, isIdle, onDismiss }) {
       <button type="button" class="premium-offer-close" aria-label="Cerrar oferta" autofocus>✕</button>
     </div>
     <div class="premium-offer-body">
-      <span class="welcome-premium-label">Oferta de bienvenida</span>
-      <h2 id="welcome-premium-title">Tu ritmo. Sin límites.</h2>
+      <span class="welcome-premium-label">✦ Oferta de bienvenida</span>
+      <h2 id="welcome-premium-title">¡Tu momento es ahora!</h2>
       <p id="welcome-premium-desc">Descubre todas las experiencias Premium desde tu primer mes.</p>
-      <div class="welcome-premium-deal">
+      <div class="welcome-premium-deal price-celebration">
+        <span class="price-celebration-sparks" aria-hidden="true"></span>
         <small>Plan mensual</small>
-        <p class="welcome-premium-price"><strong></strong><span></span></p>
+        <span class="price-celebration-label">Empieza hoy por solo</span>
+        <p class="welcome-premium-price price-celebration-amount"><strong></strong><span></span></p>
         <p class="welcome-premium-daily"></p>
       </div>
       <ul class="welcome-premium-benefits">
@@ -94,6 +97,7 @@ export async function showWelcomeOffer({ premium, isIdle, onDismiss }) {
   }, {once:true});
   document.body.append(dialog);
   try { dialog.showModal(); } catch { dialog.remove(); return false; }
+  celebratePrice(dialog.querySelector('.price-celebration'));
   try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* already shown this load */ }
   signal('offer_viewed', 'welcome', 'monthly');
   return true;
