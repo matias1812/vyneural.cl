@@ -95,45 +95,7 @@ const FEATURES = [
   'Presets inspirados en Gateway y Hemi-Sync',
 ];
 
-// Precio mensual equivalente / ahorro — siempre derivado de los precios
-// reales que devuelve el backend (nunca hardcodeado), para que la promesa de
-// ahorro jamás quede desincronizada de lo que realmente se cobra. `badge` es
-// corto a propósito (para que la píldora siga siendo una píldora y no un
-// bloque de texto envuelto en 3 líneas con las puntas redondeadas raras);
-// `caption` es el detalle de apoyo, en texto plano debajo; `title` es el
-// dato completo, como tooltip nativo.
-function pricingPitch(key, plans) {
-  const monthly = plans.monthly;
-  const plan = plans[key];
-  if (!monthly || !plan) return null;
-  if (key === 'monthly') return {
-    badge: 'Precio de entrada', caption: `Solo ${clp.format(Math.round(plan.amount / (plan.days || 30)))}/día aprox.`, title: 'Acceso completo con pago mensual.'
-  };
-  if (key === 'annual' && plan.days) {
-    const equivMonthly = Math.round(plan.amount / 12);
-    const yearlyIfMonthly = monthly.amount * 12;
-    const savingsPct = Math.round((1 - plan.amount / yearlyIfMonthly) * 100);
-    if (savingsPct <= 0) return null;
-    return {
-      badge: `¡Ahorra ${savingsPct}%!`,
-      caption: `Equivale a ${clp.format(equivMonthly)}/mes`,
-      comparison: yearlyIfMonthly, comparisonLabel: "12 mensualidades",
-      title: `Pagando mes a mes te saldría ${clp.format(yearlyIfMonthly)} al año.`,
-    };
-  }
-  if (key === 'lifetime') {
-    const monthsToPayItself = Math.ceil(plan.amount / monthly.amount);
-    return {
-      badge: `¡Ahorra ${Math.max(0, Math.round((1 - plan.amount / (monthly.amount * 24)) * 100))}%!`,
-      comparison: monthly.amount * 24, comparisonLabel: "24 mensualidades",
-      caption: `Pago único · se amortiza en ${monthsToPayItself} meses`,
-      title: `Después de ${monthsToPayItself} meses de plan mensual ya lo pagaste — de ahí en más, gratis para siempre.`,
-    };
-  }
-  return null;
-}
-
-const clp = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
+import { pricingPitch, clp } from './core/premium-pricing.js';
 
 // Espera >4s sin respuesta = probable cold start del backend (Render free) —
 // mismo criterio y mismo umbral que src/ui/auth.js.
@@ -396,6 +358,7 @@ function renderPlans(plans, status, oneclick) {
     rendered++;
     const info = PLAN_LABELS[key];
     const pitch = pricingPitch(key, plans);
+    const isAndroid = detectNativeBridge()?.platform === 'android';
     const featured = key === FEATURED_PLAN;
     const isActiveAutoRenew = key === activePlanKey;
     const disableForGooglePlay = googlePlayActive && key !== 'lifetime';
@@ -432,24 +395,28 @@ function renderPlans(plans, status, oneclick) {
     } else {
       buttonHTML = `
         <button type="button" class="cuenta-btn" data-plan="${key}">
-          ${status && status.is_premium ? 'Seguir con Premium' : 'Desbloquear Premium'}
+          ${status && status.is_premium ? 'Seguir con Premium' : ({monthly:'Activar plan mensual',annual:'Ahorrar con el anual',lifetime:'Obtener Premium de por vida'})[key]}
         </button>
         <p class="premium-reassurance">${REASSURANCE[key]}</p>
       `;
     }
     card.innerHTML = `
-      <span class="premium-plan-badge">${key === 'annual' ? '🔥 Mejor ahorro anual' : key === 'monthly' ? '⚡ Acceso flexible' : '✦ Acceso para siempre'}</span>
+      <span class="premium-plan-badge">${key === 'annual' ? 'Mejor ahorro anual' : key === 'monthly' ? 'Bienvenida Premium' : 'Mejor valor a largo plazo'}</span>
       ${key === 'monthly' ? `<span class="premium-ship" aria-hidden="true">${ICONS.rocket}</span>` : ''}
       <h3>${info.icon} ${info.title}</h3>
       <p class="rutina-hint">${info.tagline}</p>
-      ${pitch?.comparison && pitch.comparison > plan.amount ? `<p class="premium-pitch-caption" style="margin-bottom:.15rem"><s>${clp.format(pitch.comparison)}</s> · ${pitch.comparisonLabel}</p>` : ''}
-      <p class="premium-price">${priceLine}</p>
-      ${pitch ? `
-        <div class="premium-pitch-row" title="${pitch.title}">
-          <span class="premium-pitch">${ICONS.sparkles} ${pitch.badge}</span>
-          <span class="premium-pitch-caption">${pitch.caption}</span>
-        </div>
-      ` : ''}
+      <div class="premium-deal">
+        ${pitch?.comparison ? `<p class="premium-price-reference"><span>${pitch.comparisonLabel}</span><s>${clp.format(pitch.comparison)}</s></p>` : ''}
+        <p class="premium-price">${priceLine}</p>
+        ${pitch ? `
+          <div class="premium-pitch-row">
+            <span class="premium-pitch">${ICONS.sparkles} ${pitch.badge}</span>
+            <span class="premium-pitch-caption">${pitch.caption}</span>
+            ${pitch.detail ? `<span class="premium-pitch-caption">${pitch.detail}</span>` : ''}
+          </div>
+        ` : ''}
+        ${isAndroid ? '<small class="premium-pitch-caption">Precio web de referencia en CLP. Google Play muestra el precio final.</small>' : ''}
+      </div>
       <ul class="cuenta-list">
         ${FEATURES.map((f) => `<li>✓ ${f}</li>`).join('')}
       </ul>

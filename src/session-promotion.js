@@ -2,7 +2,7 @@ let active = false;
 export function setSessionActive(value) {
   active = Boolean(value);
   document.documentElement.classList.toggle('vy-listening', active);
-  if (active) document.querySelector('dialog.premium-offer[open]')?.close();
+  if (active) document.querySelectorAll('dialog.premium-offer[open]').forEach(dialog => dialog.close());
 }
 export function sessionActive() {
   if (active) return true;

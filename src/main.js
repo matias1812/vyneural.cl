@@ -87,6 +87,7 @@ import { createMeter } from './core/listening.js';
 import { sessionSignal } from './engagement.js';
 import { showProgress, showIdleOffer } from './progress.js';
 import { setSessionActive } from './session-promotion.js';
+import { showWelcomeOffer, idleForWelcome } from './ui/welcome-offer.js';
 import { isPremiumUser, invalidatePremiumCache, openPremiumRequired } from './ui/premium-gate.js';
 import { initLampColor } from './ui/lamp-color.js';
 // Alarmas en la nube (P6-FEAT-001): la alarma del generador se sincroniza al
@@ -5216,9 +5217,8 @@ updateHistory();
 
 // Inicio rápido: solo en la primera visita, sin deep link ni sesión guardada.
 // (savedSession se leyó antes de selectState(), que sí guarda una sesión).
-if (!(deepState || deepF1 || deepCarrier || isFinite(deepFreq)) && !savedSession && !lsGet(LS_QUICK, null)) {
-  showQuickstart();
-}
+const normalEntry = !(deepState || deepF1 || deepCarrier || isFinite(deepFreq) || deepSeq || deepAutostart || location.hash);
+const quickstartOnEntry = normalEntry && !savedSession && !lsGet(LS_QUICK, null);
 
 // Recordatorio pendiente: si abrís la web/APK SIN tocar la notificación (la
 // cerraste, no llegó, el permiso estaba apagado, etc.) y ya había una alarma
@@ -5401,6 +5401,7 @@ const pendingCloseBtn = document.getElementById('pending-close');
 
 function openPendingModal(pending) {
   if (!pendingModal) return;
+  document.querySelector('#welcome-premium-modal[open]')?.close();
   if (pendingNameEl) pendingNameEl.textContent = pending.name || 'Tu sesión';
   if (pendingDetailsEl) {
     const p = currentParams();
@@ -5809,5 +5810,20 @@ if (comoFunciona) {
   });
 }
 
+// Welcome is decided only at entry, never after an active session starts.
+if (normalEntry) {
+  const isIdle = () => {
+    if (playing || sessionStartTime) return false;
+    const bridge = nativeAudio();
+    if (!bridge) return true;
+    const data = parseBridgeResponse(bridge.getAudioState());
+    return data?.serviceRunning === false;
+  };
+  const continueToQuickstart = () => {
+    if (quickstartOnEntry && isIdle() && idleForWelcome()) showQuickstart();
+  };
+  void showWelcomeOffer({ premium: isPremiumUser, isIdle, onDismiss: continueToQuickstart })
+    .then(shown => { if (shown === false) continueToQuickstart(); });
+}
 void showIdleOffer(isPremiumUser);
 document.addEventListener('vyneural:auth', () => void showIdleOffer(isPremiumUser));

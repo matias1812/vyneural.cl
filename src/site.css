@@ -764,6 +764,42 @@ a:hover {
   }
 }
 
+.premium-deal {
+  display: grid;
+  gap: .4rem;
+  padding: .85rem .9rem;
+  border: 1px solid var(--plan-accent);
+  border-radius: 14px;
+  background: rgba(11, 13, 26, .64);
+}
+
+.premium-price-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem .6rem;
+  font-size: .8rem;
+  color: var(--text-dim);
+}
+
+.premium-price-reference s {
+  color: var(--text-dim);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.premium-deal .premium-price {
+  margin: 0;
+  font-size: clamp(1.8rem, 6vw, 2.35rem);
+}
+
+.premium-deal .premium-pitch {
+  max-width: 100%;
+  white-space: normal;
+  color: #0b0d1a;
+  text-shadow: none;
+}
+
 .premium-plan h3 {
   margin: 0;
 }
