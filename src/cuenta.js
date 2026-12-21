@@ -43,6 +43,7 @@ import { enhanceOtpSlots, refreshOtpSlots, setOtpSlotsInvalid } from './ui/otp-s
 import { EMAIL_RE, validatePasswordStrength, errorDetail } from './ui/auth.js';
 import './marketing.css';
 import { marketingConsentPresentation } from './marketing-ui.js';
+import { wireAccountSections } from './ui/account-sections.js';
 import {
   getMarketingProfile, requestMarketingConsent, revokeMarketingConsent,
 } from './api/marketing.js';
@@ -430,6 +431,11 @@ function renderPremium(status, oneclick) {
   const gpWrap = $('cuenta-google-play');
   if (!badge || !text) return;
   currentPremiumPlan = status ? status.current_plan : null;
+  const summary = $('account-plan-summary');
+  if (summary) {
+    summary.textContent = !status ? 'Sin datos' : status.premium_lifetime ? 'Premium de por vida' : status.is_premium ? 'Premium activo' : status.had_premium_before ? 'Renueva Premium' : 'Descubre Premium';
+    summary.closest('.account-plan-shortcut').dataset.planState = status && !status.is_premium ? 'free' : '';
+  }
 
   if (link && status && !status.is_premium) link.textContent = 'Explorar Premium · compara el ahorro anual';
   if (!status) {
@@ -1982,6 +1988,7 @@ function wireDeleteAccount() {
 
 function init() {
   renderGate({ retryOnBoot: true });
+  wireAccountSections();
 
   const recoverLogin = $('cuenta-recover-login');
   if (recoverLogin) {

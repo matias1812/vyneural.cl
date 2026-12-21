@@ -1,7 +1,7 @@
 import { listPlans } from '../api/billing.js';
 import { getAccessToken } from '../api/client.js';
 import { signal } from '../engagement.js';
-import { clp, monthlyValue } from '../core/premium-pricing.js';
+import { clp, monthlyValue, pricingPitch } from '../core/premium-pricing.js';
 import { sessionActive } from '../session-promotion.js';
 import { celebratePrice } from './price-celebration.js';
 import './premium-gate.css';
@@ -43,8 +43,10 @@ export async function showWelcomeOffer({ premium, isIdle, onDismiss }) {
   if (interacted) return null;
   if (!result || getAccessToken() !== initialAccount || result[0] ||
       !isIdle() || !idleForWelcome()) return false;
-  const plan = monthlyValue(result[1]?.plans?.monthly);
+  const plans = result[1]?.plans;
+  const plan = monthlyValue(plans?.monthly);
   if (!plan) return false;
+  const pitch = pricingPitch('monthly', plans);
   const native = Boolean(window.AndroidBridge || window.AndroidBridgeNative);
   const base = location.protocol === 'file:' ? './' : '/';
   const dialog = document.createElement('dialog');
@@ -64,8 +66,8 @@ export async function showWelcomeOffer({ premium, isIdle, onDismiss }) {
       <p id="welcome-premium-desc">Descubre todas las experiencias Premium desde tu primer mes.</p>
       <div class="welcome-premium-deal price-celebration">
         <span class="price-celebration-sparks" aria-hidden="true"></span>
-        <small>Plan mensual</small>
-        <span class="price-celebration-label">Empieza hoy por solo</span>
+        <p class="premium-price-reference welcome-premium-reference"><span></span><s></s></p>
+        <span class="price-celebration-label">1 mes hoy por solo</span>
         <p class="welcome-premium-price price-celebration-amount"><strong></strong><span></span></p>
         <p class="welcome-premium-daily"></p>
       </div>
@@ -79,6 +81,8 @@ export async function showWelcomeOffer({ premium, isIdle, onDismiss }) {
       <button class="welcome-premium-free" type="button">Continuar gratis</button>
     </div>`;
   dialog.querySelector('.welcome-premium-price strong').textContent = clp.format(plan.amount);
+  dialog.querySelector('.welcome-premium-reference span').textContent = pitch.comparisonLabel;
+  dialog.querySelector('.welcome-premium-reference s').textContent = clp.format(pitch.comparison);
   dialog.querySelector('.welcome-premium-price span').textContent = ` / ${plan.days} días`;
   dialog.querySelector('.welcome-premium-daily').textContent = plan.daily;
   dialog.querySelector('.premium-offer-terms').textContent = native

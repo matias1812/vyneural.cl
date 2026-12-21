@@ -409,7 +409,7 @@ function renderPlans(plans, status, oneclick) {
       <div class="premium-deal price-celebration">
         <span class="price-celebration-sparks" aria-hidden="true"></span>
         ${pitch?.comparison ? `<p class="premium-price-reference"><span>${pitch.comparisonLabel}</span><s>${clp.format(pitch.comparison)}</s></p>` : ''}
-        <span class="price-celebration-label">${key === 'monthly' ? 'Empieza hoy por solo' : 'Hoy pagas solo'}</span>
+        <span class="price-celebration-label">${key === 'monthly' ? '1 mes hoy por solo' : 'Hoy pagas solo'}</span>
         <p class="premium-price price-celebration-amount">${priceLine}</p>
         ${pitch ? `
           <div class="premium-pitch-row">

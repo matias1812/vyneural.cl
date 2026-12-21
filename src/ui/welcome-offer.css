@@ -35,7 +35,22 @@
   border-radius: 1rem;
 }
 
-.welcome-premium-deal small { display: block; color: #c8cce9; margin-bottom: .35rem; }
+.welcome-premium-deal .welcome-premium-reference {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .35rem .6rem;
+  margin: 0 0 .45rem;
+  color: #c8cce9;
+  font-size: .8rem;
+}
+.welcome-premium-reference s {
+  color: #e1c6cf;
+  font-size: 1.15rem;
+  font-weight: 750;
+  text-decoration-color: #fb7185;
+  text-decoration-thickness: 2px;
+}
 .welcome-premium-deal .welcome-premium-price { margin: .25rem 0; line-height: 1.15; }
 .welcome-premium-deal .price-celebration-amount strong { font-size: clamp(2.35rem, 12vw, 3.5rem); }
 

@@ -73,17 +73,12 @@
         <a href="/">Inicio</a><span class="sep">›</span><span aria-current="page">Mi cuenta</span>
       </nav>
 
-      <header class="page-hero">
-        <span class="page-kicker">Mi cuenta</span>
-        <h1>Tu práctica, en todos tus dispositivos.</h1>
-        <p class="page-lead">
-          Con una cuenta, tus favoritos y frecuencias viajan con vos: web, PWA y APK
-          comparten la misma práctica. Acá ves tu perfil, lo que guardaste y el estado
-          de la sincronización con el backend.
-        </p>
+      <header class="page-hero account-page-hero">
+        <h1>Mi cuenta</h1>
+        <p class="page-lead">Tu perfil, tu práctica y tus preferencias, en un solo lugar.</p>
       </header>
 
-      <div class="page-body">
+      <div class="page-body account-page-body">
         <!-- Sin sesión: invitación a entrar o crear cuenta. -->
         <div class="page-card hidden" id="cuenta-gate">
           <p class="rm-emoji" aria-hidden="true">🔐</p>
@@ -101,10 +96,10 @@
 
         <!-- Con sesión: el contenido real. -->
         <div class="hidden" id="cuenta-content">
-          <div class="page-card">
+          <div class="page-card account-overview">
             <div class="cuenta-head">
               <span class="cuenta-avatar" id="cuenta-avatar">?</span>
-              <div>
+              <div class="account-identity">
                 <h2 id="cuenta-name">Cargando…</h2>
                 <p id="cuenta-email" class="cuenta-meta">—</p>
                 <p id="cuenta-since" class="cuenta-meta">—</p>
@@ -112,351 +107,388 @@
                   <button type="button" class="cuenta-item-btn" id="cuenta-recover-login">Iniciar sesión</button>
                   <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-recover-retry">Reintentar</button>
                 </div>
-                <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-edit-profile-btn">✏️ Editar perfil</button>
               </div>
               <div class="cuenta-head-actions">
                 <span class="roadmap-status rs-live" id="cuenta-sync-status" title="Estado de sincronización">—</span>
                 <button type="button" class="cuenta-logout" id="cuenta-logout">Cerrar sesión</button>
               </div>
             </div>
-            <p class="rutina-hint" id="cuenta-sync-hint">
-              La sincronización es aditiva: si el servidor no está disponible, todo sigue
-              guardado en este dispositivo.
-            </p>
-            <div class="cuenta-verify" id="cuenta-verify-wrap">
-              <span class="roadmap-status rs-live" id="cuenta-verify-badge">—</span>
-              <button type="button" class="cuenta-item-btn" id="cuenta-verify-resend">Reenviar correo de confirmación</button>
-            </div>
-
-            <!-- Auto-edición de nombre/email (self-service) — distinto del panel
-                 admin (edita OTROS usuarios, ver src/api/admin.js). Oculto hasta
-                 tocar "Editar perfil"; el input de contraseña actual solo se
-                 muestra/exige cuando el correo cambia (mismo criterio que el
-                 backend, ver routers/users.py::update_profile). -->
-            <form class="cuenta-form hidden" id="edit-profile-form">
-              <label>Nombre
-                <input id="edit-profile-name" type="text" maxlength="128" autocomplete="name" />
-              </label>
-              <label>Correo
-                <input id="edit-profile-email" type="email" maxlength="320" autocomplete="email" />
-              </label>
-              <label class="hidden" id="edit-profile-password-wrap">Contraseña actual
-                <input id="edit-profile-password" type="password" autocomplete="current-password" maxlength="128" />
-              </label>
-              <small class="auth-hint hidden" id="edit-profile-password-hint">
-                Cambiar tu correo requiere confirmar tu contraseña actual.
-              </small>
-              <div class="auth-error hidden" id="edit-profile-error" role="alert"></div>
-              <div class="cuenta-form-row">
-                <button type="submit" class="cuenta-btn" id="edit-profile-submit">Guardar cambios</button>
-                <button type="button" class="cuenta-btn cuenta-btn-ghost" id="edit-profile-cancel">Cancelar</button>
-              </div>
-            </form>
+            <a class="account-plan-shortcut" href="#cuenta-suscripcion" data-account-link>
+              <span><span aria-hidden="true">✦</span> Mi suscripción</span>
+              <strong id="account-plan-summary">Consultando…</strong><span aria-hidden="true">›</span>
+            </a>
           </div>
 
-          <div class="page-card" id="cuenta-premium-card">
-            <div class="rutina-head">
-              <h3>💎 Premium</h3>
-              <span class="roadmap-status rs-warn" id="cuenta-premium-status">Consultando…</span>
-            </div>
-            <p id="cuenta-premium-text" class="rutina-hint">Consultando tu plan…</p>
-            <a href="/premium?via=account" class="cuenta-btn" id="cuenta-premium-link">Ver planes</a>
+          <div class="account-layout">
+            <nav class="account-section-nav" aria-label="Secciones de mi cuenta">
+              <a href="#cuenta-perfil" data-account-link aria-current="location"><span aria-hidden="true">◉</span> Perfil</a>
+              <a href="#cuenta-suscripcion" data-account-link><span aria-hidden="true">✦</span> Premium</a>
+              <a href="#cuenta-practica" data-account-link><span aria-hidden="true">♫</span> Mi práctica</a>
+              <a href="#cuenta-preferencias" data-account-link><span aria-hidden="true">⚙</span> Preferencias</a>
+              <a href="#cuenta-seguridad" data-account-link><span aria-hidden="true">⌾</span> Seguridad</a>
+            </nav>
 
-            <div class="cuenta-oneclick hidden" id="cuenta-oneclick">
-              <p id="cuenta-oneclick-text" class="rutina-hint"></p>
-              <button type="button" class="cuenta-btn hidden" id="cuenta-oneclick-activate">Activar cobro automático</button>
-              <button type="button" class="cuenta-btn hidden" id="cuenta-oneclick-update-card">Actualizar tarjeta</button>
-              <button type="button" class="cuenta-btn cuenta-btn-danger hidden" id="cuenta-oneclick-cancel">Cancelar</button>
-            </div>
+            <div class="account-panels">
+              <section class="account-section" id="cuenta-perfil" data-account-section aria-labelledby="account-profile-title">
+                <header class="account-section-title"><h2 id="account-profile-title">Perfil</h2><p>Administra tus datos personales y la sincronización.</p></header>
+                <div class="page-card account-profile-card">
+                  <div class="rutina-head">
+                    <h3>Datos personales</h3>
+                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-edit-profile-btn">Editar perfil</button>
+                  </div>
+                  <p class="rutina-hint" id="cuenta-sync-hint">
+                    La sincronización es aditiva: si el servidor no está disponible, todo sigue
+                    guardado en este dispositivo.
+                  </p>
+                  <div class="cuenta-verify" id="cuenta-verify-wrap">
+                    <span class="roadmap-status rs-live" id="cuenta-verify-badge">—</span>
+                    <button type="button" class="cuenta-item-btn" id="cuenta-verify-resend">Reenviar correo de confirmación</button>
+                  </div>
 
-            <div class="cuenta-oneclick hidden" id="cuenta-google-play">
-              <p id="cuenta-google-play-text" class="rutina-hint"></p>
-              <a href="#" class="cuenta-btn" id="cuenta-google-play-link" target="_blank" rel="noopener">Gestionar en Google Play</a>
-            </div>
-          </div>
-
-          <div class="page-card" id="cuenta-coupon-card">
-            <div class="rutina-head">
-              <h3>🎟️ Código de referido</h3>
-            </div>
-            <p class="rutina-hint" id="cuenta-coupon-hint">¿Tenés un código de referido? Buscalo antes de elegir un plan Mensual o Anual para sumar tu mes de Premium gratis (con método de pago validado, cobro automático al terminar el mes de prueba).</p>
-            <div class="cuenta-coupon-row">
-              <input type="text" id="cuenta-coupon-input" placeholder="Código de referido" aria-label="Código de referido" maxlength="32" autocapitalize="characters">
-              <button type="button" class="cuenta-btn" id="cuenta-coupon-lookup">Buscar</button>
-            </div>
-            <p class="auth-error hidden" id="cuenta-coupon-error" role="alert"></p>
-            <div class="cuenta-coupon-result hidden" id="cuenta-coupon-result">
-              <div class="cuenta-coupon-result-copy">
-                <p class="cuenta-coupon-headline" id="cuenta-coupon-headline"></p>
-                <p class="cuenta-coupon-referrer" id="cuenta-coupon-referrer"></p>
-              </div>
-              <label class="cuenta-switch">
-                <input type="checkbox" id="cuenta-coupon-switch" />
-                <span class="cuenta-switch-track" aria-hidden="true"></span>
-                <span id="cuenta-coupon-switch-label">Activar</span>
-              </label>
-            </div>
-            <p class="rutina-hint hidden" id="cuenta-coupon-gp-hint" role="alert"></p>
-            <button type="button" class="cuenta-btn hidden" id="cuenta-coupon-verify-now">Ya canjeé el código, verificar ahora</button>
-            <p class="cuenta-empty hidden" id="cuenta-coupon-status"></p>
-          </div>
-
-          <div class="card-grid">
-            <div class="page-card">
-              <h3>⭐ Favoritos en la nube</h3>
-              <ul class="cuenta-list" id="cuenta-favs"></ul>
-              <p class="cuenta-empty" id="cuenta-favs-empty">
-                Todavía no sincronizaste favoritos. Tocá la estrella de un estado en el
-                generador con la sesión iniciada y aparecerá acá.
-              </p>
-              <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-favs-show-all">Ver todos</button>
-            </div>
-
-            <div class="page-card">
-              <h3>🎚️ Mis frecuencias</h3>
-              <ul class="cuenta-list" id="cuenta-freqs"></ul>
-              <p class="cuenta-empty" id="cuenta-freqs-empty">
-                Sin frecuencias guardadas. Se crean desde el modo "Personalizado" del
-                <a href="/">generador</a> o al armar un paso de tu <a href="/rutina">itinerario</a>.
-              </p>
-              <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-freqs-show-all">Ver todos</button>
-            </div>
-          </div>
-
-          <div class="page-card">
-            <h3>⏰ Mis alarmas</h3>
-            <ul class="cuenta-list" id="cuenta-alarms"></ul>
-            <p class="cuenta-empty" id="cuenta-alarms-empty">
-              Sin alarmas sincronizadas. Las alarmas de la web/PWA son datos: la
-              ejecución siempre depende del cliente.
-            </p>
-            <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-alarms-show-all">Ver todos</button>
-          </div>
-
-          <!-- La gestión de itinerarios (crear/pausar/eliminar/personalizar
-               pasos) vive solo en /rutina — acá antes había una segunda copia
-               completa del mismo formulario, que ya había divergido de la de
-               /rutina (le faltaba ambiente, no podía cargar una guardada para
-               editarla). Una sola implementación real. -->
-          <div class="page-card">
-            <h3>🗺️ Tus itinerarios</h3>
-            <p class="cuenta-empty">
-              Crear y gestionar itinerarios (días, pasos, horarios) se hace desde
-              <a href="/rutina">Tu rutina</a>.
-            </p>
-          </div>
-
-          <div class="page-card">
-            <div class="rutina-head">
-              <h3>🔔 Notificaciones push</h3>
-              <span class="roadmap-status rs-warn" id="cuenta-push-status">Consultando…</span>
-            </div>
-            <p id="cuenta-push-text" class="rutina-hint">Consultando el estado del servidor…</p>
-            <div class="cuenta-push-actions">
-              <button type="button" class="cuenta-btn" id="cuenta-push-subscribe">Activar notificaciones</button>
-              <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-push-unsubscribe">Desactivar</button>
-            </div>
-
-            <div class="vy-insight">
-              <strong>Elige qué quieres recibir</strong>
-              <span>Ofertas, ejercicios o novedades. Elige tus temas y confirma por separado la suscripción al correo.</span>
-              <button type="button" class="cuenta-btn" id="edit-topics">Editar preferencias</button>
-            </div>
-            <div class="vy-insight">
-              <label><input type="checkbox" id="usage-optin"> Compartir estadísticas de uso en este dispositivo</label>
-              <small>Opcional. Vinculamos a tu cuenta la duración, banda de frecuencia, fecha, plataforma e interacciones con planes y ayuda durante 120 días. Sin audio ni mensajes. Puedes desactivarlo aquí.</small>
-            </div>
-            <div class="marketing-consent-box">
-              <div class="rutina-head">
-                <h4>Correos de Vyneural</h4>
-                <span class="roadmap-status rs-warn" id="marketing-consent-status">Consultando…</span>
-              </div>
-              <p class="rutina-hint" id="marketing-consent-copy">La suscripción es opcional. Te enviaremos un correo para que la confirmes; solo después recibirás novedades y contenido. Puedes darte de baja aquí cuando quieras.</p>
-              <button type="button" class="cuenta-btn" id="marketing-consent-action" hidden></button>
-              <p class="auth-error hidden" id="marketing-consent-error" role="alert"></p>
-            </div>
-          </div>
-
-          <div class="page-card">
-            <h3>📱 Dispositivos</h3>
-            <p class="rutina-hint">
-              Dónde usás Vyneural y en qué estado están las notificaciones de cada uno. Cada
-              dispositivo reporta su propio estado (APK nativa, web o PWA); tocá ✕ para olvidarlo.
-            </p>
-            <ul class="rutina-list" id="cuenta-devices"></ul>
-            <p class="cuenta-empty" id="cuenta-devices-empty"></p>
-            <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-devices-show-all">Ver todos</button>
-          </div>
-
-          <div class="page-card">
-            <h3>🔒 Cambiar contraseña</h3>
-            <p class="rutina-hint">
-              Exige tu contraseña actual (re-autenticación). Al cambiarla, cerramos la
-              sesión en todos tus dispositivos.
-            </p>
-            <form id="password-form" class="cuenta-form">
-              <label>Contraseña actual
-                <input id="pw-current" type="password" autocomplete="current-password" required minlength="8" />
-              </label>
-              <div class="cuenta-form-row">
-                <label>Contraseña nueva
-                  <input id="pw-new" type="password" autocomplete="new-password" required minlength="8" maxlength="128" />
-                </label>
-                <label>Repetir contraseña nueva
-                  <input id="pw-confirm" type="password" autocomplete="new-password" required />
-                </label>
-              </div>
-              <small class="auth-hint">Mínimo 8 caracteres, con letras y números.</small>
-              <div class="auth-error hidden" id="pw-error" role="alert"></div>
-              <button type="submit" class="cuenta-btn" id="pw-submit">Actualizar contraseña</button>
-            </form>
-          </div>
-
-          <!-- Verificación en dos pasos (2FA / TOTP). Va acá, entre "Cambiar
-               contraseña" y "Tus datos", porque es seguridad de la cuenta:
-               el usuario que viene a cambiar la clave es el mismo que viene a
-               endurecer el acceso. Backend: app/routers/totp.py. -->
-          <div class="page-card" id="cuenta-2fa-card">
-            <div class="rutina-head">
-              <h3>🛡️ Verificación en dos pasos</h3>
-              <span class="roadmap-status rs-warn" id="cuenta-2fa-status">Consultando…</span>
-            </div>
-            <p class="rutina-hint" id="cuenta-2fa-text">Consultando el estado de tu cuenta…</p>
-
-            <!-- Estado: desactivado → botón para arrancar el enrolamiento -->
-            <div id="cuenta-2fa-off" hidden>
-              <p class="rutina-hint">
-                Sumá un segundo paso al iniciar sesión: además de tu contraseña, un
-                código de 6 dígitos que genera una app de autenticación en tu teléfono
-                (Google Authenticator, Authy, 1Password, Aegis y cualquier otra compatible
-                con TOTP). Si alguien llega a tener tu contraseña, no le alcanza.
-              </p>
-              <button type="button" class="cuenta-btn" id="cuenta-2fa-start">Activar verificación en dos pasos</button>
-            </div>
-
-            <!-- Estado: enrolando (paso 1 hecho, falta confirmar) -->
-            <div id="cuenta-2fa-enroll" hidden>
-              <div class="cuenta-2fa-qr-wrap">
-                <canvas id="cuenta-2fa-qr" class="cuenta-2fa-qr" width="200" height="200"></canvas>
-              </div>
-              <ol class="cuenta-2fa-steps">
-                <li>
-                  Escaneá el código QR de arriba con tu app de autenticación, o
-                  abrí tu app y agregá una cuenta nueva con
-                  <a href="#" id="cuenta-2fa-uri" class="cuenta-2fa-uri" rel="noopener">este enlace</a>
-                  (en el teléfono, el enlace la abre directo).
-                </li>
-                <li>
-                  Si tenés que ingresarla a mano, usá esta clave:
-                  <code class="cuenta-2fa-secret" id="cuenta-2fa-secret">—</code>
-                  <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-2fa-copy">Copiar</button>
-                  <br />
-                  <small class="auth-hint">Tipo: basada en tiempo (TOTP) · 6 dígitos · 30 segundos.</small>
-                </li>
-                <li>Ingresá el código que te muestra la app para confirmar.</li>
-              </ol>
-              <form id="cuenta-2fa-confirm-form" class="cuenta-form">
-                <label>Código de la app
-                  <input id="cuenta-2fa-code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                         placeholder="000000" aria-describedby="cuenta-2fa-enroll-error" aria-invalid="false" required />
-                </label>
-                <div class="auth-error hidden" id="cuenta-2fa-enroll-error" role="alert"></div>
-                <div class="cuenta-2fa-actions">
-                  <button type="submit" class="cuenta-btn" id="cuenta-2fa-confirm">Confirmar y activar</button>
-                  <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-cancel">Cancelar</button>
+                  <!-- Auto-edición de nombre/email (self-service) — distinto del panel
+                       admin (edita OTROS usuarios, ver src/api/admin.js). Oculto hasta
+                       tocar "Editar perfil"; el input de contraseña actual solo se
+                       muestra/exige cuando el correo cambia (mismo criterio que el
+                       backend, ver routers/users.py::update_profile). -->
+                  <form class="cuenta-form hidden" id="edit-profile-form">
+                    <label>Nombre
+                      <input id="edit-profile-name" type="text" maxlength="128" autocomplete="name" />
+                    </label>
+                    <label>Correo
+                      <input id="edit-profile-email" type="email" maxlength="320" autocomplete="email" />
+                    </label>
+                    <label class="hidden" id="edit-profile-password-wrap">Contraseña actual
+                      <input id="edit-profile-password" type="password" autocomplete="current-password" maxlength="128" />
+                    </label>
+                    <small class="auth-hint hidden" id="edit-profile-password-hint">
+                      Cambiar tu correo requiere confirmar tu contraseña actual.
+                    </small>
+                    <div class="auth-error hidden" id="edit-profile-error" role="alert"></div>
+                    <div class="cuenta-form-row">
+                      <button type="submit" class="cuenta-btn" id="edit-profile-submit">Guardar cambios</button>
+                      <button type="button" class="cuenta-btn cuenta-btn-ghost" id="edit-profile-cancel">Cancelar</button>
+                    </div>
+                  </form>
                 </div>
-              </form>
+              </section>
+
+              <section class="account-section" id="cuenta-suscripcion" data-account-section aria-labelledby="account-premium-title" hidden>
+                <header class="account-section-title"><h2 id="account-premium-title">Premium y referidos</h2><p>Gestiona tu suscripción, pagos y beneficios.</p></header>
+                <div class="page-card" id="cuenta-premium-card">
+                  <div class="rutina-head">
+                    <h3>💎 Premium</h3>
+                    <span class="roadmap-status rs-warn" id="cuenta-premium-status">Consultando…</span>
+                  </div>
+                  <p id="cuenta-premium-text" class="rutina-hint">Consultando tu plan…</p>
+                  <a href="/premium?via=account" class="cuenta-btn" id="cuenta-premium-link">Ver planes</a>
+
+                  <div class="cuenta-oneclick hidden" id="cuenta-oneclick">
+                    <p id="cuenta-oneclick-text" class="rutina-hint"></p>
+                    <button type="button" class="cuenta-btn hidden" id="cuenta-oneclick-activate">Activar cobro automático</button>
+                    <button type="button" class="cuenta-btn hidden" id="cuenta-oneclick-update-card">Actualizar tarjeta</button>
+                    <button type="button" class="cuenta-btn cuenta-btn-danger hidden" id="cuenta-oneclick-cancel">Cancelar</button>
+                  </div>
+
+                  <div class="cuenta-oneclick hidden" id="cuenta-google-play">
+                    <p id="cuenta-google-play-text" class="rutina-hint"></p>
+                    <a href="#" class="cuenta-btn" id="cuenta-google-play-link" target="_blank" rel="noopener">Gestionar en Google Play</a>
+                  </div>
+                </div>
+
+                <div class="page-card" id="cuenta-coupon-card">
+                  <div class="rutina-head">
+                    <h3>🎟️ Código de referido</h3>
+                  </div>
+                  <p class="rutina-hint" id="cuenta-coupon-hint">¿Tenés un código de referido? Buscalo antes de elegir un plan Mensual o Anual para sumar tu mes de Premium gratis (con método de pago validado, cobro automático al terminar el mes de prueba).</p>
+                  <div class="cuenta-coupon-row">
+                    <input type="text" id="cuenta-coupon-input" placeholder="Código de referido" aria-label="Código de referido" maxlength="32" autocapitalize="characters">
+                    <button type="button" class="cuenta-btn" id="cuenta-coupon-lookup">Buscar</button>
+                  </div>
+                  <p class="auth-error hidden" id="cuenta-coupon-error" role="alert"></p>
+                  <div class="cuenta-coupon-result hidden" id="cuenta-coupon-result">
+                    <div class="cuenta-coupon-result-copy">
+                      <p class="cuenta-coupon-headline" id="cuenta-coupon-headline"></p>
+                      <p class="cuenta-coupon-referrer" id="cuenta-coupon-referrer"></p>
+                    </div>
+                    <label class="cuenta-switch">
+                      <input type="checkbox" id="cuenta-coupon-switch" />
+                      <span class="cuenta-switch-track" aria-hidden="true"></span>
+                      <span id="cuenta-coupon-switch-label">Activar</span>
+                    </label>
+                  </div>
+                  <p class="rutina-hint hidden" id="cuenta-coupon-gp-hint" role="alert"></p>
+                  <button type="button" class="cuenta-btn hidden" id="cuenta-coupon-verify-now">Ya canjeé el código, verificar ahora</button>
+                  <p class="cuenta-empty hidden" id="cuenta-coupon-status"></p>
+                </div>
+              </section>
+
+              <section class="account-section" id="cuenta-practica" data-account-section aria-labelledby="account-practice-title" hidden>
+                <header class="account-section-title"><h2 id="account-practice-title">Mi práctica</h2><p>Tus favoritos, frecuencias, alarmas y rutinas.</p></header>
+                <div class="card-grid">
+                  <div class="page-card">
+                    <h3>⭐ Favoritos en la nube</h3>
+                    <ul class="cuenta-list" id="cuenta-favs"></ul>
+                    <p class="cuenta-empty" id="cuenta-favs-empty">
+                      Todavía no sincronizaste favoritos. Tocá la estrella de un estado en el
+                      generador con la sesión iniciada y aparecerá acá.
+                    </p>
+                    <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-favs-show-all">Ver todos</button>
+                  </div>
+
+                  <div class="page-card">
+                    <h3>🎚️ Mis frecuencias</h3>
+                    <ul class="cuenta-list" id="cuenta-freqs"></ul>
+                    <p class="cuenta-empty" id="cuenta-freqs-empty">
+                      Sin frecuencias guardadas. Se crean desde el modo "Personalizado" del
+                      <a href="/">generador</a> o al armar un paso de tu <a href="/rutina">itinerario</a>.
+                    </p>
+                    <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-freqs-show-all">Ver todos</button>
+                  </div>
+                </div>
+
+                <div class="page-card">
+                  <h3>⏰ Mis alarmas</h3>
+                  <ul class="cuenta-list" id="cuenta-alarms"></ul>
+                  <p class="cuenta-empty" id="cuenta-alarms-empty">
+                    Sin alarmas sincronizadas. Las alarmas de la web/PWA son datos: la
+                    ejecución siempre depende del cliente.
+                  </p>
+                  <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-alarms-show-all">Ver todos</button>
+                </div>
+
+                <!-- La gestión de itinerarios (crear/pausar/eliminar/personalizar
+                     pasos) vive solo en /rutina — acá antes había una segunda copia
+                     completa del mismo formulario, que ya había divergido de la de
+                     /rutina (le faltaba ambiente, no podía cargar una guardada para
+                     editarla). Una sola implementación real. -->
+                <div class="page-card">
+                  <h3>🗺️ Tus itinerarios</h3>
+                  <p class="cuenta-empty">
+                    Crear y gestionar itinerarios (días, pasos, horarios) se hace desde
+                    <a href="/rutina">Tu rutina</a>.
+                  </p>
+                </div>
+              </section>
+
+              <section class="account-section" id="cuenta-preferencias" data-account-section aria-labelledby="account-preferences-title" hidden>
+                <header class="account-section-title"><h2 id="account-preferences-title">Preferencias</h2><p>Personaliza los avisos, correos y estadísticas de uso.</p></header>
+                <div class="page-card">
+                  <div class="rutina-head">
+                    <h3>🔔 Notificaciones push</h3>
+                    <span class="roadmap-status rs-warn" id="cuenta-push-status">Consultando…</span>
+                  </div>
+                  <p id="cuenta-push-text" class="rutina-hint">Consultando el estado del servidor…</p>
+                  <div class="cuenta-push-actions">
+                    <button type="button" class="cuenta-btn" id="cuenta-push-subscribe">Activar notificaciones</button>
+                    <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-push-unsubscribe">Desactivar</button>
+                  </div>
+
+                  <div class="vy-insight">
+                    <strong>Elige qué quieres recibir</strong>
+                    <span>Ofertas, ejercicios o novedades. Elige tus temas y confirma por separado la suscripción al correo.</span>
+                    <button type="button" class="cuenta-btn" id="edit-topics">Editar preferencias</button>
+                  </div>
+                  <div class="vy-insight">
+                    <label><input type="checkbox" id="usage-optin"> Compartir estadísticas de uso en este dispositivo</label>
+                    <small>Opcional. Vinculamos a tu cuenta la duración, banda de frecuencia, fecha, plataforma e interacciones con planes y ayuda durante 120 días. Sin audio ni mensajes. Puedes desactivarlo aquí.</small>
+                  </div>
+                  <div class="marketing-consent-box">
+                    <div class="rutina-head">
+                      <h4>Correos de Vyneural</h4>
+                      <span class="roadmap-status rs-warn" id="marketing-consent-status">Consultando…</span>
+                    </div>
+                    <p class="rutina-hint" id="marketing-consent-copy">La suscripción es opcional. Te enviaremos un correo para que la confirmes; solo después recibirás novedades y contenido. Puedes darte de baja aquí cuando quieras.</p>
+                    <button type="button" class="cuenta-btn" id="marketing-consent-action" hidden></button>
+                    <p class="auth-error hidden" id="marketing-consent-error" role="alert"></p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="account-section" id="cuenta-seguridad" data-account-section aria-labelledby="account-security-title" hidden>
+                <header class="account-section-title"><h2 id="account-security-title">Seguridad y privacidad</h2><p>Protege tu cuenta, administra tus dispositivos y tus datos.</p></header>
+                <div class="page-card">
+                  <h3>📱 Dispositivos</h3>
+                  <p class="rutina-hint">
+                    Dónde usás Vyneural y en qué estado están las notificaciones de cada uno. Cada
+                    dispositivo reporta su propio estado (APK nativa, web o PWA); tocá ✕ para olvidarlo.
+                  </p>
+                  <ul class="rutina-list" id="cuenta-devices"></ul>
+                  <p class="cuenta-empty" id="cuenta-devices-empty"></p>
+                  <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-devices-show-all">Ver todos</button>
+                </div>
+
+                <div class="page-card">
+                  <h3>🔒 Cambiar contraseña</h3>
+                  <p class="rutina-hint">
+                    Exige tu contraseña actual (re-autenticación). Al cambiarla, cerramos la
+                    sesión en todos tus dispositivos.
+                  </p>
+                  <form id="password-form" class="cuenta-form">
+                    <label>Contraseña actual
+                      <input id="pw-current" type="password" autocomplete="current-password" required minlength="8" />
+                    </label>
+                    <div class="cuenta-form-row">
+                      <label>Contraseña nueva
+                        <input id="pw-new" type="password" autocomplete="new-password" required minlength="8" maxlength="128" />
+                      </label>
+                      <label>Repetir contraseña nueva
+                        <input id="pw-confirm" type="password" autocomplete="new-password" required />
+                      </label>
+                    </div>
+                    <small class="auth-hint">Mínimo 8 caracteres, con letras y números.</small>
+                    <div class="auth-error hidden" id="pw-error" role="alert"></div>
+                    <button type="submit" class="cuenta-btn" id="pw-submit">Actualizar contraseña</button>
+                  </form>
+                </div>
+
+                <!-- Verificación en dos pasos (2FA / TOTP). Va acá, entre "Cambiar
+                     contraseña" y "Tus datos", porque es seguridad de la cuenta:
+                     el usuario que viene a cambiar la clave es el mismo que viene a
+                     endurecer el acceso. Backend: app/routers/totp.py. -->
+                <div class="page-card" id="cuenta-2fa-card">
+                  <div class="rutina-head">
+                    <h3>🛡️ Verificación en dos pasos</h3>
+                    <span class="roadmap-status rs-warn" id="cuenta-2fa-status">Consultando…</span>
+                  </div>
+                  <p class="rutina-hint" id="cuenta-2fa-text">Consultando el estado de tu cuenta…</p>
+
+                  <!-- Estado: desactivado → botón para arrancar el enrolamiento -->
+                  <div id="cuenta-2fa-off" hidden>
+                    <p class="rutina-hint">
+                      Sumá un segundo paso al iniciar sesión: además de tu contraseña, un
+                      código de 6 dígitos que genera una app de autenticación en tu teléfono
+                      (Google Authenticator, Authy, 1Password, Aegis y cualquier otra compatible
+                      con TOTP). Si alguien llega a tener tu contraseña, no le alcanza.
+                    </p>
+                    <button type="button" class="cuenta-btn" id="cuenta-2fa-start">Activar verificación en dos pasos</button>
+                  </div>
+
+                  <!-- Estado: enrolando (paso 1 hecho, falta confirmar) -->
+                  <div id="cuenta-2fa-enroll" hidden>
+                    <div class="cuenta-2fa-qr-wrap">
+                      <canvas id="cuenta-2fa-qr" class="cuenta-2fa-qr" width="200" height="200"></canvas>
+                    </div>
+                    <ol class="cuenta-2fa-steps">
+                      <li>
+                        Escaneá el código QR de arriba con tu app de autenticación, o
+                        abrí tu app y agregá una cuenta nueva con
+                        <a href="#" id="cuenta-2fa-uri" class="cuenta-2fa-uri" rel="noopener">este enlace</a>
+                        (en el teléfono, el enlace la abre directo).
+                      </li>
+                      <li>
+                        Si tenés que ingresarla a mano, usá esta clave:
+                        <code class="cuenta-2fa-secret" id="cuenta-2fa-secret">—</code>
+                        <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-2fa-copy">Copiar</button>
+                        <br />
+                        <small class="auth-hint">Tipo: basada en tiempo (TOTP) · 6 dígitos · 30 segundos.</small>
+                      </li>
+                      <li>Ingresá el código que te muestra la app para confirmar.</li>
+                    </ol>
+                    <form id="cuenta-2fa-confirm-form" class="cuenta-form">
+                      <label>Código de la app
+                        <input id="cuenta-2fa-code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                               placeholder="000000" aria-describedby="cuenta-2fa-enroll-error" aria-invalid="false" required />
+                      </label>
+                      <div class="auth-error hidden" id="cuenta-2fa-enroll-error" role="alert"></div>
+                      <div class="cuenta-2fa-actions">
+                        <button type="submit" class="cuenta-btn" id="cuenta-2fa-confirm">Confirmar y activar</button>
+                        <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-cancel">Cancelar</button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <!-- Estado: activado → regenerar códigos o desactivar -->
+                  <div id="cuenta-2fa-on" hidden>
+                    <p class="rutina-hint">
+                      Cada vez que inicies sesión te vamos a pedir el código de tu app. Si perdés
+                      el teléfono, usá uno de tus códigos de recuperación.
+                    </p>
+                    <div class="cuenta-2fa-actions">
+                      <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-regen">Regenerar códigos de recuperación</button>
+                      <button type="button" class="cuenta-btn cuenta-btn-danger" id="cuenta-2fa-disable-open">Desactivar</button>
+                    </div>
+                  </div>
+
+                  <!-- Códigos de recuperación recién generados: se ven UNA vez -->
+                  <div id="cuenta-2fa-codes" class="cuenta-2fa-codes" hidden>
+                    <p class="cuenta-2fa-codes-warn">
+                      ⚠️ Guardá estos códigos ahora. <strong>No los vas a poder volver a ver.</strong>
+                      Cada uno te deja entrar una sola vez si perdés el acceso a tu app de
+                      autenticación.
+                    </p>
+                    <ul class="cuenta-2fa-codes-list" id="cuenta-2fa-codes-list"></ul>
+                    <div class="cuenta-2fa-actions">
+                      <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-codes-copy">Copiar todos</button>
+                      <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-codes-download">Descargar .txt</button>
+                      <button type="button" class="cuenta-btn" id="cuenta-2fa-codes-done">Ya los guardé</button>
+                    </div>
+                  </div>
+
+                  <!-- Desactivar: pide contraseña + segundo factor -->
+                  <form id="cuenta-2fa-disable-form" class="cuenta-form" hidden>
+                    <p class="rutina-hint">
+                      Para desactivarla te pedimos tu contraseña y un código: el de tu app, o uno
+                      de recuperación sin usar si ya no tenés el teléfono.
+                    </p>
+                    <label>Contraseña actual
+                      <input id="cuenta-2fa-disable-pw" type="password" autocomplete="current-password" maxlength="128" required />
+                    </label>
+                    <label id="cuenta-2fa-disable-code-wrap">Código de la app
+                      <input id="cuenta-2fa-disable-code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                             placeholder="000000" aria-describedby="cuenta-2fa-disable-error" aria-invalid="false" />
+                    </label>
+                    <label id="cuenta-2fa-disable-recovery-wrap" hidden>Código de recuperación
+                      <input id="cuenta-2fa-disable-recovery" type="text" autocomplete="off" maxlength="32"
+                             placeholder="ABCDE-FGHJK-LMNPQ-RSTUV" />
+                    </label>
+                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-2fa-disable-toggle">Usar un código de recuperación</button>
+                    <div class="auth-error hidden" id="cuenta-2fa-disable-error" role="alert"></div>
+                    <div class="cuenta-2fa-actions">
+                      <button type="submit" class="cuenta-btn cuenta-btn-danger" id="cuenta-2fa-disable-submit">Desactivar</button>
+                      <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-disable-cancel">Cancelar</button>
+                    </div>
+                  </form>
+
+                  <!-- Regenerar: pide contraseña -->
+                  <form id="cuenta-2fa-regen-form" class="cuenta-form" hidden>
+                    <p class="rutina-hint">
+                      Genera un set nuevo de 10 códigos. Los anteriores dejan de servir de
+                      inmediato.
+                    </p>
+                    <label>Contraseña actual
+                      <input id="cuenta-2fa-regen-pw" type="password" autocomplete="current-password" maxlength="128" required />
+                    </label>
+                    <div class="auth-error hidden" id="cuenta-2fa-regen-error" role="alert"></div>
+                    <div class="cuenta-2fa-actions">
+                      <button type="submit" class="cuenta-btn" id="cuenta-2fa-regen-submit">Generar códigos nuevos</button>
+                      <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-regen-cancel">Cancelar</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div class="page-card">
+                  <h3>📦 Tus datos</h3>
+                  <p class="rutina-hint">
+                    Descargá un archivo JSON con todos los datos que Vyneural tiene de tu cuenta
+                    (perfil, preferencias, frecuencias favoritas, alarmas, itinerarios, historial de
+                    pagos, tarjeta guardada, dispositivos, suscripciones de notificaciones,
+                    conversaciones de soporte y cupones).
+                  </p>
+                  <button type="button" class="cuenta-btn" id="cuenta-export-data">Exportar mis datos</button>
+                </div>
+
+                <div class="page-card cuenta-danger-zone">
+                  <h3>⚠️ Zona de peligro</h3>
+                  <p class="rutina-hint">
+                    Eliminar tu cuenta de Vyneural borra de forma permanente e inmediata tu perfil,
+                    frecuencias guardadas, alarmas, itinerarios, historial de pagos, dispositivos
+                    registrados y comentarios — no queda nada, y no se puede deshacer. Confirmá tu
+                    contraseña para pedirlo; se ejecuta al toque, sin plazos de espera.
+                  </p>
+                  <button type="button" class="cuenta-btn cuenta-btn-danger" id="deactivate-open">Eliminar mi cuenta y mis datos</button>
+                </div>
+              </section>
             </div>
-
-            <!-- Estado: activado → regenerar códigos o desactivar -->
-            <div id="cuenta-2fa-on" hidden>
-              <p class="rutina-hint">
-                Cada vez que inicies sesión te vamos a pedir el código de tu app. Si perdés
-                el teléfono, usá uno de tus códigos de recuperación.
-              </p>
-              <div class="cuenta-2fa-actions">
-                <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-regen">Regenerar códigos de recuperación</button>
-                <button type="button" class="cuenta-btn cuenta-btn-danger" id="cuenta-2fa-disable-open">Desactivar</button>
-              </div>
-            </div>
-
-            <!-- Códigos de recuperación recién generados: se ven UNA vez -->
-            <div id="cuenta-2fa-codes" class="cuenta-2fa-codes" hidden>
-              <p class="cuenta-2fa-codes-warn">
-                ⚠️ Guardá estos códigos ahora. <strong>No los vas a poder volver a ver.</strong>
-                Cada uno te deja entrar una sola vez si perdés el acceso a tu app de
-                autenticación.
-              </p>
-              <ul class="cuenta-2fa-codes-list" id="cuenta-2fa-codes-list"></ul>
-              <div class="cuenta-2fa-actions">
-                <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-codes-copy">Copiar todos</button>
-                <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-codes-download">Descargar .txt</button>
-                <button type="button" class="cuenta-btn" id="cuenta-2fa-codes-done">Ya los guardé</button>
-              </div>
-            </div>
-
-            <!-- Desactivar: pide contraseña + segundo factor -->
-            <form id="cuenta-2fa-disable-form" class="cuenta-form" hidden>
-              <p class="rutina-hint">
-                Para desactivarla te pedimos tu contraseña y un código: el de tu app, o uno
-                de recuperación sin usar si ya no tenés el teléfono.
-              </p>
-              <label>Contraseña actual
-                <input id="cuenta-2fa-disable-pw" type="password" autocomplete="current-password" maxlength="128" required />
-              </label>
-              <label id="cuenta-2fa-disable-code-wrap">Código de la app
-                <input id="cuenta-2fa-disable-code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                       placeholder="000000" aria-describedby="cuenta-2fa-disable-error" aria-invalid="false" />
-              </label>
-              <label id="cuenta-2fa-disable-recovery-wrap" hidden>Código de recuperación
-                <input id="cuenta-2fa-disable-recovery" type="text" autocomplete="off" maxlength="32"
-                       placeholder="ABCDE-FGHJK-LMNPQ-RSTUV" />
-              </label>
-              <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-2fa-disable-toggle">Usar un código de recuperación</button>
-              <div class="auth-error hidden" id="cuenta-2fa-disable-error" role="alert"></div>
-              <div class="cuenta-2fa-actions">
-                <button type="submit" class="cuenta-btn cuenta-btn-danger" id="cuenta-2fa-disable-submit">Desactivar</button>
-                <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-disable-cancel">Cancelar</button>
-              </div>
-            </form>
-
-            <!-- Regenerar: pide contraseña -->
-            <form id="cuenta-2fa-regen-form" class="cuenta-form" hidden>
-              <p class="rutina-hint">
-                Genera un set nuevo de 10 códigos. Los anteriores dejan de servir de
-                inmediato.
-              </p>
-              <label>Contraseña actual
-                <input id="cuenta-2fa-regen-pw" type="password" autocomplete="current-password" maxlength="128" required />
-              </label>
-              <div class="auth-error hidden" id="cuenta-2fa-regen-error" role="alert"></div>
-              <div class="cuenta-2fa-actions">
-                <button type="submit" class="cuenta-btn" id="cuenta-2fa-regen-submit">Generar códigos nuevos</button>
-                <button type="button" class="cuenta-btn cuenta-btn-ghost" id="cuenta-2fa-regen-cancel">Cancelar</button>
-              </div>
-            </form>
-          </div>
-
-          <div class="page-card">
-            <h3>📦 Tus datos</h3>
-            <p class="rutina-hint">
-              Descargá un archivo JSON con todos los datos que Vyneural tiene de tu cuenta
-              (perfil, preferencias, frecuencias favoritas, alarmas, itinerarios, historial de
-              pagos, tarjeta guardada, dispositivos, suscripciones de notificaciones,
-              conversaciones de soporte y cupones).
-            </p>
-            <button type="button" class="cuenta-btn" id="cuenta-export-data">Exportar mis datos</button>
-          </div>
-
-          <div class="page-card cuenta-danger-zone">
-            <h3>⚠️ Zona de peligro</h3>
-            <p class="rutina-hint">
-              Eliminar tu cuenta de Vyneural borra de forma permanente e inmediata tu perfil,
-              frecuencias guardadas, alarmas, itinerarios, historial de pagos, dispositivos
-              registrados y comentarios — no queda nada, y no se puede deshacer. Confirmá tu
-              contraseña para pedirlo; se ejecuta al toque, sin plazos de espera.
-            </p>
-            <button type="button" class="cuenta-btn cuenta-btn-danger" id="deactivate-open">Eliminar mi cuenta y mis datos</button>
           </div>
         </div>
 

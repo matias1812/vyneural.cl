@@ -17,7 +17,12 @@ export function pricingPitch(key, plans) {
   const monthly = monthlyValue(plans.monthly);
   if (!plan || !Number.isFinite(Number(plan.amount)) || Number(plan.amount) <= 0) return null;
   if (key === 'monthly' && monthly) {
-    return { badge: monthly.daily, caption: 'Todo Premium desde el primer mes.', comparison: null };
+    return {
+      badge: monthly.daily,
+      caption: `Empieza con ${monthly.days} días de Premium. Renueva mes a mes.`,
+      comparison: monthly.amount * 2,
+      comparisonLabel: '2 mensualidades',
+    };
   }
   if (key === 'lifetime' || key === 'annual') {
     if (!monthly) return null;
