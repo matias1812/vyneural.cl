@@ -6,7 +6,14 @@
 // handler. El bump fuerza a limpiar cualquier respuesta de API vieja que
 // hubiera quedado guardada en v3 antes de este fix.
 const CACHE = 'vyneural-v4';
-const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon.svg?v=2', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CORE = [
+  '/', '/index.html', '/manifest.webmanifest', '/favicon.ico', '/icon.svg', '/icon.svg?v=2',
+  '/icons/vyneural-favicon-32.png', '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
+];
+const BRAND_PATHS = new Set([
+  '/manifest.webmanifest', '/favicon.ico', '/icon.svg', '/icons/vyneural-favicon-32.png',
+  '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
+]);
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -38,6 +45,23 @@ self.addEventListener('fetch', (e) => {
   // entrada — ej. crear un itinerario en /cuenta y no verlo en /rutina hasta
   // que esa URL exacta se pidiera de nuevo en segundo plano. Directo a red.
   if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
+
+  // La marca y el manifiesto deben revalidarse antes de reutilizar la copia
+  // local. Se conserva la caché de los bundles y la alternativa sin conexión.
+  if (BRAND_PATHS.has(url.pathname)) {
+    e.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
 
   // Navegaciones: red primero, con revalidación del index en cache.
   if (req.mode === 'navigate') {
