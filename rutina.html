@@ -72,19 +72,17 @@
         <a href="/">Inicio</a><span class="sep">›</span><span aria-current="page">Tu rutina</span>
       </nav>
 
-      <header class="page-hero">
+      <header class="page-hero routine-page-hero">
         <span class="page-kicker">Tu rutina</span>
-        <h1>Tus rituales, en un solo lugar.</h1>
+        <h1>Organiza tu semana.</h1>
         <p class="page-lead">
-          Cada recordatorio que guardás en el generador aparece acá: a qué hora, en qué días se
-          repite, con qué frecuencia y cuándo es la próxima sesión. En la futura app de Android
-          estas alarmas las va a programar el reloj del sistema, con vibración y con la app
-          cerrada.
+          Planifica tus sesiones, consulta tus itinerarios por día y revisa tus próximos recordatorios.
         </p>
-        <a class="hero-cta" href="#rutina-reminder-form">＋ Agregar recordatorio</a>
+        <a class="hero-cta" href="#rutina-itineraries">Ver itinerarios</a>
+        <a class="hero-cta hero-cta-ghost" href="#rutina-reminder-form">＋ Agregar recordatorio</a>
       </header>
 
-      <div class="page-body">
+      <div class="page-body routine-page-body">
         <!-- Sin sesión: la rutina entera es de cuenta (itinerarios en la nube +
              recordatorios). Se oculta rutina-content y se muestra este gate en
              su lugar — ver updateAuthGate() en rutina.js. -->
@@ -92,8 +90,8 @@
           <p class="rm-emoji" aria-hidden="true">🔒</p>
           <h3>Iniciá sesión para ver tu rutina</h3>
           <p>
-            Tus recordatorios e itinerarios viven en tu cuenta, así los ves igual en la web y,
-            más adelante, en la app de Android. Crear una cuenta es gratis y toma un minuto.
+            Tus recordatorios e itinerarios se sincronizan con tu cuenta en la web y en la app de Android.
+            Crear una cuenta es gratis y toma un minuto.
           </p>
           <button type="button" class="hero-cta" id="rutina-auth-gate-login">Iniciar sesión / Crear cuenta</button>
         </div>
@@ -107,6 +105,28 @@
           <div id="rutina-daily"></div>
         </div>
 
+        <div class="page-card" id="rutina-itineraries">
+          <div class="rutina-head">
+            <h2>🧭 Mis itinerarios</h2>
+            <span class="roadmap-status rs-live" id="rutina-it-count">0</span>
+            <button type="button" class="cuenta-btn" id="itinerary-open-btn">＋ Crear itinerario</button>
+          </div>
+          <p class="rutina-hint">
+            Elige un día para ver o planificar sus sesiones. Puedes iniciar la secuencia completa,
+            editar los horarios y cambiar el orden de los pasos.
+          </p>
+          <p class="rutina-hint hidden" id="rutina-it-sync"></p>
+
+          <ul class="rutina-list" id="rutina-it-list"></ul>
+
+          <div class="rutina-empty" id="rutina-it-empty">
+            <p class="rm-emoji" aria-hidden="true">🗺️</p>
+            <p><strong>Todavía no tenés itinerarios.</strong></p>
+            <p>Crea tu primer itinerario eligiendo un día y añadiendo tus sesiones.</p>
+          </div>
+
+        </div>
+
         <div class="page-card">
           <div class="rutina-head">
             <h2>Próximas sesiones</h2>
@@ -114,11 +134,10 @@
           </div>
           <p class="rutina-hint">Tu horario completo: recordatorios de este dispositivo y las próximas sesiones de tus itinerarios, en orden.</p>
 
-          <!-- Web/PWA: la repetición semanal con alarma real (AlarmManager) llega
-               con la futura app de Android; los itinerarios sí funcionan acá vía push. -->
+          <!-- En Android, las alarmas locales usan el reloj del sistema. -->
           <div class="page-card hidden" id="rutina-apk-gate">
             <p class="rm-emoji" aria-hidden="true">📲</p>
-            <h3>Repetición con alarma real: llega con la futura app de Android</h3>
+            <h3>Alarmas del sistema en Android</h3>
             <p>
               Un recordatorio de este dispositivo que se repita ciertos días con alarma real y
               vibración necesita el reloj del sistema de Android. Tus
@@ -212,35 +231,11 @@
         </div>
 
         <div class="page-card">
-          <div class="rutina-head">
-            <h2>🧭 Mis itinerarios</h2>
-            <span class="roadmap-status rs-live" id="rutina-it-count">0</span>
-          </div>
-          <p class="rutina-hint">
-            Un itinerario es tu rutina de pasos: una secuencia de frecuencias con su duración y,
-            si querés, un horario propio. Con cuenta, se sincronizan entre tus dispositivos; con
-            horario configurado te llega un recordatorio por notificación push a este dispositivo
-            (en la futura app de Android, además, con la alarma del sistema).
-          </p>
-          <p class="rutina-hint" id="rutina-it-sync" hidden></p>
-
-          <ul class="rutina-list" id="rutina-it-list"></ul>
-
-          <div class="rutina-empty" id="rutina-it-empty">
-            <p class="rm-emoji" aria-hidden="true">🗺️</p>
-            <p><strong>Todavía no tenés itinerarios.</strong></p>
-            <p>Creá uno con el botón de abajo: elegí un día, sumá pasos con su horario y guardalo.</p>
-          </div>
-
-          <button type="button" class="cuenta-btn" id="itinerary-open-btn">＋ Crear itinerario</button>
-        </div>
-
-        <div class="page-card">
           <h3>¿Cómo funcionan las alarmas?</h3>
           <ul>
-            <li><strong>En la futura app de Android:</strong> la alarma va a programarla el reloj del sistema de Android (AlarmManager). Va a sonar con la app cerrada, con la pantalla bloqueada y tras un reinicio, con vibración. Necesita el permiso de notificaciones y, para disparar a la hora justa, el de alarmas exactas.</li>
+            <li><strong>En la app de Android:</strong> las alarmas se programan mediante el reloj del sistema (AlarmManager). Con los permisos necesarios, pueden sonar con la app cerrada, la pantalla bloqueada y tras un reinicio.</li>
             <li><strong>En la web/PWA:</strong> el recordatorio de dispositivo suena mientras la página está abierta; para avisos con la pestaña cerrada, usá el respaldo de calendario (Google Calendar o .ics) desde el modal de recordatorios. El horario de un <strong>itinerario</strong> es distinto: lo manda el servidor como notificación push a la hora justa, con o sin la pestaña abierta (necesita permiso de notificaciones activado).</li>
-            <li><strong>Repetición semanal:</strong> en los recordatorios de dispositivo llega con la futura app de Android (reloj del sistema); en los itinerarios funciona en cualquier plataforma con cuenta.</li>
+            <li><strong>Repetición semanal:</strong> Android utiliza las alarmas del sistema; los itinerarios sincronizados funcionan con tu cuenta en cualquiera de las plataformas.</li>
           </ul>
           <p><a class="hero-cta" href="/hoja-de-ruta#alarmas">Ver el estado honesto de las alarmas</a></p>
         </div>

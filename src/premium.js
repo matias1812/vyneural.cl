@@ -61,9 +61,9 @@ const ICONS = {
 };
 
 const PLAN_LABELS = {
-  monthly: { icon: ICONS.unlock, title: 'Mensual', tagline: 'Para probarlo sin compromiso' },
-  annual: { icon: ICONS.star, title: 'Anual', tagline: 'El más conveniente si ya lo usás seguido' },
-  lifetime: { icon: ICONS.gem, title: 'De por vida', tagline: 'Pagás una vez, no vence nunca' },
+  monthly: { icon: ICONS.unlock, title: 'Mensual', tagline: 'Acceso mes a mes' },
+  annual: { icon: ICONS.star, title: 'Anual', tagline: 'Un año de acceso' },
+  lifetime: { icon: ICONS.gem, title: 'De por vida', tagline: 'Acceso para siempre' },
 };
 
 // Plan destacado visualmente (efecto señuelo clásico: ubicado al centro,
@@ -405,25 +405,23 @@ function renderPlans(plans, status, oneclick) {
       <span class="premium-plan-badge">${key === 'annual' ? 'Oferta anual' : key === 'monthly' ? 'Oferta mensual' : 'Oferta de por vida'}</span>
       ${key === 'monthly' ? `<span class="premium-ship" aria-hidden="true">${ICONS.rocket}</span>` : ''}
       <h3>${info.icon} ${info.title}</h3>
-      <p class="rutina-hint">${info.tagline}</p>
+      <p class="rutina-hint premium-plan-tagline">${info.tagline}</p>
       <div class="premium-deal price-celebration">
         <span class="price-celebration-sparks" aria-hidden="true"></span>
-        ${pitch?.comparison ? `<p class="premium-price-reference"><span>${pitch.comparisonLabel}</span><s>${clp.format(pitch.comparison)}</s></p>` : ''}
+        <p class="premium-price-reference">${pitch?.comparison ? `<span>${pitch.comparisonLabel}</span><s>${clp.format(pitch.comparison)}</s>` : '<span>Precio actual</span>'}</p>
         <span class="price-celebration-label">${key === 'monthly' ? '1 mes hoy por solo' : 'Hoy pagas solo'}</span>
         <p class="premium-price price-celebration-amount">${priceLine}</p>
-        ${pitch ? `
-          <div class="premium-pitch-row">
-            <span class="premium-pitch">${ICONS.sparkles} ${pitch.badge}</span>
-            <span class="premium-pitch-caption">${pitch.caption}</span>
-            ${pitch.detail ? `<span class="premium-pitch-caption">${pitch.detail}</span>` : ''}
-          </div>
-        ` : ''}
-        ${isAndroid ? '<small class="premium-pitch-caption">Precio web de referencia en CLP. Google Play muestra el precio final.</small>' : ''}
+        <span class="premium-pitch">${ICONS.sparkles} ${pitch?.badge || 'Acceso Premium'}</span>
+        <span class="premium-pitch-caption premium-pitch-description">${pitch?.caption || 'Todas las experiencias Premium.'}</span>
+        <div class="premium-pitch-detail">
+          ${pitch?.detail ? `<span class="premium-pitch-caption">${pitch.detail}</span>` : ''}
+          ${isAndroid ? '<small class="premium-pitch-caption">Precio web de referencia en CLP. Google Play muestra el precio final.</small>' : ''}
+        </div>
       </div>
+      ${buttonHTML}
       <ul class="cuenta-list">
         ${FEATURES.map((f) => `<li>✓ ${f}</li>`).join('')}
       </ul>
-      ${buttonHTML}
     `;
     wrap.appendChild(card);
     if (!lifetimeActive && !isActiveAutoRenew && !disableForGooglePlay) {

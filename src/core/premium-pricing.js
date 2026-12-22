@@ -19,7 +19,8 @@ export function pricingPitch(key, plans) {
   if (key === 'monthly' && monthly) {
     return {
       badge: monthly.daily,
-      caption: `Empieza con ${monthly.days} días de Premium. Renueva mes a mes.`,
+      caption: `Empieza con ${monthly.days} días de Premium.`,
+      detail: 'Renueva mes a mes',
       comparison: monthly.amount * 2,
       comparisonLabel: '2 mensualidades',
     };

@@ -30,6 +30,7 @@ import { mountApkTimePicker, resyncApkTimePicker } from './ui/apk-time-picker.js
 import { isPremiumUser, openPremiumRequired } from './ui/premium-gate.js';
 import { celebrateBurst } from './ui/celebrate.js';
 import { errorDetail } from './ui/auth.js';
+import './ui/itinerary-agenda.css';
 
 // Refuerzo positivo puntual, UNA sola vez por navegador/dispositivo: la
 // primera alarma o el primer itinerario que el usuario crea. No hay canvas
@@ -184,9 +185,10 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 // repetición semanal (o "una vez") la calcula el backend según el día del
 // ITINERARIO (item.repeat_rule ya viene derivado, no se elige por paso).
 function scheduleLabel(item) {
-  if (!item.time_of_day) return '';
-  const when = item.repeat_rule ? `${item.time_of_day} · se repite` : `${item.time_of_day} · una vez`;
-  return ` · 🔔 ${when}`;
+  if (!item.time_of_day) return 'Sin horario';
+  const config = item.configuration || {};
+  if (config.notification_enabled === false) return 'Solo agendado';
+  return config.alarm_enabled === false ? 'Notificación' : 'Alarma';
 }
 
 // Enlace de reproducción secuencial: el generador recibe la secuencia completa
@@ -209,9 +211,8 @@ function seqUrlParams(items, name) {
   return `&seq=${encodeURIComponent(JSON.stringify({ name, steps }))}`;
 }
 
-// Los pasos de UN itinerario, en orden, con reordenamiento manual (↑/↓): el
-// día ya no vive acá (es de todo el itinerario, ver dayBlockHTML/renderItineraries),
-// así que todos los pasos son simplemente su secuencia interna.
+// Los pasos de un itinerario conservan su orden de reproducción. El horario
+// de reloj y el tiempo acumulado de la secuencia se muestran por separado.
 function itineraryStepsHTML(items, itId) {
   let cursor = 0;
   const rows = items.map((item, i) => {
@@ -219,18 +220,27 @@ function itineraryStepsHTML(items, itId) {
     const start = cursor;
     cursor += s.dur;
     const durLabel = s.dur > 0 ? fmtDuration(s.dur) : 'sin duración';
-    const clock = s.dur > 0 ? ` · ${fmtClock(start)} → ${fmtClock(cursor)}` : '';
-    const hz = s.base != null ? ` · ${Math.round(s.base)} Hz` : '';
+    const clock = s.dur > 0 ? `Secuencia ${fmtClock(start)} → ${fmtClock(cursor)}` : '';
+    const hz = s.base != null ? ` · ${formatHzShort(s.base)} · ritmo ${formatHzShort(s.beat)}` : '';
     const schedule = scheduleLabel(item);
     const canUp = i > 0;
     const canDown = i < items.length - 1;
-    return `<div class="rutina-step">
+    return `<div class="rutina-step itinerary-timeline-step">
         <span class="rutina-step-n">${i + 1}</span>
-        ${freqCoverSVG(s.freq || { waveform: s.wave }, 28)}
-        <span class="rutina-step-body">
-          <b>${escapeHtml(s.name)}</b>
-          <small>${durLabel}${clock}${hz}${schedule}</small>
-        </span>
+        <div class="itinerary-step-main">
+          <div class="itinerary-step-time">
+            <strong>${item.time_of_day ? escapeHtml(item.time_of_day) : '—'}</strong>
+            <small>${escapeHtml(schedule)}${item.time_of_day ? ` · ${item.repeat_rule ? 'Semanal' : 'Una vez'}` : ''}</small>
+          </div>
+          <div class="itinerary-step-frequency">
+            ${freqCoverSVG(s.freq || { waveform: s.wave }, 36)}
+            <span class="rutina-step-body">
+              <b>${escapeHtml(s.name)}</b>
+              <small>${durLabel}${hz}</small>
+              ${clock ? `<small class="itinerary-step-offset">${clock}</small>` : ''}
+            </span>
+          </div>
+        </div>
         <span class="rutina-step-reorder">
           <button type="button" class="reorder-btn" data-reorder="up" data-it="${escapeHtml(itId)}" data-step="${escapeHtml(item.id)}"${canUp ? '' : ' disabled'} aria-label="Subir el paso ${i + 1}">↑</button>
           <button type="button" class="reorder-btn" data-reorder="down" data-it="${escapeHtml(itId)}" data-step="${escapeHtml(item.id)}"${canDown ? '' : ' disabled'} aria-label="Bajar el paso ${i + 1}">↓</button>
@@ -242,29 +252,64 @@ function itineraryStepsHTML(items, itId) {
 
 // Cabecera + pasos de UN itinerario, reutilizada tanto en su bloque del día
 // (semana) como en la lista de itinerarios sueltos (sin día).
-function itineraryCardHTML(it, { compact } = {}) {
+function itineraryCardHTML(it) {
   const items = (it.items || []).slice().sort((a, b) => a.position - b.position);
   const startHref = items.length
     ? `/?${freqUrlParams(firstFrequency(items))}${seqUrlParams(items, it.name || 'Rutina')}`
     : '/#states-grid';
-  const paused = it.is_active === false ? ' <em>(en pausa)</em>' : '';
-  const meta = compact
-    ? ''
-    : `<div class="rutina-meta">${[
-        it.is_active === false ? 'en pausa' : 'activo',
-        items.length ? fmtDuration(items.reduce((acc, x) => acc + (x.duration || 0), 0)) : 'sin duración fija',
-        it.timezone || 'UTC',
-      ].join(' · ')}</div>`;
-  return `<div class="rutina-card-head">
-      <span class="rutina-card-name">${escapeHtml(it.name || 'Itinerario')}${paused}</span>
+  const active = it.is_active !== false;
+  const duration = items.length ? fmtDuration(items.reduce((acc, x) => acc + (x.duration || 0), 0)) : 'Sin duración fija';
+  const timezone = it.timezone || 'UTC';
+  const timezoneLabel = timezone.split('/').pop().replace(/_/g, ' ');
+  return `<article class="itinerary-card">
+    <div class="rutina-card-head">
+      <div class="itinerary-card-heading">
+        <h4 class="rutina-card-name">${escapeHtml(it.name || 'Itinerario')}</h4>
+        <span class="roadmap-status ${active ? 'rs-live' : 'rs-warn'}">${active ? 'Activo' : 'En pausa'}</span>
+      </div>
       <span class="rutina-card-actions">
-        <button type="button" class="rutina-edit-btn" data-edit="${escapeHtml(it.id)}" aria-label="Editar ${escapeHtml(it.name || 'itinerario')}">✎</button>
-        <button type="button" class="rutina-edit-btn" data-del-it="${escapeHtml(it.id)}" aria-label="Eliminar ${escapeHtml(it.name || 'itinerario')}">✕</button>
-        <a class="rutina-start${compact ? ' rutina-start-sm' : ''}" href="${escapeHtml(startHref)}">Iniciar</a>
+        <a class="rutina-start" href="${escapeHtml(startHref)}">▶ Iniciar</a>
+        <button type="button" class="rutina-edit-btn" data-edit="${escapeHtml(it.id)}" aria-label="Editar ${escapeHtml(it.name || 'itinerario')}">Editar</button>
+        <button type="button" class="rutina-edit-btn itinerary-delete" data-del-it="${escapeHtml(it.id)}" aria-label="Eliminar ${escapeHtml(it.name || 'itinerario')}">Eliminar</button>
       </span>
     </div>
-    ${meta}
-    <div class="rutina-timeline" data-it="${escapeHtml(it.id)}">${itineraryStepsHTML(items, it.id)}</div>`;
+    ${it.description ? `<p class="itinerary-description">${escapeHtml(it.description)}</p>` : ''}
+    <div class="itinerary-summary">
+      <span>${items.length} ${items.length === 1 ? 'paso' : 'pasos'}</span>
+      <span>${duration}</span>
+      <span title="${escapeHtml(timezone)}">${timezoneLabel === 'UTC' ? 'UTC' : `Hora de ${escapeHtml(timezoneLabel)}`}</span>
+    </div>
+    <div class="rutina-timeline" data-it="${escapeHtml(it.id)}">${itineraryStepsHTML(items, it.id)}</div>
+  </article>`;
+}
+
+let selectedItineraryDay = null;
+
+function weeklyAgendaHTML(byDay) {
+  const today = new Date().getDay();
+  if (selectedItineraryDay == null) {
+    selectedItineraryDay = byDay.has(today) ? today : WEEK_ORDER.find(day => byDay.has(day)) ?? today;
+  }
+  const selected = selectedItineraryDay;
+  const it = byDay.get(selected);
+  const dayButtons = WEEK_ORDER.map(day => {
+    const plan = byDay.get(day);
+    const count = plan?.items?.length || 0;
+    return `<button type="button" class="itinerary-day-choice${day === today ? ' itinerary-today' : ''}" data-select-day="${day}" aria-pressed="${day === selected}" aria-label="${DAY_NAMES[day]}${day === today ? ', hoy' : ''}">
+      <strong>${DAY_NAMES[day].slice(0, 3)}</strong>
+      <small>${plan ? `${count} ${count === 1 ? 'paso' : 'pasos'}` : 'Libre'}</small>
+    </button>`;
+  }).join('');
+  const dayName = DAY_NAMES[selected][0].toUpperCase() + DAY_NAMES[selected].slice(1);
+  return `<div class="itinerary-week-heading">
+      <h3>Tu semana</h3><span>${byDay.size} de 7 días planificados</span>
+    </div>
+    <div class="itinerary-day-selector" role="group" aria-label="Días de la semana">${dayButtons}</div>
+    <div class="itinerary-day-panel" aria-live="polite">
+      <div class="itinerary-day-heading"><h3>${dayName}</h3>${selected === today ? '<span class="roadmap-status rs-live">Hoy</span>' : ''}</div>
+      ${it ? itineraryCardHTML(it) : `<div class="itinerary-day-empty"><p>No tienes un itinerario para este día.</p><button type="button" class="cuenta-btn cuenta-btn-ghost" data-add-day="${selected}">＋ Planificar ${dayName}</button></div>`}
+    </div>
+    <details class="itinerary-week-overview"><summary>Ver horario semanal completo</summary>${weekGridHTML(byDay)}</details>`;
 }
 
 // Rango de horas a mostrar: siempre cubre 6→23 (toda la tarde/noche) como
@@ -365,11 +410,13 @@ function renderItineraries(list) {
   itListEl.classList.toggle('hidden', !has);
   itEmptyEl.classList.toggle('hidden', has);
   if (itCountEl) itCountEl.textContent = String(list.length);
-  if (!has) return;
+  if (!has) {
+    selectedItineraryDay = null;
+    return;
+  }
 
-  // Un itinerario ES un día (a lo sumo uno por día, no se repite — ver
-  // backend). El horario semanal se muestra siempre, lunes→domingo, aunque
-  // algún día quede sin itinerario todavía: sirve de guía para programarlo.
+  // El backend admite como máximo un itinerario por día. La agenda permite
+  // seleccionar cualquier día, incluso si todavía no está planificado.
   const byDay = new Map();
   const loose = [];
   list.forEach((it) => {
@@ -379,17 +426,17 @@ function renderItineraries(list) {
 
   const weekLi = document.createElement('li');
   weekLi.className = 'rutina-week-card';
-  weekLi.innerHTML = weekGridHTML(byDay);
+  weekLi.innerHTML = weeklyAgendaHTML(byDay);
   itListEl.appendChild(weekLi);
 
   // Itinerarios sin día: secuencias sueltas, reutilizables cuando quieras
   // (no forman parte de la rotación semanal).
-  loose.forEach((it) => {
+  if (loose.length) {
     const li = document.createElement('li');
-    li.className = 'rutina-item rutina-item-it';
-    li.innerHTML = itineraryCardHTML(it);
+    li.className = 'itinerary-loose-section';
+    li.innerHTML = `<h3>Rutinas sin día fijo</h3>${loose.map(itineraryCardHTML).join('')}`;
     itListEl.appendChild(li);
-  });
+  }
 }
 
 function firstFrequency(items) {
@@ -1436,6 +1483,13 @@ function showReminderNote(msg) {
 // Reordenar pasos desde la rutina (↑/↓): optimista — re-render al momento y
 // se persiste al backend; si falla, se recarga el estado real de la nube.
 itListEl.addEventListener('click', async (e) => {
+  const dayBtn = e.target.closest('[data-select-day]');
+  if (dayBtn) {
+    selectedItineraryDay = Number(dayBtn.dataset.selectDay);
+    renderItineraries(currentIts);
+    itListEl.querySelector(`[data-select-day="${selectedItineraryDay}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const scrollBtn = e.target.closest('[data-wg-scroll]');
   if (scrollBtn) {
     const track = document.getElementById('wg-scroll');
@@ -1798,7 +1852,7 @@ function refreshState() {
   if (note) {
     note.textContent = IN_APK
       ? 'En la APK estas alarmas las programa el reloj del sistema de Android: siguen sonando con la app cerrada y con pantalla bloqueada (con vibración).'
-      : 'En la web/PWA estos recordatorios suenan mientras la pestaña está abierta.';
+      : 'Los recordatorios locales requieren la pestaña abierta. Los itinerarios con notificaciones activadas también pueden enviarte avisos push.';
     note.classList.remove('hidden');
   }
 }
