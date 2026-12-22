@@ -1,0 +1,60 @@
+.session-action-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.session-action-strip button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 52px;
+  padding: .5rem .35rem;
+  border: 1px solid #a78bfa45;
+  background: #13172a;
+  border-radius: 10px;
+  color: #f0eaff;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.session-action-strip button > span:first-child { color: #c4b5fd; font-size: 1.2rem; }
+.session-action-strip button > span:last-child { display: grid; gap: 2px; text-align: left; }
+.session-action-strip small { color: #b1bdd5; font-size: .67rem; font-weight: 500; }
+.session-action-strip .session-action-premium { border-color: #ffdf9063; background: #ffe8a311; }
+.session-action-strip .session-action-premium :is(small, span:first-child) { color: #ffe8a3; }
+.session-action-strip button:disabled { opacity: .55; cursor: default; }
+.session-action-strip button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.session-snapshot-hint { margin: .5rem 0 0; color: #c4b5fd; font-size: .78rem; text-align: center; }
+.session-snapshot-hint[hidden] { display: none; }
+
+.session-action-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(420px, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.1rem;
+  border: 1px solid #a78bfa70;
+  border-radius: 16px;
+  background: #13172a;
+  color: #f4efff;
+  color-scheme: dark;
+  box-shadow: 0 18px 70px #070711a0;
+}
+.session-action-dialog::backdrop { background: #080919cc; backdrop-filter: blur(4px); }
+.session-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.session-dialog-head h2 { margin: 0; font-size: 1.2rem; }
+.session-dialog-head button { min-width: 44px; min-height: 44px; border: 1px solid #a78bfa55; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+.session-dialog-description { color: #d0d3ed; font-size: .88rem; line-height: 1.5; margin: 1rem 0; }
+.session-action-dialog .cuenta-btn, .session-dialog-whatsapp { display: block; width: 100%; min-height: 44px; margin: .6rem 0; text-align: center; }
+.session-dialog-whatsapp { padding: .7rem; border-radius: 10px; background: #86efac; color: #13281b; font-size: .9rem; font-weight: 800; text-decoration: none; }
+.session-dialog-whatsapp:hover { color: #13281b; }
+.session-action-dialog small { display: block; color: #a9b3d1; line-height: 1.45; font-size: .78rem; }
+.session-action-dialog [hidden] { display: none; }
+@media (max-width: 380px) {
+  .session-action-strip button { gap: .25rem; font-size: .73rem; }
+  .session-action-strip button > span:first-child { font-size: 1rem; }
+}

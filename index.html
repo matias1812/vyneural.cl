@@ -278,6 +278,13 @@
           <span id="status-state" class="status-state"></span>
         </div>
 
+        <section class="session-action-strip" aria-label="Compartir y repetir sesiones">
+          <button type="button" id="session-share-btn"><span aria-hidden="true">↗</span><span>Compartir<small>Gratis</small></span></button>
+          <button type="button" id="session-repeat-btn" disabled><span aria-hidden="true">↻</span><span>Repetir última<small>Gratis</small></span></button>
+          <button type="button" id="session-save-btn" class="session-action-premium"><span aria-hidden="true">✦</span><span>Guardar sesión<small>Premium</small></span></button>
+        </section>
+        <p class="session-snapshot-hint" id="session-snapshot-hint" hidden></p>
+
         <!-- Reproducción secuencial de un itinerario (rutina). Nunca autoplay:
              llega configurado en pausa y el countdown corre solo con play. -->
         <div class="seq-bar hidden" id="seq-bar" role="status" aria-live="polite">

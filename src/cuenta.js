@@ -44,6 +44,7 @@ import { EMAIL_RE, validatePasswordStrength, errorDetail } from './ui/auth.js';
 import './marketing.css';
 import { marketingConsentPresentation } from './marketing-ui.js';
 import { wireAccountSections } from './ui/account-sections.js';
+import { LAST_SESSION_KEY, normalizeSnapshot, snapshotFromFrequency, snapshotHref, snapshotDuration } from './core/session-snapshot.js';
 import {
   getMarketingProfile, requestMarketingConsent, revokeMarketingConsent,
 } from './api/marketing.js';
@@ -207,7 +208,7 @@ function renderListShowAllButton(id, items, isExpanded) {
 }
 
 function wireListShowAllButtons() {
-  ['cuenta-favs', 'cuenta-freqs', 'cuenta-alarms', 'cuenta-devices'].forEach((id) => {
+  ['cuenta-sessions', 'cuenta-favs', 'cuenta-freqs', 'cuenta-alarms', 'cuenta-devices'].forEach((id) => {
     const btn = $(`${id}-show-all`);
     if (!btn) return;
     btn.addEventListener('click', () => {
@@ -242,7 +243,7 @@ function renderFrequencies(freqs) {
   renderList(
     'cuenta-freqs',
     'cuenta-freqs-empty',
-    freqs,
+    freqs.filter(f => !snapshotFromFrequency(f)),
     (f) => {
       const left = f.left_frequency != null ? f.left_frequency : f.carrier_frequency;
       const right = f.right_frequency != null ? f.right_frequency : (f.carrier_frequency ?? 0) + (f.beat_frequency ?? 0);
@@ -254,6 +255,35 @@ function renderFrequencies(freqs) {
         <button type="button" class="cuenta-item-del" data-act="delfreq" data-id="${escapeHtml(f.id)}" aria-label="Eliminar frecuencia">✕</button>`;
     },
   );
+}
+
+function renderSavedSessions(freqs) {
+  const sessions = freqs.map(f => ({ f, snapshot: snapshotFromFrequency(f) })).filter(row => row.snapshot);
+  const local = location.protocol === 'file:';
+  renderList('cuenta-sessions', 'cuenta-sessions-empty', sessions, ({ f, snapshot }) => {
+    const routineUrl = `${local ? './rutina.html' : '/rutina'}?session_id=${encodeURIComponent(f.id)}#rutina-itineraries`;
+    return `${freqCoverSVG(f, 40)}
+      <div class="cuenta-item-body">
+        <b>${escapeHtml(f.name)}</b>
+        <small>${escapeHtml(snapshotDuration(snapshot.duration))} · ${formatHz(snapshot.base)} · ritmo ${formatHz(snapshot.beat)}${snapshot.ambient.length ? ` · ${snapshot.ambient.length} ambientes` : ''}</small>
+        <div class="account-saved-session-actions">
+          <a class="cuenta-item-btn" href="${escapeHtml(snapshotHref(snapshot, { local }))}">Abrir sesión</a>
+          <a class="cuenta-item-btn cuenta-item-btn-ghost" href="${escapeHtml(routineUrl)}">Añadir a itinerario</a>
+        </div>
+      </div>
+      <button type="button" class="cuenta-item-del" data-act="delfreq" data-id="${escapeHtml(f.id)}" aria-label="Eliminar sesión">✕</button>`;
+  });
+
+  const repeat = $('account-repeat-session');
+  if (repeat) {
+    let last = null;
+    try { last = normalizeSnapshot(JSON.parse(localStorage.getItem(LAST_SESSION_KEY))); } catch { /* no disponible */ }
+    repeat.classList.toggle('hidden', !last);
+    if (last) {
+      repeat.href = `${local ? './index.html' : '/'}?repeat=1`;
+      repeat.textContent = `Preparar última sesión: ${last.name}`;
+    }
+  }
 }
 
 function renderAlarms(alarms, its) {
@@ -1055,6 +1085,7 @@ async function loadAll() {
 
   renderFavorites(favs || []);
   renderFrequencies(freqs || []);
+  renderSavedSessions(freqs || []);
   renderAlarms(alarms || [], its || []);
   renderDevices(devices || []);
   if (push) pushState = push;

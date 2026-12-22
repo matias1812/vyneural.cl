@@ -117,6 +117,9 @@
               <span><span aria-hidden="true">✦</span> Mi suscripción</span>
               <strong id="account-plan-summary">Consultando…</strong><span aria-hidden="true">›</span>
             </a>
+            <a class="account-plan-shortcut account-routine-shortcut" href="/rutina">
+              <span>🗓️ Mis itinerarios</span><strong>Ver mi semana</strong><span aria-hidden="true">›</span>
+            </a>
           </div>
 
           <div class="account-layout">
@@ -224,6 +227,14 @@
 
               <section class="account-section" id="cuenta-practica" data-account-section aria-labelledby="account-practice-title" hidden>
                 <header class="account-section-title"><h2 id="account-practice-title">Mi práctica</h2><p>Tus favoritos, frecuencias, alarmas y rutinas.</p></header>
+                <div class="page-card account-sessions-card">
+                  <div class="rutina-head"><h3>✦ Mis sesiones guardadas</h3><a href="/rutina" class="cuenta-item-btn">Mis itinerarios →</a></div>
+                  <p class="rutina-hint">Reutiliza tus mezclas con duración, frecuencias y ambientes. Añádelas a cualquier itinerario desde aquí.</p>
+                  <a class="cuenta-btn cuenta-btn-ghost hidden" id="account-repeat-session" href="/?repeat=1">Preparar última sesión</a>
+                  <ul class="cuenta-list" id="cuenta-sessions"></ul>
+                  <p class="cuenta-empty" id="cuenta-sessions-empty">Guarda una sesión completa desde el generador con Premium y aparecerá aquí.</p>
+                  <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="cuenta-sessions-show-all">Ver todas</button>
+                </div>
                 <div class="card-grid">
                   <div class="page-card">
                     <h3>⭐ Favoritos en la nube</h3>
@@ -264,9 +275,9 @@
                 <div class="page-card">
                   <h3>🗺️ Tus itinerarios</h3>
                   <p class="cuenta-empty">
-                    Crear y gestionar itinerarios (días, pasos, horarios) se hace desde
-                    <a href="/rutina">Tu rutina</a>.
+                    Planifica cada día, organiza tus sesiones guardadas y consulta los próximos horarios.
                   </p>
+                  <a class="cuenta-btn" href="/rutina">Abrir mi agenda semanal</a>
                 </div>
               </section>
 

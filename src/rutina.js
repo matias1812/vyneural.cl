@@ -30,6 +30,7 @@ import { mountApkTimePicker, resyncApkTimePicker } from './ui/apk-time-picker.js
 import { isPremiumUser, openPremiumRequired } from './ui/premium-gate.js';
 import { celebrateBurst } from './ui/celebrate.js';
 import { errorDetail } from './ui/auth.js';
+import { snapshotFromFrequency } from './core/session-snapshot.js';
 import './ui/itinerary-agenda.css';
 
 // Refuerzo positivo puntual, UNA sola vez por navegador/dispositivo: la
@@ -198,12 +199,17 @@ function seqUrlParams(items, name) {
   const steps = items
     .map((item) => {
       const s = stepLabel(item);
+      const snapshot = snapshotFromFrequency(s.freq);
       return {
         n: s.name,
-        base: s.base != null ? Math.round(s.base * 10) / 10 : 220,
-        beat: s.beat != null ? Math.round(s.beat * 10) / 10 : 10,
+        base: s.base != null ? s.base : 220,
+        beat: s.beat != null ? s.beat : 10,
         wave: s.wave || 'sine',
         dur: Math.max(0, Math.round(s.dur || 0)),
+        ...(snapshot ? { mix: {
+          volume: snapshot.volume, ambient: snapshot.ambient, ambientVolume: snapshot.ambientVolume,
+          layerVolumes: snapshot.layerVolumes, condition: snapshot.condition,
+        } } : {}),
       };
     })
     .filter((s) => s.dur > 0);
@@ -269,6 +275,7 @@ function itineraryCardHTML(it) {
       </div>
       <span class="rutina-card-actions">
         <a class="rutina-start" href="${escapeHtml(startHref)}">▶ Iniciar</a>
+        ${requestedSessionId && savedFreqsMap.has(requestedSessionId) ? `<button type="button" class="rutina-edit-btn" data-attach-it="${escapeHtml(it.id)}">＋ Añadir sesión</button>` : ''}
         <button type="button" class="rutina-edit-btn" data-edit="${escapeHtml(it.id)}" aria-label="Editar ${escapeHtml(it.name || 'itinerario')}">Editar</button>
         <button type="button" class="rutina-edit-btn itinerary-delete" data-del-it="${escapeHtml(it.id)}" aria-label="Eliminar ${escapeHtml(it.name || 'itinerario')}">Eliminar</button>
       </span>
@@ -448,6 +455,24 @@ function firstFrequency(items) {
 let savedFreqsMap = new Map();
 let itinerariesLoaded = false;
 let currentIts = [];
+let requestedSessionId = new URLSearchParams(location.search).get('session_id');
+
+function renderRequestedSession() {
+  const banner = document.getElementById('itinerary-attach-banner');
+  const frequency = requestedSessionId && savedFreqsMap.get(requestedSessionId);
+  if (!banner) return;
+  banner.classList.toggle('hidden', !frequency);
+  if (frequency) document.getElementById('itinerary-attach-name').textContent = `Sesión seleccionada: ${frequency.name}`;
+}
+
+function prefillSessionFrequency(id) {
+  const frequency = savedFreqsMap.get(id);
+  const select = document.getElementById('it-step-freq');
+  if (!frequency || !select) return;
+  select.value = `f:${id}`;
+  const duration = document.getElementById('it-step-duration');
+  if (frequency.duration > 0 && duration) duration.value = String(Math.max(1, Math.round(frequency.duration / 60)));
+}
 
 // ── Crear y editar itinerario directo desde /rutina (mismo formulario que
 // /cuenta, sin mandar a otra página) ────────────────────────────────────────
@@ -478,10 +503,14 @@ function populateStepFreqs() {
   const predefined = PROFILES
     .map((p) => `<option value="p:${escapeHtml(p.id)}">${escapeHtml(p.name)} · ${formatHzShort(p.stimulus.carrierBase)}</option>`)
     .join('');
-  const saved = [...savedFreqsMap.values()]
-    .map((f) => `<option value="f:${escapeHtml(f.id)}">${escapeHtml(f.name || 'Frecuencia')} · ${formatHzShort(f.carrier_frequency ?? f.left_frequency)}</option>`)
+  const frequencies = [...savedFreqsMap.values()];
+  const toOption = f => `<option value="f:${escapeHtml(f.id)}">${escapeHtml(f.name || 'Frecuencia')} · ${formatHzShort(f.carrier_frequency ?? f.left_frequency)}</option>`;
+  const saved = frequencies.filter(f => !snapshotFromFrequency(f))
+    .map(toOption)
     .join('');
+  const sessions = frequencies.filter(f => snapshotFromFrequency(f)).map(toOption).join('');
   sel.innerHTML = `<optgroup label="Predefinidas">${predefined}</optgroup>`
+    + (sessions ? `<optgroup label="Mis sesiones guardadas">${sessions}</optgroup>` : '')
     + (saved ? `<optgroup label="Mis frecuencias">${saved}</optgroup>` : '');
   sel.disabled = false;
   if (prevValue && [...sel.options].some((o) => o.value === prevValue)) sel.value = prevValue;
@@ -490,6 +519,7 @@ function populateStepFreqs() {
 function findMatchingSavedFreq(profile) {
   return [...savedFreqsMap.values()].find(
     (f) =>
+      !snapshotFromFrequency(f) &&
       Math.abs((f.carrier_frequency ?? 0) - profile.stimulus.carrierBase) < 0.05 &&
       Math.abs((f.beat_frequency ?? 0) - profile.stimulus.beat) < 0.05 &&
       (f.waveform || 'sine') === (profile.stimulus.modulation || 'sine'),
@@ -1000,6 +1030,7 @@ function wireItineraryForm() {
     openBtn.addEventListener('click', () => {
       guardNewItinerary(() => {
         cancelEditItinerary();
+        if (requestedSessionId) prefillSessionFrequency(requestedSessionId);
         openItineraryModal();
       });
     });
@@ -1037,6 +1068,20 @@ function wireItineraryForm() {
   if (notifyToggleEl) notifyToggleEl.addEventListener('change', toggleStepAlarmWrap);
   wireItCustomPanel();
   populateStepFreqs();
+  document.getElementById('it-step-freq')?.addEventListener('change', event => {
+    const value = event.target.value;
+    if (value.startsWith('f:')) prefillSessionFrequency(value.slice(2));
+  });
+  document.getElementById('itinerary-attach-clear')?.addEventListener('click', () => {
+    requestedSessionId = null;
+    renderRequestedSession();
+    renderItineraries(currentIts);
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete('session_id');
+      history.replaceState(null, '', url.href);
+    } catch { /* WebView sin reescritura de URL */ }
+  });
 
   // Empuja el paso configurado en el sub-formulario (frecuencia/duración/
   // horario) a itSteps. Usada tanto por "＋ Añadir paso" como, si quedó un
@@ -1483,6 +1528,15 @@ function showReminderNote(msg) {
 // Reordenar pasos desde la rutina (↑/↓): optimista — re-render al momento y
 // se persiste al backend; si falla, se recarga el estado real de la nube.
 itListEl.addEventListener('click', async (e) => {
+  const attachBtn = e.target.closest('[data-attach-it]');
+  if (attachBtn) {
+    const it = currentIts.find(x => x.id === attachBtn.dataset.attachIt);
+    if (it && requestedSessionId) guardNewItinerary(() => {
+      startEditItinerary(it);
+      prefillSessionFrequency(requestedSessionId);
+    });
+    return;
+  }
   const dayBtn = e.target.closest('[data-select-day]');
   if (dayBtn) {
     selectedItineraryDay = Number(dayBtn.dataset.selectDay);
@@ -1528,6 +1582,7 @@ itListEl.addEventListener('click', async (e) => {
       cancelEditItinerary();
       const dayEl = document.getElementById('itinerary-day');
       if (dayEl) dayEl.value = addDayBtn.dataset.addDay;
+      if (requestedSessionId) prefillSessionFrequency(requestedSessionId);
       openItineraryModal();
     });
     return;
@@ -1675,6 +1730,7 @@ async function loadItineraries() {
     ]);
     savedFreqsMap = new Map((freqs || []).map((f) => [f.id, f]));
     currentIts = its || [];
+    renderRequestedSession();
     renderItineraries(currentIts);
     const authErr = itErr || freqErr;
     const isExpired = authErr && authErr.status === 401;

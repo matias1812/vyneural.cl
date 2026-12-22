@@ -72,6 +72,8 @@ import {
 } from './core/native-protocol.js';
 // P3 — sanitización de datos persistidos (crash recovery / corrupción).
 import { sanitizeSession, sanitizeFavorites, sanitizeHistory } from './core/session-store.js';
+import { LAST_SESSION_KEY, normalizeSnapshot, encodeSnapshot, decodeSnapshot, snapshotFromFrequency, snapshotFrequencyPayload } from './core/session-snapshot.js';
+import { wireSessionActions } from './ui/session-actions.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
 import { initBackendIfConfigured } from './api/integration.js';
 import { getAccessToken } from './api/client.js';
@@ -244,7 +246,7 @@ function syncNativeAudioStart() {
   // P4-D — el nivel viaja en el START: el motor nativo arranca con el volumen
   // del usuario (si llegara después vía SET_AUDIO_LEVEL, el fade-in arrancaría
   // al default 0.6 y haría un overshoot breve audible al pulsar play).
-  b.startBackgroundAudio({ base: p.base, beat: p.beat, wave: p.wave, title: selected.name, level: volumeLevel });
+  b.startBackgroundAudio({ base: p.base, beat: p.beat, wave: p.wave, title: activeSnapshot?.name || selected.name, level: volumeLevel });
   if (b.setAudioLevel) b.setAudioLevel({ level: volumeLevel });
   // La web queda muda: el sonido real lo genera el servicio nativo.
   muteWebForNative();
@@ -754,6 +756,8 @@ const ctx2d = canvas.getContext('2d');
 
 // ---------------------------------------------------------------- Estado de la app
 let selected = STATES[0];
+let activeSnapshot = null;
+let sessionActions = null;
 let playing = false;
 let volumeLevel = 0.6;
 let timerMinutes = 0;
@@ -826,6 +830,36 @@ function lsSet(key, val) {
   } catch (_) {
     /* almacenamiento no disponible */
   }
+}
+
+let lastSessionSnapshot = normalizeSnapshot(lsGet(LAST_SESSION_KEY, null));
+
+function captureSessionSnapshot() {
+  const p = currentParams();
+  const layerVolumes = {};
+  document.querySelectorAll('#ambient-volumes input').forEach(input => {
+    layerVolumes[input.dataset.type] = parseFloat(input.value);
+  });
+  const step = seq?.steps?.[seq.index];
+  return normalizeSnapshot({
+    state: activeSnapshot?.state || selected.id,
+    name: step?.name || activeSnapshot?.name || selected.name,
+    base: p.base, beat: p.beat, wave: p.wave,
+    condition: expCondition,
+    duration: step?.dur || timerMinutes * 60,
+    volume: volumeLevel, ambient: [...ambientTypes], ambientVolume: ambientVolumeLevel, layerVolumes,
+  });
+}
+
+function rememberLastSession() {
+  const snapshot = captureSessionSnapshot();
+  if (!snapshot) return;
+  lastSessionSnapshot = snapshot;
+  lsSet(LAST_SESSION_KEY, snapshot);
+}
+
+function refreshSessionActions() {
+  sessionActions?.refresh({ last: lastSessionSnapshot, busy: playing || sessionStartTime > 0, active: activeSnapshot });
 }
 
 let lampColor = null;
@@ -990,13 +1024,20 @@ function saveSession() {
     // Filtro activo de la rejilla (Dormir, Meditar, Favoritos…).
     goal: activeChip ? activeChip.dataset.goal : 'destacados',
   });
+  refreshSessionActions();
 }
 
 // Persiste el último estado también al cerrar u ocultar la pestaña, para no
 // perder los cambios hechos justo antes de irse (aunque el navegador cierre).
-window.addEventListener('beforeunload', saveSession);
+window.addEventListener('beforeunload', () => {
+  if (playing) rememberLastSession();
+  saveSession();
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') saveSession();
+  if (document.visibilityState === 'hidden') {
+    if (playing) rememberLastSession();
+    saveSession();
+  }
   // P2 Fase 1: el fondo/foreground ES un evento de audio (la WebView se
   // pausa), pero no detiene la sesión: PLAYING → BACKGROUND (sigue sonando).
   if (document.visibilityState === 'hidden') {
@@ -1020,6 +1061,7 @@ function mixHex(hexA, hexB, t) {
 }
 
 function selectState(state) {
+  activeSnapshot = null;
   // Solo al ENTRAR a Personalizado desde otro estado se resetea la
   // portadora a 'personalizado' (arranque limpio, sin heredar una familia
   // rara de otro estado). Antes se evaluaba contra `state` después de ya
@@ -1116,6 +1158,7 @@ function setCarrierFamily(family) {
 
 // ---------------------------------------------------------------- Audio
 function currentParams() {
+  if (activeSnapshot) return { base: activeSnapshot.base, beat: activeSnapshot.beat, wave: selectedWave, volume: volumeLevel };
   // El estado Personalizado también pasa por carrierBaseFor (core/carrier.js):
   // la propia base dialada es su "base propia" a escalar, así que elegir una
   // familia de portadora (Solfeggio/Ancestral/Schumann/Estándar 220) SÍ
@@ -1253,6 +1296,7 @@ function start({ resume = false, source = 'ui-play' } = {}) {
   // Rutina secuencial: el countdown del paso actual corre solo con play
   // (reanuda donde quedó tras una pausa; nunca arranca sin gesto).
   if (seq) armSeqTimer();
+  rememberLastSession();
   saveSession();
   // Permisos: notificaciones + WakeLock en el mismo gesto del usuario (play).
   // WakeLock impide que el SO interrumpa el audio al bloquear la pantalla.
@@ -1309,6 +1353,7 @@ function stopAnchor() {
 }
 
 function stop(withSummary) {
+  if (playing && sessionStartTime) rememberLastSession();
   meter.end(!!withSummary);
   traceCausal('STOP', withSummary ? 'timer-complete' : 'user-stop', {
     from: audioState.state,
@@ -1371,6 +1416,7 @@ setInterval(async () => {
 function pauseSession(source = 'lock-screen') {
   meter.pause();
   if (!playing) return;
+  rememberLastSession();
   // P5.2 — protocolo simétrico: la pausa de la UI/teclado/API también pausa el
   // servicio nativo (antes solo se sincronizaba la UI y el motor nativo seguía
   // sonando con la UI en pausa). Si la pausa viene del lock screen el servicio
@@ -1401,6 +1447,7 @@ function pauseSession(source = 'lock-screen') {
   lifecycle.transition('stop');
   sessionLog.pause({ source });
   setAudioProvider('none');
+  refreshSessionActions();
   ilog('playback', 'ui-paused');
 }
 
@@ -1434,7 +1481,7 @@ function recordHistory() {
   const durMin = Math.max(1, Math.round(seconds / 60));
   const rec = {
     id: selected.id,
-    name: selected.name,
+    name: activeSnapshot?.name || selected.name,
     band: selected.band,
     min: durMin, seconds,
     ts: Date.now(),
@@ -1510,7 +1557,7 @@ function renderHistory() {
       d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
     li.innerHTML = `
       <span class="hl-icon" style="color:${state ? state.color : 'var(--accent)'}">${state ? state.icon : ICONS.history}</span>
-      <span class="hl-main"><b>${r.name}</b><small>${r.band} · ${when}</small></span>
+      <span class="hl-main"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.band)} · ${when}</small></span>
       <span class="hl-min">${historyDuration(r.seconds ?? r.min * 60)}</span>
     `;
     li.addEventListener('click', () => {
@@ -1655,7 +1702,7 @@ function captureSessionSummary() {
   const amb = sessionAmbient.map((t) => AMBIENT_NAMES[t] || t);
   return {
     elapsed,
-    freq: `${selected.name} · ${p.base} / ${+(p.base + p.beat).toFixed(1)} Hz · latido ${p.beat} Hz`,
+    freq: `${activeSnapshot?.name || selected.name} · ${p.base} / ${+(p.base + p.beat).toFixed(1)} Hz · latido ${p.beat} Hz`,
     ambient: amb.length ? amb.join(' + ') : 'Ninguno',
     // Honestidad experimental (P20): si el SO interrumpió el audio, el
     // resumen lo dice en vez de fingir una sesión continua.
@@ -1767,9 +1814,10 @@ function applySeqStep(index) {
   // setCustomBase (no `customBase.value = …` a secas): el paso tiene que
   // quedar como portada EFECTIVA, no solo como posición del slider — ver el
   // porqué en la declaración de setCustomBase.
-  setCustomBase(Math.round(step.base * 10) / 10);
+  setCustomBase(step.base);
   setCustomBeat(step.beat);
   selectedWave = step.wave;
+  if (step.mix) applySnapshotSettings(step.mix, false);
   syncWaveButtons();
   updateCustomLabels();
   updateCarrierWarning();
@@ -2223,6 +2271,7 @@ function applyWave(wave) {
 // Cambia la portadora activa y reajusta todo (audio, estado, URL, sesión).
 function applyCarrier(c) {
   if (!(c in CARRIER_BASE)) return;
+  activeSnapshot = null;
   carrier = c;
   syncCarrierChips();
   updateCustomPanel();
@@ -2280,17 +2329,15 @@ if (customSaveFreqBtn) {
       if (auth && typeof auth.open === 'function') auth.open('login');
       return;
     }
-    const p = currentParams();
     const name = (customSaveNameEl && customSaveNameEl.value.trim())
       || (selected.custom ? 'Personalizada' : `Mi ${selected.name}`);
     customSaveFreqBtn.disabled = true;
     setCustomSaveNote('Guardando…');
     try {
+      const session = snapshotFrequencyPayload(captureSessionSnapshot(), name.slice(0, 120));
+      if (!session) throw new Error('La configuración está incompleta.');
       await createFrequency({
-        name: name.slice(0, 120),
-        carrier_frequency: p.base,
-        beat_frequency: p.beat,
-        waveform: p.wave || 'sine',
+        ...session,
         // Antes quedaba SIEMPRE 'binaural' hardcodeado — guardar con
         // Condición experimental en 'ruido' o 'tono puro' perdía esa
         // elección; reproducirla después volvía a sonar binaural sin avisar.
@@ -2303,6 +2350,7 @@ if (customSaveFreqBtn) {
         // final (p.base, ya escalado) sin poder volver a encender el chip de
         // portadora original — quedaba todo como "Personalizado" sin más.
         config: {
+          ...session.config,
           source: 'generator',
           ambient: [...ambientTypes],
           carrier,
@@ -2361,6 +2409,11 @@ if (customLoadSelect) {
   customLoadSelect.addEventListener('change', () => {
     const f = savedFrequencies.find((sf) => sf.id === customLoadSelect.value);
     if (!f) return;
+    const snapshot = snapshotFromFrequency(f);
+    if (snapshot && f.config?.source === 'session') {
+      if (prepareSessionSnapshot(snapshot)) showToast(`Sesión preparada: ${f.name}`);
+      return;
+    }
     // selectState() PRIMERO: si `selected` no era ya Personalizado, entrar a
     // él resetea `carrier` a 'personalizado' (ver su declaración) — setear
     // carrier/loadedCustomBase ANTES, ese reset los pisaba en silencio.
@@ -2390,6 +2443,7 @@ if (customLoadSelect) {
     }
     setCustomBeat(f.beat_frequency);
     selectedWave = ['sine', 'triangle', 'sawtooth', 'square'].includes(f.waveform) ? f.waveform : 'sine';
+    if (snapshot && !playing && !sessionStartTime && !nativeServiceRunning()) applySnapshotSettings(snapshot);
     // Simétrico al guardado: reproducir una guardada restaura TODA su
     // config, no solo base/ritmo/onda — la condición experimental y el
     // ambiente que tenía al guardarla, no lo que hubiera quedado puesto acá.
@@ -2512,7 +2566,8 @@ function updateUrl() {
   // loader inicial sin llegar nunca a mostrar contenido. Sin efecto visible
   // de todos modos en la APK (no hay barra de direcciones que actualizar).
   try {
-    history.replaceState(null, '', `/?${currentUrlParams()}`);
+    const params = activeSnapshot ? new URLSearchParams({ session: encodeSnapshot(captureSessionSnapshot()) }) : currentUrlParams();
+    history.replaceState(null, '', `/?${params}`);
   } catch {
     /* no-op: ver comentario arriba */
   }
@@ -2681,34 +2736,55 @@ shareBtn.innerHTML = ICONS.share;
 
 // Compartir: Web Share API con deep link al estado + portadora seleccionados
 // y fallback a copiar el enlace. Lo usan el botón principal y el del modo girado.
-async function shareLink() {
-  const url = `${location.origin}/?${currentUrlParams()}`;
-  const data = {
-    title: 'Vyneural',
-    text: `Escucha "${selected.name}" (${selected.band}) y viaja por el sonido.`,
-    url,
-  };
-  try {
-    if (navigator.share) {
-      await navigator.share(data);
-      return; // el usuario compartió (o canceló): no hacemos nada más
-    }
-  } catch (_) {
-    return; // canceló el compartir nativo
-  }
-  // Sin Web Share: copiar al portapapeles, con último recurso de texto.
-  try {
-    if (navigator.clipboard) {
-      await navigator.clipboard.writeText(url);
-      showToast('Enlace copiado 🔗');
-      return;
-    }
-  } catch (_) {
-    /* portapapeles bloqueado: sigue al fallback */
-  }
-  window.prompt('Copia el enlace:', url);
+function shareLink() {
+  sessionActions?.share();
 }
 shareBtn.addEventListener('click', shareLink);
+
+function applySnapshotSettings(snapshot, includeDuration = true) {
+  restoreSession({
+    ambient: snapshot.ambient, ambientVolume: snapshot.ambientVolume,
+    layerVolumes: snapshot.layerVolumes, wave: snapshot.wave,
+    ...(includeDuration ? { timer: snapshot.duration / 60 } : {}),
+  });
+  setVolume(snapshot.volume);
+  setExpCondition(snapshot.condition);
+  updateAmbientButtons();
+  syncWaveButtons();
+}
+
+function prepareSessionSnapshot(value) {
+  const snapshot = normalizeSnapshot(value);
+  if (!snapshot) return false;
+  if (playing || sessionStartTime || nativeServiceRunning()) {
+    showToast('Termina o reanuda tu sesión actual antes de preparar otra.');
+    return false;
+  }
+  clearSeq();
+  pausedRemainingMs = null;
+  // Compartir y repetir son gratuitos: se reproduce una configuración fija.
+  // Editar un preset Premium o abrir el panel personalizado conserva su gate.
+  const freeState = STATES.find(s => s.id === snapshot.state && !s.custom && !s.premiumOnly)
+    || STATES.find(s => !s.custom && !s.premiumOnly) || STATES[0];
+  selectState(freeState);
+  setCarrierFamily('estandar');
+  activeSnapshot = snapshot;
+  applySnapshotSettings(snapshot);
+  updateStatus();
+  simulation.setProfile(freeState, snapshot.base, snapshot.beat);
+  saveSession();
+  updateUrl();
+  return true;
+}
+
+sessionActions = wireSessionActions({
+  capture: captureSessionSnapshot,
+  repeat: () => {
+    if (lastSessionSnapshot && prepareSessionSnapshot(lastSessionSnapshot)) resumeSession('ui-repeat');
+  },
+  onSaved: loadSavedFrequencies,
+  notify: showToast,
+});
 
 // Pantalla completa / modo inmersivo: las gotas llenan la pantalla. En
 // escritorio se añaden los controles al lado; en teléfono (iOS o Android)
@@ -3124,7 +3200,7 @@ function updateMediaSession() {
 
   // Artwork: intentamos con la portada real, con fallback al icono de la app.
   MEDIA_SESSION.metadata = new MediaMetadata({
-    title: selected.name,
+    title: activeSnapshot?.name || selected.name,
     artist: 'Vyneural · Ondas binaurales',
     album: `${selected.band} · ${p.base} / ${(p.base + p.beat).toFixed(1)} Hz`,
     artwork: [
@@ -3222,7 +3298,7 @@ window.__vyneural = {
     return {
       playing,
       state: selected.id,
-      name: selected.name,
+      name: activeSnapshot?.name || selected.name,
       base: p.base,
       beat: p.beat,
       wave: p.wave,
@@ -3270,7 +3346,8 @@ if (MEDIA_SESSION) {
 // ---------------------------------------------------------------- Estado
 function updateStatus() {
   const p = currentParams();
-  statusName.innerHTML = `${selected.icon} ${selected.name}`;
+  if (activeSnapshot) statusName.textContent = activeSnapshot.name;
+  else statusName.innerHTML = `${selected.icon} ${selected.name}`;
   statusFreqs.textContent = `Izquierda: ${p.base} Hz · Derecha: ${(p.base + p.beat).toFixed(1)} Hz · Latido percibido: ${p.beat} Hz`;
   legendLeft.textContent = `${p.base} Hz`;
   legendRight.textContent = `${(p.base + p.beat).toFixed(1)} Hz`;
@@ -3429,6 +3506,7 @@ function setExpCondition(cond) {
     const b = e.target.closest('.exp-cond');
     if (!b) return;
     setExpCondition(b.dataset.cond);
+    saveSession();
   });
 });
 
@@ -5037,6 +5115,8 @@ renderAlarms();
 // Deep link: ?state=meditacion abre directamente ese estado (tiene prioridad
 // sobre la sesión guardada para que compartir funcione).
 const deepParams = new URLSearchParams(location.search);
+const deepSnapshot = decodeSnapshot(deepParams.get('session'));
+const repeatRequested = deepParams.get('repeat') === '1';
 // Deep link limpio: /preset/:slug (ver vercel.json + api/preset/[slug].js
 // para el SSR de metaetiquetas). Se traduce a los MISMOS parámetros que ya
 // entiende todo el bloque de abajo (?state=/?carrier=/?freq=&beat=&wave=) —
@@ -5110,13 +5190,19 @@ if (deepSeqRaw) {
     const d = JSON.parse(deepSeqRaw);
     const steps = (Array.isArray(d.steps) ? d.steps : [])
       .slice(0, 60)
-      .map((s) => ({
-        name: typeof s.n === 'string' ? s.n.slice(0, 60) : '',
-        base: isFinite(s.base) && s.base > 0 && s.base <= 1000 ? +s.base : 220,
-        beat: isFinite(s.beat) && s.beat >= 0 && s.beat <= 499 ? +s.beat : 10,
-        wave: ['sine', 'triangle', 'square', 'sawtooth'].includes(s.wave) ? s.wave : 'sine',
-        dur: isFinite(s.dur) && s.dur > 0 ? +s.dur : 0,
-      }))
+      .map((s) => {
+        const step = {
+          name: typeof s.n === 'string' ? s.n.slice(0, 60) : '',
+          base: isFinite(s.base) && s.base >= 2 && s.base <= 19999 ? +s.base : 220,
+          beat: isFinite(s.beat) && s.beat >= 0 && s.beat <= 499 ? +s.beat : 10,
+          wave: ['sine', 'triangle', 'square', 'sawtooth'].includes(s.wave) ? s.wave : 'sine',
+          dur: isFinite(s.dur) && s.dur > 0 ? Math.min(86400, +s.dur) : 0,
+        };
+        if (s.mix && typeof s.mix === 'object') {
+          step.mix = normalizeSnapshot({ ...s.mix, name: step.name, base: step.base, beat: step.beat, wave: step.wave, duration: step.dur });
+        }
+        return step;
+      })
       .filter((s) => s.dur > 0);
     if (steps.length) {
       deepSeq = {
@@ -5187,6 +5273,7 @@ const validGoals = [...goalFilter.querySelectorAll('.band-chip')].map((c) => c.d
 // (los enlaces que la propia app reescribe en la URL al recargar no deben
 // descartar el filtro guardado).
 const deepLinked =
+  Boolean(deepSnapshot || repeatRequested) ||
   isFinite(deepF1) ||
   isFinite(deepFreq) ||
   Boolean(deepAutostart) ||
@@ -5210,6 +5297,8 @@ if (deepSeq) {
   seq = deepSeq;
   applySeqStep(0);
 }
+if (deepSnapshot) prepareSessionSnapshot(deepSnapshot);
+else if (repeatRequested && lastSessionSnapshot) prepareSessionSnapshot(lastSessionSnapshot);
 updateCustomPanel();
 updateCarrierWarning();
 updateAmbientButtons();
@@ -5217,7 +5306,7 @@ updateHistory();
 
 // Inicio rápido: solo en la primera visita, sin deep link ni sesión guardada.
 // (savedSession se leyó antes de selectState(), que sí guarda una sesión).
-const normalEntry = !(deepState || deepF1 || deepCarrier || isFinite(deepFreq) || deepSeq || deepAutostart || location.hash);
+const normalEntry = !(deepState || deepF1 || deepCarrier || isFinite(deepFreq) || deepSeq || deepSnapshot || repeatRequested || deepAutostart || location.hash);
 const quickstartOnEntry = normalEntry && !savedSession && !lsGet(LS_QUICK, null);
 
 // Recordatorio pendiente: si abrís la web/APK SIN tocar la notificación (la
@@ -5430,7 +5519,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && pendingModal && !pendingModal.classList.contains('hidden')) closePendingModal();
 });
 
-if (!isFinite(deepFreq) && !deepSeq) {
+if (!isFinite(deepFreq) && !deepSeq && !deepSnapshot && !repeatRequested) {
   checkPendingReminder();
 }
 

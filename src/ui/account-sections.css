@@ -50,6 +50,10 @@
 .account-plan-shortcut:hover { border-color: #a78bfa; }
 .account-plan-shortcut[data-plan-state='free'] { border-color: #ffdf9055; }
 .account-plan-shortcut[data-plan-state='free'] strong { color: #ffe8a3; }
+.account-routine-shortcut { margin-top: .5rem; }
+.account-sessions-card .account-saved-session-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.account-sessions-card .account-saved-session-actions a { text-decoration: none; white-space: normal; }
+.account-sessions-card #account-repeat-session { margin-bottom: .75rem; white-space: normal; }
 
 .account-layout {
   display: grid;

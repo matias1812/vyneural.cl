@@ -7,6 +7,8 @@
 #rutina-itineraries .rutina-head h2 { margin: 0; }
 #rutina-itineraries .rutina-head #itinerary-open-btn { margin-left: auto; }
 #rutina-itineraries > .rutina-hint { margin-top: .7rem; }
+.itinerary-attach-banner { padding: .8rem; margin: .7rem 0; border: 1px solid #a78bfa70; border-radius: 10px; background: #a78bfa15; }
+.itinerary-attach-banner p { font-size: .85rem; line-height: 1.4; margin: .35rem 0 .65rem; }
 
 #rutina-it-list .rutina-week-card {
   border: 0;
