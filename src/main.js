@@ -72,7 +72,7 @@ import {
 } from './core/native-protocol.js';
 // P3 — sanitización de datos persistidos (crash recovery / corrupción).
 import { sanitizeSession, sanitizeFavorites, sanitizeHistory } from './core/session-store.js';
-import { LAST_SESSION_KEY, normalizeSnapshot, encodeSnapshot, decodeSnapshot, snapshotFromFrequency, snapshotFrequencyPayload } from './core/session-snapshot.js';
+import { LAST_SESSION_KEY, normalizeSnapshot, encodeSnapshot, decodeSnapshot, snapshotFromFrequency, snapshotFrequencyPayload, shareIdentifier } from './core/session-snapshot.js';
 import { wireSessionActions } from './ui/session-actions.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
 import { initBackendIfConfigured } from './api/integration.js';
@@ -757,6 +757,8 @@ const ctx2d = canvas.getContext('2d');
 // ---------------------------------------------------------------- Estado de la app
 let selected = STATES[0];
 let activeSnapshot = null;
+let snapshotOrigin = null;
+let playbackGrowth = null;
 let sessionActions = null;
 let playing = false;
 let volumeLevel = 0.6;
@@ -781,8 +783,21 @@ const meter = createMeter(() => {
     return volumeLevel > 0 ? simulation.audio.ctx?.currentTime : undefined;
   } catch { return undefined; }
 }, (kind, id, seconds) => {
-  if (kind === 'started') emitPlayback = sessionSignal();
-  try { emitPlayback(kind, audioBand(), '', id, seconds); } catch { /* El audio tiene prioridad. */ }
+  if (kind === 'started') {
+    emitPlayback = sessionSignal();
+    playbackGrowth = snapshotOrigin;
+    if (snapshotOrigin?.kind === 'session_repeated') {
+      snapshotOrigin = null;
+      updateUrl();
+    }
+  }
+  try {
+    emitPlayback(kind, audioBand(), '', id, seconds);
+    if (seconds > 0 && playbackGrowth) {
+      emitPlayback(playbackGrowth.kind, playbackGrowth.source, '', playbackGrowth.shareId || id);
+      playbackGrowth = null;
+    }
+  } catch { /* El audio tiene prioridad. */ }
 },
 () => globalThis.crypto?.randomUUID?.() || String(Date.now()));
 setInterval(() => meter.tick(), 30000);
@@ -1062,6 +1077,7 @@ function mixHex(hexA, hexB, t) {
 
 function selectState(state) {
   activeSnapshot = null;
+  snapshotOrigin = null;
   // Solo al ENTRAR a Personalizado desde otro estado se resetea la
   // portadora a 'personalizado' (arranque limpio, sin heredar una familia
   // rara de otro estado). Antes se evaluaba contra `state` después de ya
@@ -2272,6 +2288,7 @@ function applyWave(wave) {
 function applyCarrier(c) {
   if (!(c in CARRIER_BASE)) return;
   activeSnapshot = null;
+  snapshotOrigin = null;
   carrier = c;
   syncCarrierChips();
   updateCustomPanel();
@@ -2567,6 +2584,8 @@ function updateUrl() {
   // de todos modos en la APK (no hay barra de direcciones que actualizar).
   try {
     const params = activeSnapshot ? new URLSearchParams({ session: encodeSnapshot(captureSessionSnapshot()) }) : currentUrlParams();
+    if (activeSnapshot && snapshotOrigin?.shareId) params.set('share_id', snapshotOrigin.shareId);
+    if (activeSnapshot && snapshotOrigin?.kind === 'session_repeated') params.set('repeat', '1');
     history.replaceState(null, '', `/?${params}`);
   } catch {
     /* no-op: ver comentario arriba */
@@ -2753,7 +2772,7 @@ function applySnapshotSettings(snapshot, includeDuration = true) {
   syncWaveButtons();
 }
 
-function prepareSessionSnapshot(value) {
+function prepareSessionSnapshot(value, origin = null) {
   const snapshot = normalizeSnapshot(value);
   if (!snapshot) return false;
   if (playing || sessionStartTime || nativeServiceRunning()) {
@@ -2769,6 +2788,7 @@ function prepareSessionSnapshot(value) {
   selectState(freeState);
   setCarrierFamily('estandar');
   activeSnapshot = snapshot;
+  snapshotOrigin = origin;
   applySnapshotSettings(snapshot);
   updateStatus();
   simulation.setProfile(freeState, snapshot.base, snapshot.beat);
@@ -2780,7 +2800,7 @@ function prepareSessionSnapshot(value) {
 sessionActions = wireSessionActions({
   capture: captureSessionSnapshot,
   repeat: () => {
-    if (lastSessionSnapshot && prepareSessionSnapshot(lastSessionSnapshot)) resumeSession('ui-repeat');
+    if (lastSessionSnapshot && prepareSessionSnapshot(lastSessionSnapshot, { kind: 'session_repeated', source: 'session_repeat' })) resumeSession('ui-repeat');
   },
   onSaved: loadSavedFrequencies,
   notify: showToast,
@@ -5117,6 +5137,7 @@ renderAlarms();
 const deepParams = new URLSearchParams(location.search);
 const deepSnapshot = decodeSnapshot(deepParams.get('session'));
 const repeatRequested = deepParams.get('repeat') === '1';
+const incomingShareId = shareIdentifier(deepParams.get('share_id'));
 // Deep link limpio: /preset/:slug (ver vercel.json + api/preset/[slug].js
 // para el SSR de metaetiquetas). Se traduce a los MISMOS parámetros que ya
 // entiende todo el bloque de abajo (?state=/?carrier=/?freq=&beat=&wave=) —
@@ -5297,8 +5318,9 @@ if (deepSeq) {
   seq = deepSeq;
   applySeqStep(0);
 }
-if (deepSnapshot) prepareSessionSnapshot(deepSnapshot);
-else if (repeatRequested && lastSessionSnapshot) prepareSessionSnapshot(lastSessionSnapshot);
+const repeatOrigin = { kind: 'session_repeated', source: 'session_repeat' };
+if (deepSnapshot) prepareSessionSnapshot(deepSnapshot, incomingShareId ? { kind: 'shared_playback', source: 'session_link', shareId: incomingShareId } : repeatRequested ? repeatOrigin : null);
+else if (repeatRequested && lastSessionSnapshot) prepareSessionSnapshot(lastSessionSnapshot, repeatOrigin);
 updateCustomPanel();
 updateCarrierWarning();
 updateAmbientButtons();

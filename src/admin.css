@@ -83,3 +83,56 @@
     min-height: 0;
   }
 }
+
+/* The first view is the growth report. The other views keep their existing
+   forms and independent state while the navigation controls visibility. */
+.admin-page .admin-grid > .admin-view-hidden { display: none !important; }
+.admin-overview-description { margin: 0 0 .8rem; color: #bcb8d5; font-size: .94rem; }
+.admin-page .admin-section-nav { gap: .35rem; padding: .38rem; background: #101224; border: 1px solid #33304d; border-radius: 12px; }
+.admin-page .admin-section-nav a { border-color: transparent; background: transparent; justify-content: center; flex: 1 1 auto; min-height: 2.6rem; color: #c9c4e2; font-size: .9rem; }
+.admin-page .admin-section-nav a[aria-current="location"] { background: #332751; color: #f1eaff; border-color: #7660b1; font-weight: 700; }
+.admin-page #cuenta-admin-analytics-card .rutina-head h2 { margin: 0; font-size: clamp(1.35rem, 2.8vw, 1.8rem); }
+.admin-page #admin-analytics-form { display: flex; flex-direction: row; justify-content: flex-start; align-items: end; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.admin-page #admin-analytics-form .cuenta-form-row { display: block; flex: 0 1 auto; }
+.admin-page #admin-analytics-form select { min-width: 14rem; }
+.admin-growth-report { display: grid; gap: .95rem; min-width: 0; margin: 0 0 1.1rem; }
+.admin-growth-note { color: #b9b5d0; font-size: .82rem; line-height: 1.5; margin: 0; }
+.admin-growth-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); background: #14172c; border: 1px solid #35304d; border-radius: 16px; overflow: hidden; }
+.admin-growth-kpis article { display: grid; align-content: start; gap: .6rem; padding: 1.3rem 1rem 1.1rem; border-right: 1px solid #35304d; min-width: 0; }
+.admin-growth-kpis article:last-child { border-right: 0; background: #24203c; }
+.admin-growth-kpis article span { color: #d9d4eb; font-size: .88rem; font-weight: 650; }
+.admin-growth-kpis article strong { font-size: clamp(1.75rem, 4vw, 2.75rem); line-height: 1; color: #f4f1ff; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.admin-growth-kpis article:last-child strong { color: #b8a5ff; }
+.admin-growth-kpis article small { color: #aaa6c5; font-size: .75rem; line-height: 1.45; }
+.admin-growth-conversion, .admin-growth-group { min-width: 0; border: 1px solid #34304b; background: #111426; border-radius: 12px; padding: 1rem; }
+.admin-growth-conversion h3, .admin-growth-group h3 { margin: 0 0 .65rem; font-size: 1rem; letter-spacing: -.01em; }
+.admin-growth-conversion > p { margin: 0 0 .8rem; font-size: .84rem; line-height: 1.5; color: #c0bdd5; }
+.admin-growth-conversion > p:last-child { margin: .8rem 0 0; }
+.admin-growth-table-wrap { overflow-x: auto; }
+.admin-growth-table { border-collapse: collapse; width: 100%; text-align: right; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-growth-table th, .admin-growth-table td { padding: .65rem .55rem; border-bottom: 1px solid #302c44; }
+.admin-growth-table thead th { color: #afabc9; font-size: .74rem; font-weight: 600; }
+.admin-growth-table th:first-child { text-align: left; }
+.admin-growth-table tbody th { font-weight: 650; color: #e7e2f6; }
+.admin-growth-table td:last-child { min-width: 6rem; }
+.admin-growth-rate { height: 4px; min-width: 4rem; border-radius: 8px; background: #332d4c; margin-top: .4rem; overflow: hidden; }
+.admin-growth-rate i { height: 100%; display: block; background: #a78bfa; border-radius: 8px; }
+.admin-growth-group .vy-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%, 132px),1fr)); gap: .65rem; }
+.admin-growth-group .vy-grid div { border-left-color: #8270b7; }
+.admin-growth-group .vy-grid small { color: #bdb9d6; font-size: .79rem; }
+.admin-growth-report .vy-strip i { background: #a78bfa; }
+.admin-growth-report > button { justify-self: start; }
+@media (max-width: 950px) {
+  .admin-growth-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .admin-growth-kpis article:nth-child(2) { border-right: 0; }
+  .admin-growth-kpis article:nth-child(-n+2) { border-bottom: 1px solid #35304d; }
+}
+@media (max-width: 520px) {
+  .admin-page #admin-analytics-form select { min-width: 0; width: 100%; }
+  .admin-page #cuenta-admin-analytics-card .rutina-head { align-items: flex-start; flex-direction: column; gap: .35rem; }
+  .admin-growth-kpis article { padding: .95rem .65rem; }
+  .admin-growth-kpis article span { font-size: .8rem; }
+  .admin-growth-kpis article small { font-size: .72rem; }
+  .admin-growth-group, .admin-growth-conversion { padding: .75rem; }
+  .admin-page .admin-section-nav a { flex-basis: 44%; font-size: .81rem; }
+}

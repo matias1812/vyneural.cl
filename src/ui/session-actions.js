@@ -1,4 +1,5 @@
 import { getAccessToken } from '../api/client.js';
+import { sessionSignal } from '../engagement.js';
 import { createFrequency } from '../api/frequencies.js';
 import { isPremiumUser, openPremiumRequired } from './premium-gate.js';
 import { errorDetail } from './auth.js';
@@ -29,7 +30,10 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
   function share() {
     const snapshot = capture();
     if (!snapshot) return;
-    const url = snapshotHref(snapshot, { absolute: true });
+    const shareId = globalThis.crypto?.randomUUID?.();
+    const url = snapshotHref(snapshot, { absolute: true, shareId });
+    const measure = sessionSignal();
+    const recordShare = method => { if (shareId) measure('session_shared', method, '', shareId); };
     const message = `Te comparto mi sesión de Vyneural: ${snapshot.name} (${snapshotDuration(snapshot.duration)}). ${url}`;
     if (!shareDialog) {
       shareDialog = makeDialog('Compartir sesión', `
@@ -42,10 +46,12 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
     shareDialog.querySelector('.session-dialog-description').textContent = `${snapshot.name} · ${snapshotDuration(snapshot.duration)} · ${snapshot.base} Hz / ${snapshot.beat} Hz · ${snapshot.ambient.length ? `${snapshot.ambient.length} ambientes` : 'Sin ambientes'}`;
     const whatsapp = shareDialog.querySelector('.session-dialog-whatsapp');
     whatsapp.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    whatsapp.onclick = () => recordShare('session_whatsapp');
     if (location.protocol === 'file:') whatsapp.target = '_self';
     shareDialog.querySelector('[data-copy]').onclick = async () => {
       try {
         await navigator.clipboard.writeText(url);
+        recordShare('session_copy');
         notify('Enlace de sesión copiado');
         shareDialog.close();
       } catch { window.prompt('Copia este enlace:', url); }
@@ -53,7 +59,11 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
     const system = shareDialog.querySelector('[data-system-share]');
     system.hidden = typeof navigator.share !== 'function';
     system.onclick = async () => {
-      try { await navigator.share({ title: 'Sesión Vyneural', text: message.replace(url, '').trim(), url }); shareDialog.close(); }
+      try {
+        await navigator.share({ title: 'Sesión Vyneural', text: message.replace(url, '').trim(), url });
+        recordShare('session_native');
+        shareDialog.close();
+      }
       catch { /* Cancelar es una acción normal. */ }
     };
     if (!shareDialog.open) shareDialog.showModal();
@@ -65,6 +75,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
     const accountToken = getAccessToken();
     if (!accountToken) { window.__vyneuralAuth?.open('login'); return; }
     const revision = authRevision;
+    const measure = sessionSignal();
     const premium = await isPremiumUser();
     if (authRevision !== revision || !getAccessToken()) return;
     if (!premium) { openPremiumRequired('Guardar varias sesiones y sincronizarlas es parte de Vyneural Premium.'); return; }
@@ -90,6 +101,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
       error.classList.add('hidden');
       try {
         await createFrequency(body);
+        measure('session_saved', 'session_save');
         saveDialog.close();
         notify('Sesión guardada en Mi cuenta');
         onSaved?.();

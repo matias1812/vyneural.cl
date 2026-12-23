@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSnapshot, encodeSnapshot, decodeSnapshot, snapshotHref, snapshotFrequencyPayload, snapshotFromFrequency } from '../src/core/session-snapshot.js';
+import { normalizeSnapshot, encodeSnapshot, decodeSnapshot, snapshotHref, snapshotFrequencyPayload, snapshotFromFrequency, shareIdentifier } from '../src/core/session-snapshot.js';
 
 const session = {
   state: 'personalizado', name: 'Concentración', base: 2146.7, beat: 7.83,
@@ -33,4 +33,14 @@ test('invalid or oversized links cannot inject playback state', () => {
   assert.deepEqual(clean.ambient, ['fuego']);
   assert.equal(clean.volume, .6);
   assert.equal('token' in clean, false);
+});
+
+
+test('shared links carry an opaque identifier without changing playback settings', () => {
+  const shareId = '4efb5570-9d5c-4937-aa91-17c9e3a92af4';
+  const url = new URL(snapshotHref(session, { absolute: true, shareId }));
+  assert.equal(shareIdentifier(url.searchParams.get('share_id')), shareId);
+  assert.deepEqual(decodeSnapshot(url.searchParams.get('session')), normalizeSnapshot(session));
+  assert.equal(new URL(snapshotHref(session, { absolute: true, shareId: 'not-an-id' })).searchParams.has('share_id'), false);
+  assert.equal(new URL(snapshotHref(session, { absolute: true })).searchParams.has('share_id'), false);
 });

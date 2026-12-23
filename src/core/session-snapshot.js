@@ -43,10 +43,17 @@ export function decodeSnapshot(raw) {
   try { return normalizeSnapshot(JSON.parse(raw)); } catch { return null; }
 }
 
-export function snapshotHref(snapshot, { local = false, absolute = false } = {}) {
+export function shareIdentifier(value) {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value.toLowerCase() : null;
+}
+
+export function snapshotHref(snapshot, { local = false, absolute = false, shareId = null } = {}) {
   const encoded = encodeSnapshot(snapshot);
   const path = local ? './index.html' : absolute ? 'https://www.vyneural.cl/' : '/';
-  return encoded ? `${path}?${new URLSearchParams({ session: encoded })}` : path;
+  if (!encoded) return path;
+  const params = new URLSearchParams({ session: encoded });
+  if (shareIdentifier(shareId)) params.set('share_id', shareId);
+  return `${path}?${params}`;
 }
 
 export function snapshotFromFrequency(frequency) {

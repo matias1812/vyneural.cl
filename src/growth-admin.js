@@ -6,7 +6,7 @@ export async function loadGrowth(days) {
   const root = document.getElementById('growth-report');
   if (!version) setupCampaign();
   const current = ++version;
-  root.textContent = 'Consultando reproducciones y ventas…';
+  root.textContent = 'Consultando sesiones y conversiones…';
   try {
     const data = await get('/api/v1/admin/analytics/engagement?days=' + days);
     if (version !== current) return;
@@ -18,8 +18,10 @@ export async function loadGrowth(days) {
       return node;
     };
     function group(title, values) {
-      add('h3', title);
-      const grid = add('div', '');
+      const panel = add('section', '');
+      panel.className = 'admin-growth-group';
+      add('h3', title, panel);
+      const grid = add('div', '', panel);
       grid.className = 'vy-grid';
       for (const [label, value] of Object.entries(values)) {
         const cell = add('div', '', grid);
@@ -31,7 +33,65 @@ export async function loadGrowth(days) {
     const clp = n => n.toLocaleString('es-CL', {style:'currency',currency:'CLP'});
     const duration = n => n == null ? '—' : Math.floor(n/60) + 'm ' + Math.floor(n%60) + 's';
     const f = data.funnel;
-    add('small', 'Chile · ' + days + ' días, incluido hoy · Uso medido solo en cuentas que lo activaron. Ventas de todos los canales.');
+    const count = n => Number(n ?? 0).toLocaleString('es-CL');
+    const growth = data.session_growth;
+    const intro = add('p', 'Últimos ' + days + ' días · Chile · Uso de cuentas con estadísticas activadas · Pagos autorizados de todos los canales.');
+    intro.className = 'admin-growth-note';
+    if (growth) {
+      const stage = key => growth.stages[key];
+      const shares = stage('session_shared');
+      const received = stage('shared_playback');
+      const repeats = stage('session_repeated');
+      const saved = stage('session_saved');
+      const top = add('div', '');
+      top.className = 'admin-growth-kpis';
+      for (const [label, value, detail] of [
+        ['Sesiones compartidas', count(shares.events), count(shares.users) + ' cuentas que compartieron'],
+        ['Reproducciones desde enlace', count(received.events), count(growth.received_links) + ' enlaces utilizados'],
+        ['Sesiones repetidas', count(repeats.events), count(repeats.users) + ' cuentas que repitieron'],
+        ['Nuevos clientes Premium', count(growth.converted), pct(growth.rate) + ' de cuentas sin compra previa'],
+      ]) {
+        const tile = add('article', '', top);
+        add('span', label, tile);
+        add('strong', value, tile);
+        add('small', detail, tile);
+      }
+      const conversion = add('section', '');
+      conversion.className = 'admin-growth-conversion';
+      add('h3', 'De la sesión a Premium', conversion);
+      add('p', 'Primera compra autorizada en los ' + growth.window_days + ' días posteriores a una acción. Una cuenta puede participar en varias filas. El total cuenta cada cliente una vez. Las interacciones recientes todavía pueden convertir.', conversion);
+      const tableWrap = add('div', '', conversion);
+      tableWrap.className = 'admin-growth-table-wrap';
+      const table = add('table', '', tableWrap);
+      table.className = 'admin-growth-table';
+      const head = add('thead', '', table);
+      const header = add('tr', '', head);
+      ['Interacción', 'Acciones', 'Cuentas', 'Sin compra previa', 'Nuevos Premium', 'Conversión'].forEach(label => add('th', label, header).scope = 'col');
+      const tbody = add('tbody', '', table);
+      for (const [label, value] of [['Compartir', shares], ['Probar enlace', received], ['Repetir', repeats]]) {
+        const row = add('tr', '', tbody);
+        add('th', label, row).scope = 'row';
+        [value.events, value.users, value.eligible, value.converted].forEach(n => add('td', count(n), row));
+        const rate = add('td', '', row);
+        add('span', pct(value.rate), rate);
+        const track = add('div', '', rate);
+        track.className = 'admin-growth-rate';
+        const fill = add('i', '', track);
+        fill.style.width = Math.max(0, Math.min(value.rate || 0, 100)) + '%';
+      }
+      const foot = add('p', count(growth.eligible) + ' cuentas únicas elegibles · ' + count(growth.converted) + ' primeras compras · ' + count(saved.events) + ' sesiones guardadas en Premium.', conversion);
+      foot.className = 'admin-growth-note';
+      const channelNames = { session_whatsapp: 'WhatsApp', session_copy: 'Enlace copiado', session_native: 'Compartir del dispositivo' };
+      group('Canales de difusión', Object.fromEntries(Object.entries(channelNames).map(([key, label]) => [label, count(growth.channels[key])])));
+      const platforms = add('p', ['android', 'web', 'pwa'].map(key => {
+        const values = growth.platforms[key] || {};
+        return (key === 'android' ? 'Android' : key.toUpperCase()) + ': ' + count(values.session_shared) + ' compartidas / ' + count(values.shared_playback) + ' desde enlace / ' + count(values.session_repeated) + ' repetidas';
+      }).join(' · '));
+      platforms.className = 'admin-growth-note';
+      add('p', 'WhatsApp indica que se abrió la opción de compartir; el envío depende del usuario. Las reproducciones y repeticiones se registran al medir audio efectivo. Los enlaces se deduplican por cuenta y las repeticiones por sesión.', root).className = 'admin-growth-note';
+    } else {
+      add('p', 'La medición de sesiones compartidas y repetidas aún no está disponible en este servidor.');
+    }
     group('Escucha', { Oyentes:data.listeners, Sesiones:data.sessions, Completadas:data.completed,
       Tiempo:duration(data.seconds), Promedio:duration(data.avg), Mediana:duration(data.median),
       'Sesiones por oyente':data.frequency, 'Hoy':data.active[1], '7 días':data.active[7], '30 días':data.active[30] });

@@ -1873,7 +1873,9 @@ function renderUsageAnalytics(data) {
 
 import { loadGrowth } from './growth-admin.js';
 
+let usageAnalyticsVersion = 0;
 async function loadUsageAnalytics() {
+  const version = ++usageAnalyticsVersion;
   const summaryEl = $('admin-analytics-summary');
   const daysInput = $('admin-analytics-days');
   const days = parseInt(daysInput?.value || '30', 10);
@@ -1881,9 +1883,9 @@ async function loadUsageAnalytics() {
   if (summaryEl) summaryEl.innerHTML = '<p class="cuenta-empty">Cargando…</p>';
   try {
     const data = await getUsageAnalytics(days);
-    renderUsageAnalytics(data);
+    if (version === usageAnalyticsVersion) renderUsageAnalytics(data);
   } catch (_) {
-    renderUsageAnalytics(null);
+    if (version === usageAnalyticsVersion) renderUsageAnalytics(null);
   }
 }
 
@@ -2466,21 +2468,27 @@ async function init() {
     $('admin-session-expired').classList.remove('hidden');
   }, { once: true });
   const sectionLinks = content.querySelectorAll('.admin-section-nav a');
-  for (const link of sectionLinks) {
-    const section = $(link.hash.slice(1));
-    section.tabIndex = -1;
-    link.addEventListener('click', () => section.focus({ preventScroll: true }));
-  }
-  function syncSection() {
+  const sections = [...content.querySelectorAll(':scope > .page-card[data-admin-view]')];
+  function syncSection(focus = false) {
+    const target = sections.find(section => '#' + section.id === location.hash);
+    const view = target?.dataset.adminView || 'growth';
+    for (const section of sections) {
+      section.classList.toggle('admin-view-hidden', section.dataset.adminView !== view);
+      section.tabIndex = -1;
+    }
     for (const link of sectionLinks) {
-      if (link.hash === location.hash) link.setAttribute('aria-current', 'location');
+      if (link.dataset.adminView === view) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
+    if (focus && target) {
+      target.focus({ preventScroll: true });
+      const primary = [...sectionLinks].some(link => link.hash === location.hash);
+      if (primary) window.scrollTo({ top: 0, behavior: 'instant' });
+      else target.scrollIntoView({ block: 'start' });
+    }
   }
-  window.addEventListener('hashchange', syncSection);
-  syncSection();
-  const initialSection = $(location.hash.slice(1));
-  if (initialSection && content.contains(initialSection)) initialSection.scrollIntoView();
+  window.addEventListener('hashchange', () => syncSection(true));
+  syncSection(Boolean(location.hash));
 
   loadAdminCoupons();
   wireAdminCouponForm();

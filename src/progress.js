@@ -18,7 +18,7 @@ export async function showProgress(history, premium, target = 'listening-progres
   if (undecided()) {
     const privacy = document.createElement('details');
     privacy.innerHTML = `<summary>¿Nos ayudas a mejorar Vyneural?</summary>
-      <p>Comparte con tu cuenta la duración, banda de frecuencia, fecha, plataforma e interacciones con planes y ayuda. Sin audio ni mensajes. Guardamos estos datos 120 días. Puedes cambiarlo en Mi cuenta.</p>
+      <p>Comparte con tu cuenta la duración, banda de frecuencia, fecha, plataforma, uso de enlaces de sesiones, repeticiones e interacciones con planes y ayuda. Sin audio ni mensajes. Guardamos estos datos 120 días. Puedes cambiarlo en Mi cuenta.</p>
       <button class="vy-action" type="button">Compartir estadísticas</button>
       <button class="vy-action" type="button">No compartir</button>`;
     privacy.querySelectorAll('button').forEach((btn,i) => {
