@@ -300,8 +300,11 @@ function tryRefresh() {
   });
 }
 
-export async function request(path, { method = 'GET', body, retry = true, raw = false } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+export async function request(path, { method = 'GET', body, retry = true, raw = false, headers: extra } = {}) {
+  // `extra` permite headers propios del caller (p. ej. X-Vy-Device en
+  // engagement.js). Authorization se setea DESPUÉS a propósito: el caller no
+  // puede pisar la credencial de la sesión.
+  const headers = { 'Content-Type': 'application/json', ...extra };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   let res;
@@ -313,7 +316,7 @@ export async function request(path, { method = 'GET', body, retry = true, raw = 
 
   if (res.status === 401 && retry) {
     const { ok, network } = await tryRefresh();
-    if (ok) return request(path, { method, body, retry: false, raw });
+    if (ok) return request(path, { method, body, retry: false, raw, headers: extra });
     if (network) {
       // No pudimos ni preguntar (backend caído/dormido): el refresh token
       // sigue guardado tal cual — NO es una sesión inválida, es que ahora

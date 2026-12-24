@@ -1618,7 +1618,7 @@ const BACKUP_KEYS = [
   'ob-viz-v1', // visualizador elegido (gotas / cimática)
   'ob-quickstart-v1', // inicio rápido ya visto
   'ob-install-v1', // banner de instalación cerrado
-  'vyneural-cookie-consent', // elección del aviso de privacidad
+  'vyneural-cookie-consent-v2', // elección del aviso de privacidad
   'vyneural_alarms', // recordatorios de sesión
 ];
 

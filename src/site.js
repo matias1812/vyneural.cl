@@ -255,11 +255,18 @@ if (spySections.length && spyLinks.length && 'IntersectionObserver' in window) {
 }
 
 // ---------------------------------------------------------------- Aviso de cookies
-// La app no usa cookies de seguimiento: solo almacenamiento local del
-// navegador (preferencias, sesiones, historial y recordatorios). Igual se
-// muestra un aviso en la primera visita, se guarda la elección y se puede
+// La app no usa cookies de seguimiento ni de publicidad: preferencias,
+// sesiones, historial y recordatorios viven en el almacenamiento local del
+// navegador. Lo que SÍ sale del dispositivo si el usuario acepta son
+// estadísticas anónimas de uso (src/engagement.js lee esta misma elección en
+// enabled(): "accepted" habilita la medición, cualquier otra cosa la apaga).
+// El aviso se muestra en la primera visita, se guarda la elección y se puede
 // volver a abrir desde el footer ("Gestionar cookies").
-const COOKIE_CONSENT_KEY = 'vyneural-cookie-consent';
+// Clave versionada (v2, ver mismo comentario en engagement.js): el texto
+// viejo prometía que nada salía del navegador, así que una aceptación previa
+// no cubre el envío de estadísticas de esta versión — el banner debe volver
+// a mostrarse una vez más a todo el mundo, no solo a visitantes nuevos.
+const COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v2';
 // El markup solo vivía en index.html: en cualquier otra página el banner
 // nunca se montaba (este bloque hacía no-op silencioso al no encontrar el
 // id). Se inyecta acá si falta, mismo markup/ids/aria en todas las páginas,
@@ -275,9 +282,9 @@ function ensureCookieBanner() {
   el.setAttribute('aria-live', 'polite');
   el.innerHTML = `
     <p class="cookie-text">
-      🍪 No usamos cookies de seguimiento ni vendemos tus datos. Tus preferencias, sesiones,
-      historial y recordatorios se guardan <strong>solo en el almacenamiento local de tu
-      navegador</strong> y no se envían a servidores.
+      🍪 Guardamos tus preferencias y sesiones en tu navegador. Si aceptas, también enviamos
+      <strong>estadísticas anónimas de uso</strong> (qué frecuencias se reproducen, cuánto duran
+      las sesiones) para mejorar la app — nunca audio ni datos personales.
       <a href="/privacidad" class="cookie-link">Política de privacidad</a>
     </p>
     <div class="cookie-actions">
@@ -320,6 +327,14 @@ function hideCookieBanner(choice) {
     localStorage.setItem(COOKIE_CONSENT_KEY, choice);
   } catch {
     /* sin almacenamiento disponible */
+  }
+  // engagement.js escucha este evento: aceptar drena la cola de eventos al
+  // instante (sin esperar su tick de 30 s) y rechazar la borra. Se dispara
+  // después de guardar la elección para que enabled() ya lea el valor nuevo.
+  try {
+    document.dispatchEvent(new CustomEvent('vyneural:cookie-consent-changed'));
+  } catch {
+    /* CustomEvent no disponible: la medición igual se resuelve en el próximo tick */
   }
   cookieBanner.classList.add('hidden');
 }

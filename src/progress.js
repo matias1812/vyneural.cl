@@ -1,4 +1,4 @@
-import { signal, undecided, setMeasurement } from './engagement.js';
+import { signal } from './engagement.js';
 import { listPlans } from './api/billing.js';
 import './growth.css';
 import { sessionActive } from './session-promotion.js';
@@ -15,22 +15,10 @@ export async function showProgress(history, premium, target = 'listening-progres
   row.querySelector('strong').textContent = days + (days === 1 ? ' día' : ' días') +
     ' de práctica · ' + Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s';
   box.replaceChildren(row);
-  if (undecided()) {
-    const privacy = document.createElement('details');
-    privacy.innerHTML = `<summary>¿Nos ayudas a mejorar Vyneural?</summary>
-      <p>Comparte con tu cuenta la duración, banda de frecuencia, fecha, plataforma, uso de enlaces de sesiones, repeticiones e interacciones con planes y ayuda. Sin audio ni mensajes. Guardamos estos datos 120 días. Puedes cambiarlo en Mi cuenta.</p>
-      <button class="vy-action" type="button">Compartir estadísticas</button>
-      <button class="vy-action" type="button">No compartir</button>`;
-    privacy.querySelectorAll('button').forEach((btn,i) => {
-      btn.onclick = () => {
-        setMeasurement(i === 0);
-        const result = document.createElement('small');
-        result.textContent = i === 0 ? 'Estadísticas activadas.' : 'Estadísticas desactivadas.';
-        privacy.replaceWith(result);
-      };
-    });
-    row.append(privacy);
-  }
+  // Acá vivía un opt-in propio de estadísticas ("¿Nos ayudas a mejorar
+  // Vyneural?", solo para cuentas). El consentimiento es ahora uno solo, el del
+  // aviso de cookies, que se pregunta en la primera visita y se puede cambiar
+  // desde "Gestionar cookies" en el pie de cualquier página.
   if (!history.length || await premium().catch(() => true) || !row.isConnected) return;
   const source = target === 'history-progress' ? 'return' : days >= 5 ? 'loyalty' : history.length >= 3 ? 'progress' : 'welcome';
   const link = document.createElement('a');

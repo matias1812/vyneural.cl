@@ -1,4 +1,4 @@
-import { wireMeasurement, signal } from './engagement.js';
+import { signal } from './engagement.js';
 import './growth.css';
 // src/cuenta.js
 // Página /cuenta — vista de usuario consumiendo los endpoints del backend:
@@ -1183,7 +1183,10 @@ async function loadMarketingProfile() {
 }
 
 function wireMarketing() {
-  wireMeasurement($('usage-optin'));
+  // El checkbox "Compartir estadísticas de uso" (#usage-optin) se retiró: el
+  // consentimiento de medición es ahora el del aviso de cookies, a nivel
+  // dispositivo (ver engagement.js::enabled). cuenta.html muestra en su lugar
+  // una nota que remite a "Gestionar cookies" en el pie de página.
   $('edit-topics').onclick = async () => {
     const { showEditFlow } = await import('./ui/onboarding-modal.js');
     await showEditFlow('content_preferences');
