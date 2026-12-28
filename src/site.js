@@ -8,6 +8,8 @@ import { initOnboardingFlow } from './onboarding-flow.js';
 import { unsubscribeFromPush } from './api/push.js';
 import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
+import { initActivityTracking } from './engagement.js';
+import { shouldPromptStatistics } from './core/stats-consent.js';
 
 // ---------------------------------------------------------------- Skip-link
 // Accesibilidad: primer elemento enfocable de la página, permite saltar la
@@ -266,7 +268,10 @@ if (spySections.length && spyLinks.length && 'IntersectionObserver' in window) {
 // viejo prometía que nada salía del navegador, así que una aceptación previa
 // no cubre el envío de estadísticas de esta versión — el banner debe volver
 // a mostrarse una vez más a todo el mundo, no solo a visitantes nuevos.
-const COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v2';
+const COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v3';
+const PREVIOUS_COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v2';
+const COOKIE_NO_REMINDER_KEY = 'vyneural-cookie-no-reminder-v3';
+const COOKIE_VISIT_SHOWN_KEY = 'vyneural-cookie-prompt-visit-v3';
 // El markup solo vivía en index.html: en cualquier otra página el banner
 // nunca se montaba (este bloque hacía no-op silencioso al no encontrar el
 // id). Se inyecta acá si falta, mismo markup/ids/aria en todas las páginas,
@@ -283,13 +288,14 @@ function ensureCookieBanner() {
   el.innerHTML = `
     <p class="cookie-text">
       🍪 Guardamos tus preferencias y sesiones en tu navegador. Si aceptas, también enviamos
-      <strong>estadísticas anónimas de uso</strong> (qué frecuencias se reproducen, cuánto duran
-      las sesiones) para mejorar la app — nunca audio ni datos personales.
+      <strong>estadísticas de uso</strong> (actividad, plataforma, frecuencias y duración de las reproducciones)
+      para mejorar la app. Sin cuenta se agrupan por un identificador aleatorio; con cuenta, la actividad se vincula a esa cuenta. No enviamos audio ni contenidos privados. Puedes usar la app sin aceptar.
       <a href="/privacidad" class="cookie-link">Política de privacidad</a>
     </p>
     <div class="cookie-actions">
-      <button id="cookie-accept" class="cookie-btn cookie-btn-primary">Entendido</button>
-      <button id="cookie-reject" class="cookie-btn">Solo lo esencial</button>
+      <button id="cookie-accept" class="cookie-btn">Aceptar estadísticas</button>
+      <button id="cookie-reject" class="cookie-btn">Solo lo esencial en esta visita</button>
+      <button id="cookie-no-reminder" class="cookie-btn">No volver a preguntar</button>
     </div>
   `;
   document.body.appendChild(el);
@@ -320,11 +326,15 @@ const cookieBanner = ensureCookieBanner();
 function showCookieBanner() {
   if (!cookieBanner) return;
   cookieBanner.classList.remove('hidden');
+  try { sessionStorage.setItem(COOKIE_VISIT_SHOWN_KEY,'1'); } catch {}
 }
-function hideCookieBanner(choice) {
+function hideCookieBanner(choice, noReminder = false) {
   if (!cookieBanner) return;
   try {
     localStorage.setItem(COOKIE_CONSENT_KEY, choice);
+    localStorage.setItem(PREVIOUS_COOKIE_CONSENT_KEY, choice);
+    if(noReminder)localStorage.setItem(COOKIE_NO_REMINDER_KEY,'1');
+    else localStorage.removeItem(COOKIE_NO_REMINDER_KEY);
   } catch {
     /* sin almacenamiento disponible */
   }
@@ -340,7 +350,7 @@ function hideCookieBanner(choice) {
 }
 if (cookieBanner) {
   try {
-    if (!localStorage.getItem(COOKIE_CONSENT_KEY)) {
+    if (shouldPromptStatistics({choice:localStorage.getItem(COOKIE_CONSENT_KEY),noReminder:localStorage.getItem(COOKIE_NO_REMINDER_KEY)==='1',shownInVisit:sessionStorage.getItem(COOKIE_VISIT_SHOWN_KEY)==='1'})) {
       // Pequeña espera para no interrumpir el arranque de la app.
       window.setTimeout(showCookieBanner, 900);
     }
@@ -349,8 +359,10 @@ if (cookieBanner) {
   }
   const cookieAccept = document.getElementById('cookie-accept');
   const cookieReject = document.getElementById('cookie-reject');
+  const cookieNoReminder = document.getElementById('cookie-no-reminder');
   if (cookieAccept) cookieAccept.addEventListener('click', () => hideCookieBanner('accepted'));
   if (cookieReject) cookieReject.addEventListener('click', () => hideCookieBanner('rejected'));
+  if (cookieNoReminder) cookieNoReminder.addEventListener('click',()=>hideCookieBanner('rejected',true));
   // "Gestionar cookies" en el footer: volver a mostrar el aviso para que el
   // usuario pueda revisar o cambiar su elección.
   const cookieManage = document.getElementById('cookie-manage');
@@ -364,3 +376,6 @@ if (cookieBanner) {
     });
   }
 }
+
+// Inicializar después del banner y solo medir actividad con consentimiento v3.
+initActivityTracking();

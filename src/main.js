@@ -771,6 +771,7 @@ let pausedRemainingMs = null;
 let accentColor = STATES[0].color;
 let sessionStartTime = 0;
 let emitPlayback = () => {};
+let firstMeasureTimer = 0;
 function audioBand() {
   const beat = currentParams().beat;
   if (!(beat > 0)) return 'player';
@@ -803,6 +804,8 @@ const meter = createMeter(() => {
 setInterval(() => meter.tick(), 30000);
 window.addEventListener('pagehide', () => meter.tick());
 document.addEventListener('visibilitychange', () => meter.tick());
+// Reset measured attribution promptly after login/logout, instead of dropping future audio.
+document.addEventListener('vyneural:auth', () => meter.tick());
 let sessionAmbient = []; // ambientes activos al iniciar la sesión (para el resumen)
 let fading = false;
 // Colores del visualizador (se inicializan aquí para que estén disponibles
@@ -1303,6 +1306,9 @@ function start({ resume = false, source = 'ui-play' } = {}) {
   }
   setSessionActive(true);
   meter.start(freshSession);
+  clearTimeout(firstMeasureTimer);
+  // Un primer muestreo temprano registra sesiones breves antes del heartbeat de 30 s.
+  firstMeasureTimer = setTimeout(() => meter.tick(), 5000);
   setAudioProvider(nb ? 'native' : 'web');
   playBtn.classList.add('playing');
   playBtn.innerHTML = ICONS.pause;
@@ -1370,6 +1376,7 @@ function stopAnchor() {
 
 function stop(withSummary) {
   if (playing && sessionStartTime) rememberLastSession();
+  clearTimeout(firstMeasureTimer);
   meter.end(!!withSummary);
   traceCausal('STOP', withSummary ? 'timer-complete' : 'user-stop', {
     from: audioState.state,
@@ -1430,6 +1437,7 @@ setInterval(async () => {
 // se sincroniza la UI y el visualizador web (mudo), sin reenviar STOP al
 // servicio, así un play posterior retoma la MISMA sesión nativa.
 function pauseSession(source = 'lock-screen') {
+  clearTimeout(firstMeasureTimer);
   meter.pause();
   if (!playing) return;
   rememberLastSession();
@@ -1607,7 +1615,7 @@ window.addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- Respaldo de datos
 // Exporta e importa todos los datos de la app (preferencias, favoritos,
-// historial, alarmas y consentimientos) en un archivo JSON. Así los datos
+// historial y alarmas) en un archivo JSON. Así los datos
 // sobreviven a un cambio de dispositivo o a un navegador que borra el
 // almacenamiento local. Es la capa final de la persistencia local.
 const BACKUP_KEYS = [
@@ -1618,7 +1626,7 @@ const BACKUP_KEYS = [
   'ob-viz-v1', // visualizador elegido (gotas / cimática)
   'ob-quickstart-v1', // inicio rápido ya visto
   'ob-install-v1', // banner de instalación cerrado
-  'vyneural-cookie-consent-v2', // elección del aviso de privacidad
+  // El consentimiento de estadísticas es por dispositivo, no viaja con respaldos.
   'vyneural_alarms', // recordatorios de sesión
 ];
 

@@ -1,133 +1,213 @@
 import { getAccessToken, request } from './api/client.js';
 
-// Identidad de CUENTA (si hay sesión). No gatea la medición: solo sirve para
-// que el backend atribuya el evento a un user_id real cuando el request va
-// autenticado (el header Authorization lo pone request() de api/client.js).
+// First-party usage, only after explicit statistics consent. A device UUID is
+// not an account credential. Never attach queued anonymous events to an account.
 function owner() {
   try {
     const payload = getAccessToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     return JSON.parse(atob(payload)).sub || null;
   } catch { return null; }
 }
-
-// Identidad de DISPOSITIVO: anónima y estable a través de login/logout. Es la
-// clave de la cola local (antes era el `sub` de la cuenta: al entrar o salir de
-// la sesión cambiaba la clave y los eventos ya encolados quedaban huérfanos) y
-// viaja como X-Vy-Device para que el backend pueda deduplicar e identificar al
-// visitante sin cuenta. Se CREA recién la primera vez que hace falta medir —
-// un visitante que rechaza o todavía no responde el aviso de cookies nunca
-// recibe un identificador.
 const DEVICE_KEY = 'vy-measure-device';
-let cachedDevice = null;
+const CONSENT_KEY = 'vyneural-cookie-consent-v2';
+const ACTIVITY_CONSENT_KEY = 'vyneural-cookie-consent-v3';
+const ACTIVITY_KEY = 'vy-measure-activity-v3';
+const DIAGNOSTIC_KEY = 'vy-measure-diagnostics-v3';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_BATCH = 40, MAX_QUEUE = 1500, MAX_AGE = 604800000;
+const key = id => 'vy-measure-v3:' + id + ':queue';
+const oldKey = id => 'vy-measure-v2:' + id + ':queue';
+let busy = false, retryTimer = null, consentGeneration = 0;
+export function enabled() {
+  try {const updated=localStorage.getItem(ACTIVITY_CONSENT_KEY);return updated===null?localStorage.getItem(CONSENT_KEY)==='accepted':updated==='accepted';} catch { return false; }
+}
+function jsonArray(k) {
+  try {const v = JSON.parse(localStorage.getItem(k) || '[]');return Array.isArray(v) ? v : [];} catch {return [];}
+}
 function deviceId() {
-  if (cachedDevice) return cachedDevice;
+  if (!enabled()) return null;
   try {
     const saved = localStorage.getItem(DEVICE_KEY);
-    if (saved) return (cachedDevice = saved);
+    if (saved && uuid.test(saved)) return saved;
     if (!crypto.randomUUID) return null;
     const fresh = crypto.randomUUID();
     localStorage.setItem(DEVICE_KEY, fresh);
-    return (cachedDevice = fresh);
+    return fresh;
   } catch { return null; }
 }
-
-const key = (id) => 'vy-measure-v2:' + id;
+function mark(change) {
+  if (!enabled()) return;
+  try {
+    const old = JSON.parse(localStorage.getItem(DIAGNOSTIC_KEY) || '{}');
+    const next = { accepted: Number(old.accepted || 0) + (change.accepted || 0),
+      invalid: Number(old.invalid || 0) + (change.invalid || 0),
+      expired: Number(old.expired || 0) + (change.expired || 0),
+      overflow: Number(old.overflow || 0) + (change.overflow || 0),
+      accountSwitches: Number(old.accountSwitches || 0) + (change.accountSwitches || 0),
+      lastStatus: change.status ?? old.lastStatus ?? null,
+      lastAttempt: change.status == null ? old.lastAttempt ?? null : new Date().toISOString()};
+    localStorage.setItem(DIAGNOSTIC_KEY, JSON.stringify(next));
+  } catch { /* Stats must never block audio. */ }
+}
+// Preserve any unexpired pre-upgrade queue conservatively as anonymous. The old
+// format did not record who owned each queued event; never guess an account.
+function migrateLegacy(id) {
+  const k = oldKey(id), prev = jsonArray(k);
+  if (!prev.length) return;
+  const current = jsonArray(key(id));
+  const known = new Set(current.map(row => row.event?.event_id));
+  const oneTime = prev.filter(e => e && uuid.test(e.event_id || '') && Date.now() - Date.parse(e.at) < MAX_AGE && !known.has(e.event_id))
+    .map(event => ({ owner: null, event }));
+  localStorage.setItem(key(id), JSON.stringify([...current, ...oneTime].slice(-MAX_QUEUE)));
+  localStorage.removeItem(k);
+}
+function read(id) {
+  migrateLegacy(id);
+  const all = jsonArray(key(id));
+  const live = all.filter(row => row?.event && uuid.test(row.event.event_id || '') && Date.now() - Date.parse(row.event.at) < MAX_AGE);
+  const expired=all.length-live.length;
+  if(expired){localStorage.setItem(key(id),JSON.stringify(live));mark({expired});}
+  return live;
+}
+function remove(id, ids) {
+  const set = new Set(ids);
+  localStorage.setItem(key(id), JSON.stringify(read(id).filter(row => !set.has(row.event.event_id))));
+}
+function schedule(ms=500) {
+  if (retryTimer || !enabled()) return;
+  retryTimer = setTimeout(() => {retryTimer = null;void flush();},ms);
+}
+function consentStillValid(id, generation) {
+  return enabled() && consentGeneration===generation && localStorage.getItem(DEVICE_KEY)===id;
+}
+function invalidIndexes(error, size) {
+  // A 422 for an entire request/header does NOT justify dropping data.
+  // Only a Pydantic location explicitly indexing a body row is permanent.
+  const locations=error?.validationLocations;
+  if(!Array.isArray(locations)||!locations.length)return [];
+  if(locations.some(loc=>loc[0]!=='body'||!Number.isInteger(loc[1])||loc[1]<0||loc[1]>=size))return [];
+  return [...new Set(locations.map(loc=>loc[1]))];
+}
+const AUDIO_KINDS=new Set(['started','heartbeat','paused','resumed','completed','stopped']);
 export function sessionSignal() {
-  // Fija la identidad de cuenta al empezar la sesión de escucha: si el usuario
-  // inicia o cierra sesión a mitad de la reproducción, los eventos que falten
-  // se descartan en vez de atribuirse a otra cuenta. `null === null` deja pasar
-  // el caso anónimo, que ahora también se mide.
-  const user = owner();
-  return (...args) => { if (owner() === user) signal(...args); };
+  let user=owner(), segment=null;
+  return (kind,source,plan,session,seconds=0)=>{
+    const current=owner();
+    if(current!==user){
+      // Never associate the same playback ID across identities. The interval
+      // spanning login/logout cannot be attributed precisely, so do not guess
+      // its seconds. Resume measurement immediately under a fresh segment.
+      user=current;segment=crypto.randomUUID?.()||null;mark({accountSwitches:1});
+      if(segment&&AUDIO_KINDS.has(kind)){
+        signal('started',source,'',segment,0);
+        if(kind==='paused'||kind==='stopped'||kind==='completed')signal(kind,source,plan,segment,0);
+      }
+      return;
+    }
+    if(segment&&!AUDIO_KINDS.has(kind))return; // no cross-identity link attribution
+    signal(kind,source,plan,segment||session,seconds);
+  };
 }
-
-// El consentimiento es el del aviso de cookies, a nivel dispositivo: vale igual
-// para visitantes sin cuenta y para sesiones con cuenta. Ya no hay un opt-in
-// aparte por cuenta (el checkbox de Mi cuenta se retiró junto con él).
-// Clave versionada a propósito (v2): el texto viejo del banner decía "no se
-// envía nada a servidores" — un "Entendido" dado bajo esa copia no es
-// consentimiento válido para lo que hace esta versión. Cambiar el nombre de
-// la clave hace que el banner nuevo vuelva a aparecer para TODOS (incluida
-// la gente que ya había aceptado antes), en vez de arrastrar una aceptación
-// que describía un comportamiento distinto.
-const CONSENT_KEY = 'vyneural-cookie-consent-v2';
-export function enabled() {
-  try { return localStorage.getItem(CONSENT_KEY) === 'accepted'; } catch { return false; }
-}
-const read = (k) => JSON.parse(localStorage.getItem(k) || '[]')
-  .filter(e => Date.now() - Date.parse(e.at) < 604800000);
-let busy = false;
-async function flush() {
+export async function flush() {
   if (busy || !enabled() || !navigator.onLine) return;
   const device = deviceId();
   if (!device) return;
   busy = true;
+  const generation=consentGeneration;
   try {
-    const k = key(device) + ':queue';
-    const batch = read(k).slice(0, 40);
-    if (!batch.length) { localStorage.removeItem(k); return; }
-    // Sin `retry: false`: con el default, un 401 por access token vencido
-    // dispara el refresh automático de api/client.js y reintenta solo, en vez
-    // de fallar en silencio y dejar la cola creciendo hasta que expire.
-    await request('/api/v1/engagement', {
-      method: 'POST',
-      body: batch,
-      headers: { 'X-Vy-Device': device },
-    });
-    // El consentimiento se pudo revocar mientras el POST estaba en vuelo: la
-    // cola ya la purgó onConsentChanged(), no reescribirla acá.
-    if (!enabled()) return;
-    const sent = new Set(batch.map(e => e.event_id));
-    const rest = read(k).filter(e => !sent.has(e.event_id));
-    localStorage.setItem(k, JSON.stringify(rest));
-    if (rest.length) setTimeout(flush, 500);
-  } catch { /* Offline o backend caído. Se reintenta al reconectar o al próximo tick. */ }
-  finally { busy = false; }
-}
-export function signal(kind, source, plan = '', session = null, seconds = 0) {
-  try {
-    if (!enabled()) return;
-    const device = deviceId();
-    if (!device) return;
-    const k = key(device) + ':queue';
-    const platform = window.AndroidBridge || window.AndroidBridgeNative ? 'android'
-      : matchMedia('(display-mode: standalone)').matches ? 'pwa' : 'web';
-    if (!crypto.randomUUID || (session && session.length !== 36)) return;
-    const event_id = crypto.randomUUID();
-    const event = { event_id, session: session || event_id, at: new Date().toISOString(),
-      kind, source, platform, plan, seconds: Math.min(seconds, 86400) };
-    localStorage.setItem(k, JSON.stringify([...read(k).slice(-499), event]));
-    void flush();
-  } catch { /* Measurement must never block playback or payment. */ }
-}
-// Lo dispara site.js al elegir en el aviso de cookies: aceptar drena la cola de
-// inmediato (sin esperar el tick de 30 s), rechazar borra la cola Y el id de
-// dispositivo (retirar el consentimiento no deja atrás el identificador). La
-// purga lee el id guardado sin crearlo: rechazar nunca genera uno nuevo.
-function onConsentChanged() {
-  if (enabled()) { void flush(); return; }
-  try {
-    const saved = localStorage.getItem(DEVICE_KEY);
-    if (saved) localStorage.removeItem(key(saved) + ':queue');
-    localStorage.removeItem(DEVICE_KEY);
-  } catch { /* sin storage: nada que purgar */ }
-  cachedDevice = null;
-}
-// Limpieza del modelo viejo: la cola y el opt-in estaban indexados por el `sub`
-// de la cuenta ('vy-measure-v2:<sub>' y ':queue'). Nadie vuelve a leer esas
-// claves, así que quedarían con eventos viejos guardados para siempre en el
-// dispositivo. Se conserva ÚNICAMENTE la cola del id de dispositivo actual.
-function sweepLegacyKeys() {
-  try {
-    const current = localStorage.getItem(DEVICE_KEY);
-    const keep = current ? key(current) + ':queue' : null;
-    for (const k of Object.keys(localStorage)) {
-      if (k.startsWith('vy-measure-v2:') && k !== keep) localStorage.removeItem(k);
+    const currentOwner=owner();
+    // An anonymous batch always uses its device ID, even if a user logs in
+    // while offline. Account batches wait until that same account is active.
+    const available = read(device).filter(row=>row.owner==null||row.owner===currentOwner);
+    if(!available.length)return;
+    const group=available[0].owner ?? null;
+    const batch=available.filter(row=>(row.owner??null)===group).slice(0,MAX_BATCH);
+    if(group!==null&&owner()!==group)return;
+    try {
+      const response=await request('/api/v1/engagement',{
+        method:'POST',body:batch.map(row=>row.event),
+        headers:{'X-Vy-Device':device},auth:group!==null, retry:group!==null,
+        keepalive:true,expectedSubject:group===null?undefined:group,
+      });
+      if(!consentStillValid(device,generation))return;
+      // Idempotent API acknowledges the batch; accepted count may be lower
+      // when old/future timestamps are excluded on the server.
+      remove(device,batch.map(row=>row.event.event_id));
+      mark({status:200,accepted:Number(response?.accepted||0),invalid:Math.max(0,batch.length-Number(response?.accepted||0))});
+      if(read(device).some(row=>row.owner==null||row.owner===owner()))schedule();
+    }catch(error){
+      if(!consentStillValid(device,generation))return;
+      const status=Number(error?.status||0);
+      mark({status});
+      if(status===422){
+        const bad=invalidIndexes(error,batch.length);
+        if(bad.length){
+          remove(device,bad.map(i=>batch[i].event.event_id));mark({invalid:bad.length});
+          // Retry unaffected rows; a bad row can no longer block valid playback.
+          if(read(device).some(row=>row.owner==null||row.owner===owner()))schedule();
+        }
+      }
+      // Keep ambiguous 422, network errors, 401 and rate-limited batches
+      // for a subsequent tick. Never delete a batch merely because transport failed.
     }
-  } catch { /* sin storage: nada que limpiar */ }
+  }catch{/* Local storage may be unavailable. Do not affect audio. */}
+  finally{busy=false;}
 }
-sweepLegacyKeys();
-document.addEventListener('vyneural:cookie-consent-changed', onConsentChanged);
-window.addEventListener('online', flush);
-setInterval(flush, 30000);
+export function signal(kind,source,plan='',session=null,seconds=0) {
+  try {
+    if(!enabled())return;
+    const device=deviceId();if(!device||!crypto.randomUUID)return;
+    const platform=window.AndroidBridge||window.AndroidBridgeNative?'android':matchMedia('(display-mode: standalone)').matches?'pwa':'web';
+    if(session&&!uuid.test(session)){mark({invalid:1});return;}
+    const event_id=crypto.randomUUID();
+    const event={event_id,session:session||event_id,at:new Date().toISOString(),kind,source,platform,plan,
+      seconds:Math.max(0,Math.min(86400,Math.floor(Number.isFinite(seconds)?seconds:0)))};
+    const queue=read(device);
+    if(queue.length>=MAX_QUEUE)mark({overflow:queue.length-MAX_QUEUE+1});
+    localStorage.setItem(key(device),JSON.stringify([...queue.slice(-(MAX_QUEUE-1)),{owner:owner(),event}]));
+    void flush();
+  }catch{/* Measurement must never block playback or payment. */}
+}
+function onConsentChanged(){
+  consentGeneration++;
+  if(enabled()){void flush();return;}
+  if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}
+  try{
+    const id=localStorage.getItem(DEVICE_KEY);
+    if(id){localStorage.removeItem(key(id));localStorage.removeItem(oldKey(id));}
+    // Purge leftover device/account queues from older versions as well.
+    for(let i=(localStorage.length||0)-1;i>=0;i--){const k=localStorage.key(i);if(k?.startsWith('vy-measure-v2:')||k?.startsWith('vy-measure-v3:'))localStorage.removeItem(k);}
+    localStorage.removeItem(DEVICE_KEY);localStorage.removeItem(DIAGNOSTIC_KEY);localStorage.removeItem(ACTIVITY_KEY);
+  }catch{/* Storage may be unavailable. */}
+}
+// Minimal visit/connection signal. No URLs, referrers, content or fingerprints.
+// Existing v2 consent still permits audio metrics; broader activity requires
+// the new, explicit v3 notice. Never count a hidden/background page as active.
+export function activityPing(){
+  try{
+    if(!enabled()||localStorage.getItem(ACTIVITY_CONSENT_KEY)!=='accepted'||document.visibilityState!=='visible')return;
+    if(/(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname||''))return;
+    const who=owner(),now=Date.now(),last=JSON.parse(localStorage.getItem(ACTIVITY_KEY)||'null');
+    if(last&&last.owner===who&&now-last.at<300000&&now>=last.at)return;
+    localStorage.setItem(ACTIVITY_KEY,JSON.stringify({owner:who,at:now}));
+    signal('activity_ping','site');
+  }catch{/* Recording activity must not affect playback. */}
+}
+let activityInitialized=false;
+export function initActivityTracking(){
+  if(activityInitialized)return;
+  activityInitialized=true;
+  document.addEventListener('vyneural:cookie-consent-changed',activityPing);
+  document.addEventListener('vyneural:auth',activityPing);
+  document.addEventListener('visibilitychange',activityPing);
+  window.addEventListener('focus',activityPing);
+  window.addEventListener('pageshow',activityPing);
+  setInterval(activityPing,60000);
+  activityPing();
+}
+document.addEventListener('vyneural:cookie-consent-changed',onConsentChanged);
+window.addEventListener('online',flush);
+window.addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flush();});
+setInterval(flush,30000);
 void flush();

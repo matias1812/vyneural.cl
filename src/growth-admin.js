@@ -35,7 +35,7 @@ export async function loadGrowth(days) {
     const f = data.funnel;
     const count = n => Number(n ?? 0).toLocaleString('es-CL');
     const growth = data.session_growth;
-    const intro = add('p', 'Últimos ' + days + ' días · Chile · Uso de cuentas con estadísticas activadas · Pagos autorizados de todos los canales.');
+    const intro = add('p', 'Últimos ' + days + ' días · Chile · Uso de visitantes y cuentas con estadísticas consentidas · Pagos autorizados de todos los canales.');
     intro.className = 'admin-growth-note';
     if (growth) {
       const stage = key => growth.stages[key];
@@ -46,9 +46,9 @@ export async function loadGrowth(days) {
       const top = add('div', '');
       top.className = 'admin-growth-kpis';
       for (const [label, value, detail] of [
-        ['Sesiones compartidas', count(shares.events), count(shares.users) + ' cuentas que compartieron'],
+        ['Sesiones compartidas', count(shares.events), count(shares.users) + ' identidades que compartieron'],
         ['Reproducciones desde enlace', count(received.events), count(growth.received_links) + ' enlaces utilizados'],
-        ['Sesiones repetidas', count(repeats.events), count(repeats.users) + ' cuentas que repitieron'],
+        ['Sesiones repetidas', count(repeats.events), count(repeats.users) + ' identidades que repitieron'],
         ['Nuevos clientes Premium', count(growth.converted), pct(growth.rate) + ' de cuentas sin compra previa'],
       ]) {
         const tile = add('article', '', top);
@@ -88,13 +88,32 @@ export async function loadGrowth(days) {
         return (key === 'android' ? 'Android' : key.toUpperCase()) + ': ' + count(values.session_shared) + ' compartidas / ' + count(values.shared_playback) + ' desde enlace / ' + count(values.session_repeated) + ' repetidas';
       }).join(' · '));
       platforms.className = 'admin-growth-note';
-      add('p', 'WhatsApp indica que se abrió la opción de compartir; el envío depende del usuario. Las reproducciones y repeticiones se registran al medir audio efectivo. Los enlaces se deduplican por cuenta y las repeticiones por sesión.', root).className = 'admin-growth-note';
+      add('p', 'WhatsApp indica que se abrió la opción de compartir; el envío depende del usuario. Las reproducciones y repeticiones se registran al medir audio efectivo, con o sin cuenta. Los enlaces se deduplican por identidad consentida y las repeticiones por sesión.', root).className = 'admin-growth-note';
     } else {
       add('p', 'La medición de sesiones compartidas y repetidas aún no está disponible en este servidor.');
     }
     group('Escucha', { Oyentes:data.listeners, Sesiones:data.sessions, Completadas:data.completed,
       Tiempo:duration(data.seconds), Promedio:duration(data.avg), Mediana:duration(data.median),
       'Sesiones por oyente':data.frequency, 'Hoy':data.active[1], '7 días':data.active[7], '30 días':data.active[30] });
+    if (data.visitors != null) {
+      group('Audiencia consentida', {
+        'Visitantes únicos': count(data.visitors),
+        'Sin cuenta': count(data.anonymous_visitors),
+        'Con cuenta': count(data.registered_visitors),
+        'Oyentes sin cuenta': count(data.anonymous_listeners),
+        'Oyentes con cuenta': count(data.registered_listeners),
+        'Sesiones anónimas': count(data.anonymous_sessions),
+        'Sesiones registradas': count(data.registered_sessions),
+        'Escucha anónima': duration(data.anonymous_seconds),
+        'Escucha registrada': duration(data.registered_seconds),
+      });
+      add('p','Visitantes son identidades consentidas con actividad medida, no todas las visitas al sitio. Una identidad puede usar más de una plataforma; los totales por plataforma no se deben sumar como personas únicas.').className='admin-growth-note';
+      const types={web:'Web',pwa:'PWA',android:'Android'};
+      for(const [key,label] of Object.entries(types)){
+        const a=data.audience_platforms?.[key]||{};
+        group(label,{Visitantes:count(a.visitors),'Sin cuenta':count(a.anonymous_visitors),'Con cuenta':count(a.registered_visitors),Oyentes:count(a.listeners),Sesiones:count(a.sessions),Escucha:duration(a.seconds)});
+      }
+    } else add('p','Desglose de audiencia por tipo y plataforma pendiente de la actualización del servidor.').className='admin-growth-note';
     const bars = add('div','');
     bars.className = 'vy-strip';
     const max = Math.max(1, ...data.daily);
@@ -110,10 +129,11 @@ export async function loadGrowth(days) {
     group('Retención desde el registro', Object.fromEntries(Object.entries(data.retention).map(([n,v]) =>
       ['Día ' + n, pct(v.pct) + ' (' + v.returned + '/' + v.eligible + ')'])));
     add('small','Solo altas del período con día de retorno completo. Incluye altas sin medición. Un guion indica falta de base.');
-    group('De la oferta al pago · cuentas únicas', { Altas:data.registrations, 'Ven oferta':f.offer_viewed||0,
+    group('De la oferta al pago · actividad y cuentas', { Altas:data.registrations, 'Ven oferta':f.offer_viewed||0,
       'Abren oferta':f.offer_clicked||0, 'Ven Premium':f.premium_viewed||0, Comparan:f.compare||0,
       'Ven cupón':f.campaign_view||0, 'Abren cupón':f.campaign_click||0, 'Consultan código':f.referral||0, 'Inician pago':f.checkout_started||0, Errores:f.checkout_error||0,
       'Pagan en 24 h':data.paid_24h, 'Compra tras visita':pct(data.conversion), Compradores:data.buyers });
+    add('small','Los eventos de oferta incluyen identidades consentidas; altas, compradores y conversión corresponden a cuentas reales.');
     group('Ingresos autorizados', { ...Object.fromEntries(Object.entries(data.revenue).map(([k,v])=>[k,v.toLocaleString('es-CL')])),
       'MRR Oneclick':clp(data.mrr), 'ARR Oneclick':clp(data.arr) });
     add('small','Solo autorizaciones positivas vigentes. MRR y ARR estimados según último cobro del plan activo. La coincidencia temporal no demuestra atribución.');

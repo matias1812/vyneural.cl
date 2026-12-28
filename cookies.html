@@ -76,7 +76,7 @@
         <p class="page-lead">
           Resumen en una frase: Vyneural <strong>no usa cookies de rastreo</strong>. Lo que ves como
           "el aviso de cookies" al entrar es, técnicamente, sobre almacenamiento local del
-          navegador (<code>localStorage</code>) y sobre si nos dejás enviar estadísticas anónimas de
+          navegador (<code>localStorage</code>) y sobre si nos dejás enviar estadísticas opcionales de
           uso — te lo mostramos igual por transparencia, aunque no sea el mismo mecanismo que una
           cookie HTTP tradicional.
         </p>
@@ -99,9 +99,11 @@
           <li><strong>Contenido sin cuenta:</strong> si usás Vyneural sin crear cuenta, tus
             favoritos, alarmas e itinerarios también viven acá, solo en tu dispositivo.</li>
           <li><strong>Estadísticas de uso (solo si aceptás el aviso):</strong> si elegís
-            "Entendido", guardamos un identificador aleatorio de dispositivo y una cola de
-            eventos de uso pendientes de enviar. Si elegís "Solo lo esencial" no se genera ningún
-            identificador, y si cambiás de opinión más tarde la cola pendiente se borra.</li>
+            "Aceptar estadísticas", guardamos un identificador aleatorio de dispositivo y una cola de
+            eventos de uso pendientes de enviar. Si elegís "Solo lo esencial en esta visita" o "No volver a preguntar" no se genera
+            ningún identificador. Elegir lo esencial en esta visita permite que el aviso aparezca
+            en una visita posterior; la otra opción conserva tu rechazo hasta que abras
+            "Gestionar cookies". En ambos casos, si cambiás de opinión, la cola pendiente se borra.</li>
         </ul>
         <p>
           El detalle completo de qué se guarda y por qué está en la
@@ -119,10 +121,11 @@
         </p>
         <p>
           Aparte de eso, si aceptás el aviso enviamos a <em>nuestro propio</em> servidor
-          estadísticas anónimas de uso de la app: qué banda de frecuencia se reproduce, cuánto dura
-          la sesión, la plataforma e interacciones con planes y ayuda — nunca audio, mensajes ni
-          datos personales. Van asociadas a un identificador aleatorio de dispositivo (y a tu cuenta
-          si tenés la sesión iniciada), tampoco usan cookies, y las podés apagar cuando quieras
+          estadísticas de uso de la app: actividad visible, banda de frecuencia, duración de la sesión,
+          plataforma e interacciones con planes y ayuda. No enviamos audio ni mensajes.
+          Sin cuenta se agrupan por un identificador aleatorio; con sesión iniciada se asocian a tu cuenta.
+          La señal de actividad requiere aceptar el aviso actualizado y no registra páginas visitadas.
+          Tampoco usan cookies, y las podés apagar cuando quieras
           desde "Gestionar cookies" en el pie de página. El detalle completo está en la
           <a href="/privacidad">Política de privacidad</a>.
         </p>

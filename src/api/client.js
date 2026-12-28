@@ -243,7 +243,7 @@ function nativeApiFetch(path, { method = 'GET', headers, body } = {}) {
 }
 
 // Petición HTTP unificada (web: fetch; APK: bridge nativo) → { status, text }.
-async function performFetch(path, { method = 'GET', headers, body } = {}) {
+async function performFetch(path, { method = 'GET', headers, body, keepalive = false } = {}) {
   if (isNativeApiAvailable()) {
     return nativeApiFetch(path, { method, headers, body });
   }
@@ -251,6 +251,7 @@ async function performFetch(path, { method = 'GET', headers, body } = {}) {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    ...(keepalive ? { keepalive: true } : {}),
   });
   return { status: res.status, text: await res.text() };
 }
@@ -300,23 +301,33 @@ function tryRefresh() {
   });
 }
 
-export async function request(path, { method = 'GET', body, retry = true, raw = false, headers: extra } = {}) {
+export async function request(path, { method = 'GET', body, retry = true, raw = false, headers: extra, auth = true, keepalive = false, expectedSubject } = {}) {
+  // The opt-in engagement queue pins an account before sending or retrying.
+  // All other API calls retain their current auth/refresh behavior.
+  const checkSubject = () => {
+    if (expectedSubject === undefined) return;
+    let subject = null;
+    try { subject = JSON.parse(atob(accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || null; } catch {}
+    if (subject !== expectedSubject) throw new ApiError(409, 'Cuenta de medición cambió', 'ENGAGEMENT_ACCOUNT_CHANGED');
+  };
+  checkSubject();
   // `extra` permite headers propios del caller (p. ej. X-Vy-Device en
   // engagement.js). Authorization se setea DESPUÉS a propósito: el caller no
   // puede pisar la credencial de la sesión.
   const headers = { 'Content-Type': 'application/json', ...extra };
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   let res;
   try {
-    res = await performFetch(path, { method, headers, body });
+    res = await performFetch(path, { method, headers, body, keepalive });
   } catch (_) {
     throw new ApiError(0, 'sin conexión con el servidor', 'NETWORK');
   }
 
-  if (res.status === 401 && retry) {
+  if (res.status === 401 && retry && auth) {
+    checkSubject();
     const { ok, network } = await tryRefresh();
-    if (ok) return request(path, { method, body, retry: false, raw, headers: extra });
+    if (ok) return request(path, { method, body, retry: false, raw, headers: extra, auth, keepalive, expectedSubject });
     if (network) {
       // No pudimos ni preguntar (backend caído/dormido): el refresh token
       // sigue guardado tal cual — NO es una sesión inválida, es que ahora
@@ -355,14 +366,21 @@ export async function request(path, { method = 'GET', body, retry = true, raw = 
     // en su propio fallback como ya estaba escrito — .message sigue
     // teniendo algo razonable para logs/consola vía el `|| 'error ${status}'`
     // del constructor de ApiError, eso no cambia.
-    let detail;
+    let detail, validationLocations;
     try {
       const j = res.text ? JSON.parse(res.text) : null;
       if (j && typeof j.detail === 'string') detail = j.detail;
+      // Keep only safe field locations so engagement can isolate a rejected row.
+      // Never expose validation inputs, body values or personal identifiers.
+      if (res.status === 422 && Array.isArray(j?.detail)) {
+        validationLocations = j.detail.map(e => Array.isArray(e.loc) ? e.loc.filter(x => typeof x === 'string' || Number.isInteger(x)) : []);
+      }
     } catch (_) {
       /* sin cuerpo JSON */
     }
-    throw new ApiError(res.status, detail);
+    const error = new ApiError(res.status, detail);
+    if (validationLocations) error.validationLocations = validationLocations;
+    throw error;
   }
 
   if (res.status === 204 || !res.text) return null;

@@ -352,6 +352,14 @@ function fmtMoney(n) {
 function fmtDateOrDash(iso) {
   return iso ? fmtDate(iso) : '—';
 }
+const activityDateTime=new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',dateStyle:'short',timeStyle:'medium'});
+function fmtActivityTime(iso){
+  if(!iso)return '—';
+  const date=new Date(iso);return Number.isFinite(date.getTime())?activityDateTime.format(date):'—';
+}
+const activityPlatform={web:'Web',pwa:'PWA',android:'Android'};
+const activityKind={activity_ping:'Uso visible',started:'Inicio de sesión de audio',resumed:'Audio reanudado',heartbeat:'Audio efectivo',paused:'Audio pausado',completed:'Audio completado',stopped:'Audio detenido'};
+
 
 function renderAdminSalesSummary(summary) {
   const el = $('admin-sales-summary');
@@ -607,7 +615,9 @@ function renderAdminUserRow(u) {
       <b>${escapeHtml(u.email)}</b>
       <small>${escapeHtml(u.display_name || u.username || '')}</small>
       <small>${premiumLine}</small>
-      <small>Alta ${fmtDateOrDash(u.created_at)} · último login ${fmtDateOrDash(u.last_login_at)} · última conexión ${fmtDateOrDash(u.last_seen_at)}${u.last_seen_platform ? ` · ${escapeHtml(u.last_seen_platform)}` : ''}</small>
+      <small>Alta ${fmtDateOrDash(u.created_at)} · última autorización ${fmtActivityTime(u.last_login_at)}</small>
+      <small>Última actividad medida ${fmtActivityTime(u.last_activity_at)}${u.last_activity_platform ? ` · ${escapeHtml(activityPlatform[u.last_activity_platform] || u.last_activity_platform)}` : ''}${u.last_activity_kind ? ` · ${escapeHtml(activityKind[u.last_activity_kind] || 'Interacción medida')}` : ''} <span title="Hora registrada por el cliente con estadísticas consentidas; puede enviarse después si estaba sin conexión.">(consentida)</span></small>
+      <small>Último reporte de dispositivo ${fmtActivityTime(u.last_seen_at)}${u.last_seen_platform ? ` · ${escapeHtml(u.last_seen_platform)}` : ''}</small>
     </div>
     <details class="cuenta-create admin-user-payments-details">
       <summary>Ver pagos</summary>
