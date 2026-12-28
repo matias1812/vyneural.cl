@@ -12,7 +12,7 @@ globalThis.matchMedia=()=>({matches:false});
 const oldInterval=globalThis.setInterval;
 globalThis.setInterval=(...args)=>{const t=oldInterval(...args);t.unref();return t};
 const {setAccessToken,getAccessToken}=await import('../src/api/client.js');
-const {signal,flush,enabled,sessionSignal,activityPing}=await import('../src/engagement.js');
+const {signal,flush,enabled,sessionSignal,activityPing,accountSignal,playbackStartFailed}=await import('../src/engagement.js');
 const activityConsent='vyneural-cookie-consent-v3',consent='vyneural-cookie-consent-v2',device='vy-measure-device',diag='vy-measure-diagnostics-v3';
 const queue=()=>JSON.parse(localStorage.getItem('vy-measure-v3:'+localStorage.getItem(device)+':queue')||'[]');
 const token=u=>'header.'+Buffer.from(JSON.stringify({sub:u})).toString('base64url')+'.signature';
@@ -75,4 +75,81 @@ test('anonymous, account isolation, bad-row recovery, durable consent and native
  localStorage.removeItem('vy-measure-activity-v3');Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});activityPing();await tick();assert.equal(requests.length,n);
  Object.defineProperty(document,'visibilityState',{value:'visible',configurable:true});window.location.pathname='/admin';activityPing();await tick();assert.equal(requests.length,n);
  window.location.pathname='/';localStorage.setItem(activityConsent,'rejected');deny();activityPing();await tick();assert.equal(requests.length,n);assert.equal(localStorage.getItem(device),null);
+});
+
+test('account funnel requires explicit v4 consent, never carries PII or links identities',async()=>{
+ reset();localStorage.setItem(activityConsent,'accepted');
+ const signup=[
+  ['signup_invite_shown','signup_hero'],
+  ['signup_invite_clicked','signup_favorites'],
+  ['signup_invite_shown','signup_summary'],
+  ['signup_viewed','account'],['signup_submitted','account'],['signup_acknowledged','account'],
+ ];
+ for(const [kind,source] of [...signup,['login_succeeded','account']]) assert.equal(accountSignal(kind,source),false);
+ await tick();assert.equal(requests.length,0);assert.equal(localStorage.getItem(device),null);
+ localStorage.setItem('vyneural-cookie-consent-v4','accepted');
+ for(const [kind,source] of signup){assert.ok(accountSignal(kind,source));await tick();}
+ assert.equal(accountSignal('login_succeeded'),false);
+ assert.equal(requests.length,signup.length);
+ assert.equal(accountSignal('signup_invite_clicked','account'),false);
+ assert.equal(accountSignal('signup_invite_shown','not_a_placement'),false);
+ assert.equal(accountSignal('signup_viewed','signup_hero'),false);
+ Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});
+ assert.equal(accountSignal('signup_invite_shown','signup_favorites'),false);
+ Object.defineProperty(document,'visibilityState',{value:'visible',configurable:true});
+ await tick();assert.equal(requests.length,signup.length);
+ // These events use independent random IDs rather than carrying an email,
+ // form contents, coupon, a URL, or a signup→account correlation key.
+ const payloads=requests.flatMap(r=>r.body);
+ assert.deepEqual(payloads.map(x=>[x.kind,x.source]),signup);
+ assert.equal(new Set(payloads.map(x=>x.session)).size,signup.length);
+ for(const [i,e] of payloads.entries()){
+  assert.deepEqual(Object.keys(e).sort(),['at','event_id','kind','plan','platform','seconds','session','source'].sort());
+  assert.equal(e.source,signup[i][1]);assert.equal(e.plan,'');assert.equal(e.seconds,0);
+  assert.equal(e.session,e.event_id);assert.equal(requests[i].headers.Authorization,undefined);
+ }
+ // An older queued click may use account, but new clicks cannot omit placement.
+ const dev=localStorage.getItem(device),eid=randomUUID();
+ localStorage.setItem('vy-measure-v3:'+dev+':queue',JSON.stringify([{owner:null,event:{event_id:eid,session:eid,at:new Date().toISOString(),kind:'signup_invite_clicked',source:'account',platform:'web',plan:'',seconds:0}}]));
+ await flush();assert.equal(requests.at(-1).body[0].source,'account');
+ const A=randomUUID();setAccessToken(token(A));
+ for(const [kind,source] of signup)assert.equal(accountSignal(kind,source),false);
+ assert.ok(accountSignal('login_succeeded'));await tick();
+ assert.equal(requests.at(-1).headers.Authorization,'Bearer '+token(A));
+ assert.equal(requests.at(-1).body[0].kind,'login_succeeded');
+ const n=requests.length;
+ signal('login_succeeded','account','monthly',null,0);
+ signal('login_succeeded','site');
+ signal('login_succeeded','account','',randomUUID(),0);
+ signal('login_succeeded','account','',null,1);
+ window.location.pathname='/admin';assert.equal(accountSignal('login_succeeded'),false);
+ window.location.pathname='/';localStorage.setItem('vyneural-cookie-consent-v4','rejected');
+ assert.equal(accountSignal('login_succeeded'),false);await tick();assert.equal(requests.length,n);
+});
+
+test('coarse playback-start failure is v4-only, valid-provider-only, zero-seconds, identity-safe',async()=>{
+ reset();localStorage.setItem(activityConsent,'accepted');
+ assert.equal(playbackStartFailed('audio_web'),false);
+ localStorage.setItem('vyneural-cookie-consent-v4','rejected');
+ assert.equal(playbackStartFailed('audio_web'),false);
+ await tick();assert.equal(requests.length,0);assert.equal(localStorage.getItem(device),null);
+ localStorage.setItem('vyneural-cookie-consent-v4','accepted');
+ assert.equal(playbackStartFailed('audio_unknown'),false);
+ assert.equal(playbackStartFailed('raw error message'),false);
+ signal('playback_start_failed','audio_web','monthly',null,0);
+ signal('playback_start_failed','audio_web','',randomUUID(),0);
+ signal('playback_start_failed','audio_web','',null,1);
+ assert.ok(playbackStartFailed('audio_web'));await tick();
+ assert.equal(requests.length,1);
+ let event=requests[0].body[0];
+ assert.deepEqual(Object.keys(event).sort(),['at','event_id','kind','plan','platform','seconds','session','source'].sort());
+ assert.equal(event.kind,'playback_start_failed');assert.equal(event.source,'audio_web');assert.equal(event.seconds,0);assert.equal(event.plan,'');assert.equal(event.session,event.event_id);
+ assert.equal(requests[0].headers.Authorization,undefined);
+ setAccessToken('malformed');assert.equal(playbackStartFailed('audio_web'),false);
+ const A=randomUUID();setAccessToken(token(A));assert.ok(playbackStartFailed('audio_native'));await tick();
+ assert.equal(requests.length,2);event=requests.at(-1).body[0];
+ assert.equal(event.source,'audio_native');assert.equal(event.seconds,0);assert.equal(event.plan,'');assert.equal(requests.at(-1).headers.Authorization,'Bearer '+token(A));
+ window.location.pathname='/admin';assert.equal(playbackStartFailed('audio_web'),false);
+ window.location.pathname='/';localStorage.setItem(activityConsent,'rejected');localStorage.setItem('vyneural-cookie-consent-v4','rejected');deny();
+ assert.equal(playbackStartFailed('audio_web'),false);await tick();assert.equal(requests.length,2);assert.equal(localStorage.getItem(device),null);
 });

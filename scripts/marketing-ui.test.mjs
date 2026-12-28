@@ -10,7 +10,8 @@ import {
 test('perfil usa las opciones exactas del contrato de marketing', () => {
   assert.deepEqual(MARKETING_GOALS, ['relaxation', 'sleep_routine', 'focus_study_work', 'meditation', 'explore_audio']);
   assert.deepEqual(MARKETING_CONTENT_PREFERENCES, ['guides_exercises', 'product_updates', 'educational_content', 'offers', 'community']);
-  assert.deepEqual(MARKETING_STAGES, ['prospect', 'trial', 'active_customer', 'former_customer']);
+  // Backend allows subscriber for Premium access without a recorded charge.
+  assert.deepEqual(MARKETING_STAGES, ['prospect', 'trial', 'subscriber', 'active_customer', 'former_customer']);
   assert.equal(marketingGoalLabel('guided_content'), 'Recibir contenido guiado');
   assert.equal(marketingGoalLabel('unknown'), null);
 });
@@ -18,6 +19,7 @@ test('perfil usa las opciones exactas del contrato de marketing', () => {
 test('etapa del embudo solo se presenta como dato derivado de solo lectura', () => {
   assert.equal(marketingFunnelStageLabel('prospect'), 'Estás explorando Vyneural');
   assert.equal(marketingFunnelStageLabel('trial'), 'Tienes un período de prueba activo');
+  assert.equal(marketingFunnelStageLabel('subscriber'), 'Tienes acceso Premium sin cobro registrado');
   assert.equal(marketingFunnelStageLabel('active_customer'), 'Tienes un plan activo');
   assert.equal(marketingFunnelStageLabel('former_customer'), 'Tu plan anterior ya no está activo');
   assert.equal(marketingFunnelStageLabel('unknown'), 'Etapa no disponible');

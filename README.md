@@ -170,7 +170,8 @@ La release requiere firma: keystore y credenciales en `android/local.properties`
 ## Testing
 
 ```bash
-npm test        # 113 tests de validación (modelo científico, audio, alarmas, UI)
+npm test        # Suite científica y funcional (164 casos en la versión de referencia)
+node --test scripts/*.test.mjs # Regresiones de interfaz, medición y guardas de identidad
 ```
 
 Cobertura: pipeline científico (estímulo → auditivo → neural → EEG → cognitivo
@@ -185,6 +186,8 @@ tests, incluidos los recordatorios por Web Push) en el repo
 
 | Documento | Contenido |
 |---|---|
+| [`docs/product-guardrails.md`](docs/product-guardrails.md) | Identidad visual, experiencia gratuita y método de trabajo sin regresiones |
+| [`docs/analytics-growth-v4.md`](docs/analytics-growth-v4.md) | Medición consentida, interpretación de datos y prioridades de crecimiento |
 | [`docs/architecture.md`](docs/architecture.md) | Arquitectura y flujo de datos del pipeline |
 | [`docs/audit.md`](docs/audit.md) | Auditoría baseline (Fase 0) |
 | [`docs/scientific-model.md`](docs/scientific-model.md) | Ecuaciones, parámetros y clasificación de cada modelo |

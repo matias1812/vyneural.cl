@@ -11,6 +11,13 @@ function owner() {
 const DEVICE_KEY = 'vy-measure-device';
 const CONSENT_KEY = 'vyneural-cookie-consent-v2';
 const ACTIVITY_CONSENT_KEY = 'vyneural-cookie-consent-v3';
+const ACCOUNT_CONSENT_KEY = 'vyneural-cookie-consent-v4';
+const ACCOUNT_KINDS = new Set([
+  'signup_invite_shown', 'signup_invite_clicked', 'signup_viewed', 'signup_submitted',
+  'signup_acknowledged', 'login_succeeded',
+]);
+const INVITE_SOURCES = new Set(['signup_hero', 'signup_favorites', 'signup_summary']);
+const PLAYBACK_FAILURE_SOURCES = new Set(['audio_web', 'audio_native']);
 const ACTIVITY_KEY = 'vy-measure-activity-v3';
 const DIAGNOSTIC_KEY = 'vy-measure-diagnostics-v3';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -153,9 +160,49 @@ export async function flush() {
   }catch{/* Local storage may be unavailable. Do not affect audio. */}
   finally{busy=false;}
 }
+// Account funnel events carry no form contents, error text, referrer or
+// cross-identity correlation ID. New activity requires the updated v4 choice.
+function accountSignalAllowed(kind, source) {
+  try {
+    if (!ACCOUNT_KINDS.has(kind) || !enabled() ||
+        localStorage.getItem(ACCOUNT_CONSENT_KEY) !== 'accepted' ||
+        /(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname || '')) return false;
+    const invitation = kind === 'signup_invite_shown' || kind === 'signup_invite_clicked';
+    if (invitation ? !INVITE_SOURCES.has(source) : source !== 'account') return false;
+    if (kind === 'signup_invite_shown' && document.visibilityState !== 'visible') return false;
+    // Registration statistics are anonymous; login is an actual authenticated
+    // success. Never treat a malformed or stale token as an anonymous signup.
+    return kind === 'login_succeeded' ? Boolean(owner()) : !getAccessToken();
+  } catch { return false; }
+}
+export function accountInviteMeasurementEnabled() {
+  return accountSignalAllowed('signup_invite_shown', 'signup_hero');
+}
+export function accountSignal(kind, source = 'account') {
+  if (!accountSignalAllowed(kind, source)) return false;
+  return signal(kind, source) === true;
+}
+// Only coarse, explicitly consented start-failure outcomes. Do not attach
+// engine errors, raw bridge responses, URLs, session contents or audio.
+function playbackStartFailureAllowed(source) {
+  try {
+    if (!PLAYBACK_FAILURE_SOURCES.has(source) || !enabled() ||
+        localStorage.getItem(ACCOUNT_CONSENT_KEY) !== 'accepted' ||
+        /(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname || '')) return false;
+    return !getAccessToken() || Boolean(owner()); // no misattribution of an invalid token
+  } catch { return false; }
+}
+export function playbackStartFailed(source) {
+  if (!playbackStartFailureAllowed(source)) return false;
+  return signal('playback_start_failed', source) === true;
+}
 export function signal(kind,source,plan='',session=null,seconds=0) {
   try {
     if(!enabled())return;
+    if (ACCOUNT_KINDS.has(kind) &&
+        (!accountSignalAllowed(kind, source) || plan !== '' || session !== null || seconds !== 0)) return;
+    if (kind === 'playback_start_failed' &&
+        (!playbackStartFailureAllowed(source) || plan !== '' || session !== null || seconds !== 0)) return;
     const device=deviceId();if(!device||!crypto.randomUUID)return;
     const platform=window.AndroidBridge||window.AndroidBridgeNative?'android':matchMedia('(display-mode: standalone)').matches?'pwa':'web';
     if(session&&!uuid.test(session)){mark({invalid:1});return;}
@@ -166,6 +213,7 @@ export function signal(kind,source,plan='',session=null,seconds=0) {
     if(queue.length>=MAX_QUEUE)mark({overflow:queue.length-MAX_QUEUE+1});
     localStorage.setItem(key(device),JSON.stringify([...queue.slice(-(MAX_QUEUE-1)),{owner:owner(),event}]));
     void flush();
+    return true; // actually enqueued; all other callers can still ignore the result
   }catch{/* Measurement must never block playback or payment. */}
 }
 function onConsentChanged(){

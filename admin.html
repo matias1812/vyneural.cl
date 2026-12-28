@@ -42,8 +42,14 @@
 
       <div class="admin-grid hidden" id="admin-content">
         <div class="admin-overview">
-          <h1>Panel de administración</h1>
-          <p class="admin-overview-description">Controla el crecimiento, las ventas y la atención de Vyneural desde un solo lugar.</p>
+          <div class="admin-overview-hero">
+            <div class="admin-overview-copy">
+              <span class="admin-eyebrow"><span aria-hidden="true"></span> Centro de control · Vyneural</span>
+              <h1>Panel de administración</h1>
+              <p class="admin-overview-description">Audiencia, ingresos y atención en un solo lugar.</p>
+            </div>
+            <canvas class="admin-ambient" id="admin-ambient" aria-hidden="true"></canvas>
+          </div>
           <nav class="admin-section-nav" aria-label="Secciones del panel">
             <a href="#cuenta-admin-analytics-card" data-admin-view="growth">Crecimiento</a>
             <a href="#cuenta-admin-users-card" data-admin-view="users">Usuarios</a>
@@ -56,7 +62,7 @@
         <div class="page-card admin-accounting-card-full" id="cuenta-admin-analytics-card" data-admin-view="growth">
           <div class="rutina-head">
             <h2>Resumen de crecimiento</h2>
-            <p class="admin-overview-description">Compartir, volver a escuchar y convertir a Premium.</p>
+            <p class="admin-overview-description">Mide la audiencia, escucha efectiva y señales de negocio.</p>
           </div>
           <form id="admin-analytics-form" class="cuenta-form">
             <div class="cuenta-form-row">
@@ -73,7 +79,7 @@
             </div>
             <div class="auth-error hidden" id="admin-analytics-error" role="alert"></div>
           </form>
-          <section id="growth-report" class="admin-growth-report" aria-live="polite"></section>
+          <section id="growth-report" class="admin-growth-report" aria-label="Informe de crecimiento" aria-busy="true"></section>
           <details class="vy-insight">
             <summary>Destacar un cupón en Premium web</summary>
             <p id="promo-state" role="status"></p>
@@ -87,7 +93,8 @@
             </form>
           </details>
           <details class="vy-insight">
-            <summary>Actividad técnica por plataforma</summary>
+            <summary>Diagnóstico técnico por plataforma</summary>
+            <p class="admin-growth-note">Reportes técnicos registrados por el sistema. No equivalen a visitantes ni a sesiones de escucha consentida.</p>
             <div id="admin-analytics-summary"></div>
           </details>
         </div>

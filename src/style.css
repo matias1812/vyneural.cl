@@ -4343,3 +4343,74 @@ body.immersive .controls {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+
+/* Optional account invitations, visually subordinate to the player. */
+.account-invite-hero {
+  margin: 12px auto 0;
+  max-width: 38rem;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.account-invite-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid rgba(167, 139, 250, .30);
+  border-radius: 14px;
+  background: rgba(167, 139, 250, .06);
+  padding: 14px 16px;
+  margin: 10px 0 16px;
+}
+.account-invite-card[hidden], .account-invite-hero[hidden] { display: none; }
+.account-invite-copy { min-width: 0; }
+.account-invite-copy strong { color: var(--text); font-size: 14px; }
+.account-invite-copy p {
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 4px 0 0;
+}
+.account-invite-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.account-invite-button, .account-invite-link {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  border-radius: 9px;
+}
+.account-invite-button {
+  border: 1px solid rgba(167, 139, 250, .6);
+  color: var(--text);
+  background: rgba(167, 139, 250, .19);
+  padding: 10px 13px;
+}
+.account-invite-button:hover { background: rgba(167, 139, 250, .28); }
+.account-invite-link {
+  border: none;
+  background: transparent;
+  color: #c4b5fd;
+  padding: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.account-invite-button:focus-visible, .account-invite-link:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+.account-invite-summary {
+  margin: 14px 0 0;
+  flex-direction: column;
+  align-items: stretch;
+}
+@media (max-width: 560px) {
+  .account-invite-card { flex-direction: column; align-items: stretch; gap: 10px; }
+  .account-invite-actions { flex-wrap: wrap; }
+}

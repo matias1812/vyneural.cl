@@ -32,6 +32,7 @@ import { subscribeToPush, pushStatus } from '../api/push.js';
 import { initBackendIfConfigured } from '../api/integration.js';
 import { pullCloudFavoritesToLocal } from '../api/fav-sync.js';
 import { enhanceOtpSlots, refreshOtpSlots, setOtpSlotsInvalid } from './otp-slots.js';
+import { accountSignal } from '../engagement.js';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,64}$/;
@@ -523,6 +524,7 @@ function wireModal() {
 function setView(next) {
   const modal = document.getElementById('auth-modal');
   if (!modal) return;
+  const previous = view;
   const known = ['register', 'forgot', 'sent', 'unverified', 'totp'];
   view = known.includes(next) ? next : 'login';
   const isAuth = view === 'login' || view === 'register';
@@ -554,6 +556,9 @@ function setView(next) {
   });
 
   const isRegister = view === 'register';
+  if (isRegister && previous !== view && !modal.classList.contains('hidden')) {
+    accountSignal('signup_viewed');
+  }
   modal.querySelector('#auth-username-field').hidden = !isRegister;
   modal.querySelector('#auth-display-field').hidden = !isRegister;
   modal.querySelector('#auth-confirm-field').hidden = !isRegister;
@@ -561,7 +566,7 @@ function setView(next) {
   modal.querySelector('#auth-terms-field').hidden = !isRegister;
   modal.querySelector('#auth-title').textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
   modal.querySelector('#auth-sub').textContent = isRegister
-    ? 'Creá tu cuenta gratis: confirmá tu correo y sincronizá todo entre dispositivos.'
+    ? 'Creá tu cuenta gratis y confirmá tu correo. Podés sincronizar favoritos entre dispositivos al iniciar sesión.'
     : 'Tu cuenta sincroniza favoritos, frecuencias y rutinas entre dispositivos.';
   modal.querySelector('#auth-submit').textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
   modal.querySelector('#auth-password').autocomplete = isRegister ? 'new-password' : 'current-password';
@@ -676,6 +681,7 @@ async function onSubmitTotp(e) {
         : { challenge_token: totpChallenge, code },
     );
     // Sesión real emitida: desde acá es idéntico a un login sin 2FA.
+    accountSignal('login_succeeded');
     totpChallenge = null;
     await refreshProfile();
     modal.classList.add('hidden');
@@ -769,10 +775,14 @@ async function onSubmitAuth(e) {
       const username = modal.querySelector('#auth-username').value.trim() || undefined;
       const displayName = modal.querySelector('#auth-display').value.trim() || undefined;
       const couponCode = modal.querySelector('#auth-coupon').value.trim() || undefined;
+      const measuredSubmission = accountSignal('signup_submitted');
       await register({
         email, password, username, display_name: displayName, coupon_code: couponCode,
         marketing_consent: modal.querySelector('#auth-marketing-consent')?.checked === true,
       });
+      // Generic success does NOT distinguish a real creation from an existing
+      // account. The matching submission needs its own contemporaneous consent.
+      if (measuredSubmission) accountSignal('signup_acknowledged');
       // Registrarse YA NO deja sesión abierta (api/auth.js::register no
       // guarda nada): nada de refreshProfile/renderNav/notify/afterAuth acá —
       // todo eso asume un access token que no existe, y el chip de la nav
@@ -815,6 +825,7 @@ async function onSubmitAuth(e) {
         showTotpStep(result.challenge_token);
         return;
       }
+      accountSignal('login_succeeded');
       await refreshProfile();
       modal.classList.add('hidden');
       renderNav();
@@ -1164,8 +1175,10 @@ export function open(mode) {
   injectModal();
   const modal = document.getElementById('auth-modal');
   if (!modal) return;
+  const wasHidden = modal.classList.contains('hidden');
   setView(mode || 'login');
   modal.classList.remove('hidden');
+  if (wasHidden && view === 'register') accountSignal('signup_viewed');
   prewarmBackend();
   setTimeout(() => {
     const f = view === 'forgot'

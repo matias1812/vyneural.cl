@@ -10,6 +10,7 @@ import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import { initActivityTracking } from './engagement.js';
 import { shouldPromptStatistics } from './core/stats-consent.js';
+import { initPublicAnalytics } from './core/public-analytics.js';
 
 // ---------------------------------------------------------------- Skip-link
 // Accesibilidad: primer elemento enfocable de la página, permite saltar la
@@ -36,13 +37,9 @@ function ensureSkipLink() {
 }
 ensureSkipLink();
 
-// Web Analytics de Vercel: métricas de visitas sin cookies ni rastreo
-// entre sitios (respeta bloqueadores y el modo privado).
-inject();
-
-// Speed Insights de Vercel: métricas reales de rendimiento (Core Web Vitals)
-// recogidas de los visitantes reales.
-injectSpeedInsights();
+// Métricas públicas opcionales: solo tras consentimiento explícito, no en
+// Android nativo ni rutas privadas, y sin parámetros sensibles de URL.
+initPublicAnalytics({ injectAnalytics: inject, injectVitals: injectSpeedInsights });
 
 // ── Dentro de la APK (WebView nativa) ───────────────────────────────────────
 // La web empaquetada dentro de la app corre sobre file:// y el shell inyecta
@@ -265,13 +262,15 @@ if (spySections.length && spyLinks.length && 'IntersectionObserver' in window) {
 // El aviso se muestra en la primera visita, se guarda la elección y se puede
 // volver a abrir desde el footer ("Gestionar cookies").
 // Clave versionada (v2, ver mismo comentario en engagement.js): el texto
-// viejo prometía que nada salía del navegador, así que una aceptación previa
-// no cubre el envío de estadísticas de esta versión — el banner debe volver
-// a mostrarse una vez más a todo el mundo, no solo a visitantes nuevos.
-const COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v3';
+// La versión 4 incorpora estadísticas de registro/acceso y rendimiento.
+// Una aceptación anterior no activa esas categorías nuevas; los rechazos
+// permanentes previos se siguen respetando.
+const COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v4';
+const ACTIVITY_COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v3';
 const PREVIOUS_COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v2';
 const COOKIE_NO_REMINDER_KEY = 'vyneural-cookie-no-reminder-v3';
-const COOKIE_VISIT_SHOWN_KEY = 'vyneural-cookie-prompt-visit-v3';
+const COOKIE_VISIT_SHOWN_KEY = 'vyneural-cookie-prompt-visit-v4';
+const OLD_VISIT_SHOWN_KEY = 'vyneural-cookie-prompt-visit-v3';
 // El markup solo vivía en index.html: en cualquier otra página el banner
 // nunca se montaba (este bloque hacía no-op silencioso al no encontrar el
 // id). Se inyecta acá si falta, mismo markup/ids/aria en todas las páginas,
@@ -288,8 +287,8 @@ function ensureCookieBanner() {
   el.innerHTML = `
     <p class="cookie-text">
       🍪 Guardamos tus preferencias y sesiones en tu navegador. Si aceptas, también enviamos
-      <strong>estadísticas de uso</strong> (actividad, plataforma, frecuencias y duración de las reproducciones)
-      para mejorar la app. Sin cuenta se agrupan por un identificador aleatorio; con cuenta, la actividad se vincula a esa cuenta. No enviamos audio ni contenidos privados. Puedes usar la app sin aceptar.
+      <strong>estadísticas de uso</strong> (actividad, plataforma, banda de frecuencia, duración de las reproducciones, fallos técnicos de inicio, invitaciones de registro visibles y uso del registro/acceso)
+      para mejorar la app. Sin cuenta se agrupan por un identificador aleatorio; con cuenta, la actividad se vincula a esa cuenta. También medimos visitas a páginas públicas y rendimiento con Vercel. No enviamos audio, datos del formulario ni contenidos privados. Puedes usar la app sin aceptar.
       <a href="/privacidad" class="cookie-link">Política de privacidad</a>
     </p>
     <div class="cookie-actions">
@@ -332,6 +331,7 @@ function hideCookieBanner(choice, noReminder = false) {
   if (!cookieBanner) return;
   try {
     localStorage.setItem(COOKIE_CONSENT_KEY, choice);
+    localStorage.setItem(ACTIVITY_COOKIE_CONSENT_KEY, choice);
     localStorage.setItem(PREVIOUS_COOKIE_CONSENT_KEY, choice);
     if(noReminder)localStorage.setItem(COOKIE_NO_REMINDER_KEY,'1');
     else localStorage.removeItem(COOKIE_NO_REMINDER_KEY);
@@ -350,7 +350,7 @@ function hideCookieBanner(choice, noReminder = false) {
 }
 if (cookieBanner) {
   try {
-    if (shouldPromptStatistics({choice:localStorage.getItem(COOKIE_CONSENT_KEY),noReminder:localStorage.getItem(COOKIE_NO_REMINDER_KEY)==='1',shownInVisit:sessionStorage.getItem(COOKIE_VISIT_SHOWN_KEY)==='1'})) {
+    if (shouldPromptStatistics({choice:localStorage.getItem(COOKIE_CONSENT_KEY),noReminder:localStorage.getItem(COOKIE_NO_REMINDER_KEY)==='1',shownInVisit:sessionStorage.getItem(COOKIE_VISIT_SHOWN_KEY)==='1'||sessionStorage.getItem(OLD_VISIT_SHOWN_KEY)==='1'})) {
       // Pequeña espera para no interrumpir el arranque de la app.
       window.setTimeout(showCookieBanner, 900);
     }

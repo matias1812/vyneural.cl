@@ -10,6 +10,7 @@
 
 import './site.css';
 import './admin.css';
+import { startAdminAmbient } from './admin-ambient.js';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { me } from './api/auth.js';
@@ -1837,12 +1838,12 @@ function renderUsageAnalytics(data) {
     return;
   }
 
-  const activeUsers = data.active_users || { apk: 0, web: 0, pwa: 0 };
+  const activeUsers = data.active_users || {};
   const topEvents = data.top_events || {};
 
   // Tarjetas KPI para usuarios activos
   const kpiRows = ['apk', 'web', 'pwa'].map((platform) => {
-    const count = activeUsers[platform] || 0;
+    const count = Number.isFinite(activeUsers[platform]) ? activeUsers[platform] : '—';
     const label = platform === 'apk' ? 'APK' : platform === 'web' ? 'Web' : 'PWA';
     return `<div class="admin-stat"><strong>${count}</strong><span>Usuarios activos · ${label}</span></div>`;
   }).join('');
@@ -1857,16 +1858,17 @@ function renderUsageAnalytics(data) {
     const events = topEvents[platform] || [];
     if (!events.length) continue;
 
-    const maxCount = Math.max(...events.map((e) => e.count), 1);
+    const safeCount = value => Number.isFinite(value) ? Math.max(0, value) : 0;
+    const maxCount = Math.max(...events.map((e) => safeCount(e.count)), 1);
     const eventRows = events.map((event) => {
-      const pct = (event.count / maxCount * 100).toFixed(1);
+      const pct = (safeCount(event.count) / maxCount * 100).toFixed(1);
       return `
         <li class="admin-analytics-event-row">
           <span class="admin-analytics-event-type">${escapeHtml(event.event_type)}</span>
           <div class="admin-analytics-event-bar-wrapper">
             <div class="admin-analytics-event-bar" style="width: ${pct}%"></div>
           </div>
-          <span class="admin-analytics-event-count">${event.count}</span>
+          <span class="admin-analytics-event-count">${escapeHtml(Number.isFinite(event.count) ? event.count : "—")}</span>
         </li>`;
     }).join('');
 
@@ -2472,7 +2474,9 @@ async function init() {
   }
   if (unauthorized) unauthorized.classList.add('hidden');
   if (content) content.classList.remove('hidden');
+  const stopAmbient = startAdminAmbient($('admin-ambient'));
   document.addEventListener('vyneural:session-expired', () => {
+    stopAmbient();
     closeAdminSupportConversation();
     content.classList.add('hidden');
     $('admin-session-expired').classList.remove('hidden');

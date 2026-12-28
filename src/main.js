@@ -1,5 +1,4 @@
 import './style.css';
-import { inject } from '@vercel/analytics';
 import { BinauralEngine } from './audio.js';
 import { AmbientEngine } from './ambient.js';
 import { CymaticsRenderer } from './cymatics.js';
@@ -74,6 +73,7 @@ import {
 import { sanitizeSession, sanitizeFavorites, sanitizeHistory } from './core/session-store.js';
 import { LAST_SESSION_KEY, normalizeSnapshot, encodeSnapshot, decodeSnapshot, snapshotFromFrequency, snapshotFrequencyPayload, shareIdentifier } from './core/session-snapshot.js';
 import { wireSessionActions } from './ui/session-actions.js';
+import { wireAccountInvites } from './ui/account-invite.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
 import { initBackendIfConfigured } from './api/integration.js';
 import { getAccessToken } from './api/client.js';
@@ -86,7 +86,8 @@ import { createFrequency, listFrequencies } from './api/frequencies.js';
 // Bloqueo Premium del modo Personalizado (aditivo): mismo criterio en el
 // generador y en /cuenta, ver src/ui/premium-gate.js.
 import { createMeter } from './core/listening.js';
-import { sessionSignal } from './engagement.js';
+import { sessionSignal, playbackStartFailed } from './engagement.js';
+import { canRollbackNewStart, createPlaybackStartFailureReporter, nativePlayRefused } from './core/playback-start-reliability.js';
 import { showProgress, showIdleOffer } from './progress.js';
 import { setSessionActive } from './session-promotion.js';
 import { showWelcomeOffer, idleForWelcome } from './ui/welcome-offer.js';
@@ -101,9 +102,6 @@ import { listAlarmNotifications } from './api/alarm-notifications.js';
 // P1.5 Fase 5 — proveedor ÚNICO de audio (WEB | NATIVE | NONE). Nunca dos motores.
 import { assertSingleAudioProvider, providerLabel } from './core/audio-provider.js';
 import { errorDetail } from './ui/auth.js';
-
-// Initialize Vercel Analytics (no-op in development)
-inject();
 
 // ──────────────────────────── Medición diferida del viewport ────────────────
 // FIX (long task de ~970 ms, auditoría Lighthouse móvil 2026-10-03):
@@ -246,10 +244,11 @@ function syncNativeAudioStart() {
   // P4-D — el nivel viaja en el START: el motor nativo arranca con el volumen
   // del usuario (si llegara después vía SET_AUDIO_LEVEL, el fade-in arrancaría
   // al default 0.6 y haría un overshoot breve audible al pulsar play).
-  b.startBackgroundAudio({ base: p.base, beat: p.beat, wave: p.wave, title: activeSnapshot?.name || selected.name, level: volumeLevel });
+  const result = b.startBackgroundAudio({ base: p.base, beat: p.beat, wave: p.wave, title: activeSnapshot?.name || selected.name, level: volumeLevel });
   if (b.setAudioLevel) b.setAudioLevel({ level: volumeLevel });
   // La web queda muda: el sonido real lo genera el servicio nativo.
   muteWebForNative();
+  return result;
 }
 
 // P5.6 — política de plataforma: en la APK el motor web es PERMANENTEMENTE
@@ -297,8 +296,9 @@ function muteWebForNative() {
 function syncNativeAudioResume() {
   const b = nativeAudio();
   if (!b) return;
-  if (b.resumeBackgroundAudio) b.resumeBackgroundAudio();
+  const result = b.resumeBackgroundAudio ? b.resumeBackgroundAudio() : null;
   muteWebForNative();
+  return result;
 }
 
 // ¿El servicio nativo está vivo? (para elegir RESUME vs START en la APK).
@@ -902,6 +902,7 @@ const carrierOptions = document.getElementById('carrier-options');
 const carrierWarning = document.getElementById('carrier-warning');
 
 let favorites = new Set(sanitizeFavorites(lsGet(LS_FAVS, [])));
+const accountInvites = wireAccountInvites(favorites.size);
 
 // ---------------------------------------------------------------- Tarjetas
 // Los estados se organizan por objetivo (Dormir, Meditar, Relajarse…):
@@ -992,6 +993,7 @@ function toggleFav(state, starEl) {
   if (favorites.has(state.id)) favorites.delete(state.id);
   else favorites.add(state.id);
   lsSet(LS_FAVS, [...favorites]);
+  accountInvites.updateFavorites(favorites.size);
   // Espejo en la nube (aditivo, nunca bloquea): si hay sesión, el favorito
   // viaja al backend y aparece en /cuenta y en otros dispositivos.
   const nowFav = favorites.has(state.id);
@@ -1216,14 +1218,56 @@ function applyAmbient() {
   ambient.applySet(ambientTypes, currentParams().beat, simulation.audio.getBeatEpoch());
 }
 
+// Cancel only a definitively failed NEW local session before the listening
+// meter starts. No stop() call: that would command the native service and
+// could create history, a completion offer, or alter an existing session.
+function rollbackNewStart(native = false) {
+  try {
+    // Native-owned web audio is permanently muted; its existing pause path
+    // tears down that visualizer quickly, without sending a native command.
+    if (native) simulation.pause();
+    else simulation.stop();
+  } catch {
+    // Restore the controller even if a local cleanup fails.
+    simulation.isPlaying = false;
+  }
+  try { ambient.stopAll(); } catch { /* no active layers */ }
+  if (native) {
+    try { muteWebForNative(); } catch { /* no audible web transport */ }
+  }
+  playing = false;
+  sessionStartTime = 0;
+  sessionAmbient = [];
+  sessionLog.reset();
+  clearTimeout(firstMeasureTimer);
+  disarmTimer();
+  disarmSeqTimer();
+  timerDisplay.classList.add('hidden');
+  setSessionActive(false);
+  setAudioProvider('none');
+  lifecycle.transition('stop');
+  audioState.transition('error', { reason: 'start-failed' });
+  playBtn.classList.remove('playing');
+  playBtn.innerHTML = ICONS.play;
+  playBtn.setAttribute('aria-label', 'Comenzar sesión');
+  updateStatus();
+  showToast('No pudimos iniciar la reproducción. Puedes volver a intentarlo.');
+  return false;
+}
+
 // Arranca la sesión (nueva o reanudada desde una pausa). Con resume=true la
 // sesión y su registro continúan: no se reinicia el temporizador, el reloj de
 // pared ni el log experimental (el play posterior a una pausa de lock screen
 // retoma la MISMA sesión, como YouTube — no empieza una nueva).
 function start({ resume = false, source = 'ui-play' } = {}) {
+  const reportStartFailure = createPlaybackStartFailureReporter(source, playbackStartFailed);
+  const safeNewRollback = canRollbackNewStart({source,wasPlaying:playing,previousSessionStart:sessionStartTime});
   if (!(window.AudioContext || window.webkitAudioContext)) {
+    // Definitive web preflight failure: no graph or session was started.
+    // Native provider has not been called; do not misclassify its outcome.
+    if (!nativeAudio()) reportStartFailure('audio_web');
     showToast('Tu navegador no soporta reproducción de audio. Probá actualizarlo o usar otro navegador.');
-    return;
+    return false;
   }
   // La condición experimental elegida se aplica a la sesión nueva (el motor
   // la lee al construir sus fuentes; en vivo setExpCondition la reconstruye).
@@ -1279,7 +1323,18 @@ function start({ resume = false, source = 'ui-play' } = {}) {
   // asocia el controlador de notificaciones a la sesión en marcha y algunos
   // Android solo lo muestran si el metadata ya estaba asignado al empezar.
   updateMediaSession();
-  applyAudio();
+  try {
+    applyAudio();
+  } catch (error) {
+    // A synchronous failure before any Web Audio context exists means this
+    // web start cannot render audio. Failures after graph creation (possibly
+    // already audible) and native visualizer failures are ambiguous.
+    if (!nativeAudio() && !simulation.audio.ctx) {
+      reportStartFailure('audio_web');
+      if (safeNewRollback) return rollbackNewStart(false);
+    }
+    throw error; // do not assume a previously active or initialized graph failed
+  }
   // P2 Fase 1 (web): el motor ya arrancó de forma síncrona dentro de este
   // gesto — transicionar a PLAYING. Antes solo el evento nativo de la APK
   // (vyneural:audioplayback) disparaba 'started', así que en la web la máquina
@@ -1292,10 +1347,18 @@ function start({ resume = false, source = 'ui-play' } = {}) {
   // reanudó, la web solo sincroniza).
   const nb = nativeAudio();
   if (nb) {
-    const cmd = nativePlayCommand({ resume, source, serviceRunning: nativeServiceRunning() });
-    if (cmd === 'resume') syncNativeAudioResume();
-    else if (cmd === 'start') syncNativeAudioStart();
-    else muteWebForNative();
+    // Same single status read used by nativePlayCommand, but preserve unknown
+    // vs known-inactive state for rollback. Never terminate native audio here.
+    const serviceBefore = typeof nb.getAudioState === 'function' ? parseBridgeResponse(nb.getAudioState()) : null;
+    const cmd = nativePlayCommand({ resume, source, serviceRunning: Boolean(serviceBefore?.serviceRunning) });
+    if (cmd === 'resume') {
+      if (nativePlayRefused(syncNativeAudioResume(), 'RESUME_BACKGROUND_AUDIO')) reportStartFailure('audio_native');
+    } else if (cmd === 'start') {
+      if (nativePlayRefused(syncNativeAudioStart(), 'START_BACKGROUND_AUDIO')) {
+        reportStartFailure('audio_native');
+        if (safeNewRollback && serviceBefore?.serviceRunning === false) return rollbackNewStart(true);
+      }
+    } else muteWebForNative();
   } else {
     // Ancla de medios: registra la pestaña como reproducción ante el SO para
     // que el controlador del reproductor aparezca y el AudioContext no se
@@ -1486,7 +1549,10 @@ function resumeSession(source = 'lock-screen') {
   if (playing) return;
   const rem = pausedRemainingMs;
   pausedRemainingMs = null;
-  start({ resume: true, source });
+  if (start({ resume: true, source }) === false) {
+    pausedRemainingMs = rem;
+    return;
+  }
   // Restaurar la cuenta regresiva congelada (solo si sigue habiendo
   // temporizador; si el usuario lo cambió a ∞ durante la pausa, queda ∞).
   if (rem != null && timerMinutes > 0 && rem > 1000) {
@@ -1743,6 +1809,7 @@ function showSessionSummary(s) {
   document.getElementById('summary-ambient').textContent = s.ambient;
   const intEl = document.getElementById('summary-integrity');
   if (intEl) intEl.textContent = s.integrity || '—';
+  accountInvites.showSummary(s.elapsed);
   summaryModal.classList.remove('hidden');
 }
 
