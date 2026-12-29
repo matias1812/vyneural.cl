@@ -12,7 +12,7 @@ import './site.css';
 import './admin.css';
 import { startAdminAmbient } from './admin-ambient.js';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { autoTable } from 'jspdf-autotable';
 import { me } from './api/auth.js';
 import {
   listCoupons, createCoupon, updateCoupon, deleteCoupon, getAdminCouponSales,
@@ -483,7 +483,7 @@ async function downloadSalesPdf(from, to) {
 
   const channelBody = Object.entries(summary.by_channel || {})
     .map(([k, v]) => [ADMIN_CHANNEL_LABELS[k] || k, fmtMoney(v.revenue), String(v.count ?? 0)]);
-  doc.autoTable({
+  autoTable(doc, {
     startY: cursorY,
     head: [['Canal', 'Ingresos', 'Pagos']],
     body: channelBody.length ? channelBody : [['Sin datos.', '-', '-']],
@@ -495,7 +495,7 @@ async function downloadSalesPdf(from, to) {
 
   const planBody = Object.entries(summary.by_plan || {})
     .map(([k, v]) => [ADMIN_PLAN_LABELS[k] || k, fmtMoney(v.revenue), String(v.count ?? 0)]);
-  doc.autoTable({
+  autoTable(doc, {
     startY: cursorY,
     head: [['Plan', 'Ingresos', 'Pagos']],
     body: planBody.length ? planBody : [['Sin datos.', '-', '-']],
@@ -1658,7 +1658,7 @@ async function downloadMonthlyAccountingPdf() {
     fmtMoney(r.commission),
     fmtMoney(r.company_net),
   ]);
-  doc.autoTable({
+  autoTable(doc, {
     startY: cursorY,
     head: [['Fecha', 'Cliente', 'Plan', 'Referido', 'Bruto', 'Neto', 'IVA', 'Comisión', 'Ingreso Neto']],
     body: body.length ? body : [['Sin ventas.', '-', '-', '-', '-', '-', '-', '-', '-']],

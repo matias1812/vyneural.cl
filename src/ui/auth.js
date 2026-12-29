@@ -33,6 +33,11 @@ import { initBackendIfConfigured } from '../api/integration.js';
 import { pullCloudFavoritesToLocal } from '../api/fav-sync.js';
 import { enhanceOtpSlots, refreshOtpSlots, setOtpSlotsInvalid } from './otp-slots.js';
 import { accountSignal } from '../engagement.js';
+import { hasAppNavigation, appMenuActions, appHref } from './app-navigation-model.js';
+import { closeAppMenu } from './app-navigation.js';
+import { onLanguageChange, tr } from '../core/language.js';
+import { staticText } from '../core/language-catalog.js';
+import { captureTrustedLabels } from './language-ui.js';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,64}$/;
@@ -119,10 +124,50 @@ function injectNavSlot() {
 
 const AVATAR_ICON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>`;
 
+const navLabels = new WeakMap();
+function localizeAuthNav() {
+  const slot=document.getElementById('auth-nav-slot');
+  if (!slot) return;
+  for (const node of slot.querySelectorAll('.auth-nav-btn span,.auth-menu-item span,[data-app-menu-action]')) {
+    if (!navLabels.has(node)) navLabels.set(node,node.textContent);
+    node.textContent=staticText(navLabels.get(node));
+  }
+}
+onLanguageChange(localizeAuthNav);
+function renderAppMenu(slot) {
+  slot.classList.add('app-auth-menu');
+  const labels = {
+    admin: 'Panel de admin', permissions: 'Permisos', faq: 'FAQ', logout: 'Cerrar sesión',
+  };
+  for (const id of appMenuActions({ loggedIn: isLoggedIn(), isAdmin: profile?.is_admin === true })) {
+    const route = id === 'admin' ? 'admin.html' : id === 'faq' ? 'preguntas-frecuentes.html' : null;
+    const item = document.createElement(route ? 'a' : 'button');
+    item.className = 'app-menu-action';
+    item.dataset.appMenuAction = id;
+    item.textContent = labels[id];
+    if (route) item.href = appHref(route);
+    else item.type = 'button';
+    item.addEventListener('click', () => {
+      closeAppMenu();
+      if (id === 'logout') doLogout();
+      if (id === 'permissions') {
+        if (typeof window.__vyneural?.openPermissions === 'function') window.__vyneural.openPermissions();
+        else window.location.href = appHref('index.html') + '#permisos';
+      }
+    });
+    slot.append(item);
+  }
+}
+
 function renderNav() {
   const slot = injectNavSlot();
   if (!slot) return;
   slot.innerHTML = '';
+  if (hasAppNavigation()) {
+    renderAppMenu(slot);
+    localizeAuthNav();
+    return;
+  }
 
   if (!isLoggedIn()) {
     const btn = document.createElement('button');
@@ -131,6 +176,7 @@ function renderNav() {
     btn.innerHTML = `${AVATAR_ICON}<span>Iniciar sesión</span>`;
     btn.addEventListener('click', () => open('login'));
     slot.appendChild(btn);
+    localizeAuthNav();
     return;
   }
 
@@ -287,6 +333,7 @@ function renderNav() {
 
   wrap.append(chip, menu);
   slot.appendChild(wrap);
+  localizeAuthNav();
 }
 
 function escapeHtml(s) {
@@ -457,6 +504,7 @@ function injectModal() {
   modalRoot = document.createElement('div');
   modalRoot.innerHTML = modalHTML();
   document.body.appendChild(modalRoot.firstElementChild);
+  captureTrustedLabels(document.getElementById('auth-modal'));
   wireModal();
 }
 
@@ -493,7 +541,7 @@ function wireModal() {
     const show = pw.type === 'password';
     pw.type = show ? 'text' : 'password';
     pwToggle.textContent = show ? '🙈' : '👁';
-    pwToggle.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    pwToggle.setAttribute('aria-label', staticText(show ? 'Ocultar contraseña' : 'Mostrar contraseña'));
   });
 
   modal.querySelector('#auth-form').addEventListener('submit', onSubmitAuth);
@@ -537,8 +585,8 @@ function setView(next) {
   modal.querySelector('.auth-foot').style.display = isAuth ? '' : 'none';
 
   if (view === 'totp') {
-    modal.querySelector('#auth-title').textContent = 'Verificación en dos pasos';
-    modal.querySelector('#auth-sub').textContent = 'Un paso más para confirmar que sos vos.';
+    modal.querySelector('#auth-title').textContent = tr('Verificación en dos pasos','Two-step verification');
+    modal.querySelector('#auth-sub').textContent = tr('Un paso más para confirmar que sos vos.','One more step to confirm it is you.');
   }
 
   if (!isAuth) {
@@ -564,11 +612,11 @@ function setView(next) {
   modal.querySelector('#auth-confirm-field').hidden = !isRegister;
   modal.querySelector('#auth-coupon-field').hidden = !isRegister;
   modal.querySelector('#auth-terms-field').hidden = !isRegister;
-  modal.querySelector('#auth-title').textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
+  modal.querySelector('#auth-title').textContent = staticText(isRegister ? 'Crear cuenta' : 'Iniciar sesión');
   modal.querySelector('#auth-sub').textContent = isRegister
-    ? 'Creá tu cuenta gratis y confirmá tu correo. Podés sincronizar favoritos entre dispositivos al iniciar sesión.'
-    : 'Tu cuenta sincroniza favoritos, frecuencias y rutinas entre dispositivos.';
-  modal.querySelector('#auth-submit').textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
+    ? tr('Creá tu cuenta gratis y confirmá tu correo. Podés sincronizar favoritos entre dispositivos al iniciar sesión.','Create a free account and confirm your email. Sync favorites across devices when signed in.')
+    : tr('Tu cuenta sincroniza favoritos, frecuencias y rutinas entre dispositivos.','Your account syncs favorites, frequencies and routines across devices.');
+  modal.querySelector('#auth-submit').textContent = staticText(isRegister ? 'Crear cuenta' : 'Iniciar sesión');
   modal.querySelector('#auth-password').autocomplete = isRegister ? 'new-password' : 'current-password';
   modal.querySelector('#auth-pw-hint').classList.toggle('hidden', !isRegister);
   modal.querySelector('#auth-forgot-link').style.display = isRegister ? 'none' : '';
@@ -620,11 +668,11 @@ function renderTotpMode() {
   }
   else modal.querySelector('#totp-recovery').value = '';
   toggle.textContent = totpUseRecovery
-    ? 'Usar el código de mi app de autenticación'
-    : 'Usar un código de recuperación';
+    ? tr('Usar el código de mi app de autenticación','Use my authenticator app code')
+    : staticText('Usar un código de recuperación');
   intro.textContent = totpUseRecovery
-    ? 'Ingresá uno de los códigos de recuperación que guardaste al activar la verificación en dos pasos.'
-    : 'Tu cuenta tiene verificación en dos pasos. Abrí tu app de autenticación e ingresá el código de 6 dígitos.';
+    ? tr('Ingresá uno de los códigos de recuperación que guardaste al activar la verificación en dos pasos.','Enter one of the recovery codes you saved when enabling two-step verification.')
+    : tr('Tu cuenta tiene verificación en dos pasos. Abrí tu app de autenticación e ingresá el código de 6 dígitos.','Your account uses two-step verification. Open your authenticator app and enter the 6-digit code.');
   setTotpError(null);
   setTimeout(() => {
     const f = modal.querySelector(totpUseRecovery ? '#totp-recovery' : '#totp-code');

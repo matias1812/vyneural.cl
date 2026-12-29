@@ -1,0 +1,38 @@
+.vy-language-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 44px;
+  padding: 0 8px;
+  min-width: 57px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(255,255,255,.04);
+  color: var(--text-dim);
+  font: 650 11px/1 system-ui,sans-serif;
+  cursor: pointer;
+}
+.vy-language-toggle[data-active="es"] [data-lang="es"],
+.vy-language-toggle[data-active="en"] [data-lang="en"] { color: #d8caff; }
+.vy-language-toggle:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.vy-language-note {
+  padding: 3px 12px;
+  color: var(--text-dim);
+  background: rgba(167,139,250,.06);
+  font-size: .69rem;
+  text-align: center;
+  line-height: 1.4;
+}
+.vy-language-note[hidden] { display: none !important; }
+body.immersive .vy-language-note, html:fullscreen .vy-language-note { display: none !important; }
+@media (max-width: 1180px) {
+  .site-nav .vy-language-toggle { margin-left: auto; }
+}
+.has-app-navigation .vy-language-toggle { margin-left: auto; }
+@media (max-width: 360px) {
+  .site-nav:has(.vy-language-toggle) { gap: 8px; padding-inline: 10px; }
+  .site-nav:has(.vy-language-toggle) .site-brand { gap: 6px; font-size: 15px; }
+  .site-nav:has(.vy-language-toggle) .platform-badge { font-size: 9px; }
+}

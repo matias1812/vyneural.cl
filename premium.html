@@ -18,7 +18,7 @@
     <meta property="og:title" content="Vyneural Premium" />
     <meta
       property="og:description"
-      content="Presets especiales, frecuencias personalizadas, alarmas e itinerarios. Escuchá 26 presets gratis, sin cuenta."
+      content="Presets especiales, frecuencias personalizadas, alarmas e itinerarios. Escucha los presets básicos gratis, sin cuenta."
     />
     <meta property="og:url" content="https://www.vyneural.cl/premium" />
     <meta property="og:image" content="https://www.vyneural.cl/og.png" />
@@ -97,11 +97,15 @@
 
       <header class="page-hero">
         <span class="page-kicker">✦ Ofertas Vyneural Premium</span>
-        <h1>¡Tu momento de disfrutar Premium!</h1>
+        <h1>Tu ritmo, a tu medida.</h1>
         <p class="page-lead">
-          Elige tu oferta y desbloquea todas las experiencias, frecuencias personalizadas,
-          rutinas y alarmas ilimitadas.
+          Explora las frecuencias especiales y guarda tus mezclas para tus próximas sesiones.
+          Puedes seguir escuchando gratis sin crear una cuenta.
         </p>
+        <div class="premium-journey-actions">
+          <a class="hero-cta" href="#premium-plans">Ver planes Premium</a>
+          <a class="premium-free-link" href="/">Volver a escuchar gratis</a>
+        </div>
       </header>
 
       <div class="page-body">
@@ -110,18 +114,52 @@
             <p id="premium-active-text"></p>
           </div>
 
+          <section class="premium-journey" aria-labelledby="premium-journey-title">
+            <h2 id="premium-journey-title">¿Qué cambia con Premium?</h2>
+            <div class="premium-journey-grid">
+              <article>
+                <h3>Gratis · a tu ritmo</h3>
+                <p>Presets básicos, ambientes, repetir tu última sesión y compartir configuraciones.</p>
+              </article>
+              <article>
+                <h3>Premium · tu biblioteca</h3>
+                <p>Especiales, personalización, biblioteca de sesiones, itinerarios y alarmas.</p>
+              </article>
+            </div>
+            <details class="premium-journey-details">
+              <summary>Todos los planes Premium incluyen lo mismo</summary>
+              <ul>
+                <li>Frecuencias personalizadas y presets Especiales (Solfeggio, Schumann y más).</li>
+                <li>Elección del color de la luz de la cimática.</li>
+                <li>Guardar varias sesiones en tu cuenta para volver a ellas.</li>
+                <li>Itinerarios completos, alarmas ilimitadas y soporte asistido 1 a 1.</li>
+              </ul>
+            </details>
+          </section>
+
           <aside class="vy-insight" id="coupon-highlight" hidden></aside>
-          <div class="card-grid" id="premium-plans">
+          <div class="card-grid" id="premium-plans" tabindex="-1">
             <p class="cuenta-empty">Cargando planes…</p>
           </div>
           <div class="auth-error hidden" id="premium-error" role="alert"></div>
-          <section class="vy-insight" id="plan-guide" hidden>
-            <strong>¿Cuántos meses quieres usar Premium?</strong>
-            <input type="range" min="1" max="36" value="12" id="plan-months" aria-label="Meses de uso">
+          <details class="vy-insight premium-comparison" id="plan-guide" hidden>
+            <summary id="plan-guide-title">Compara cuánto pagarías según el tiempo de uso</summary>
+            <div class="premium-comparison-content">
+            <div class="premium-comparison-head">
+              <p>Elige el período que quieres cubrir. Verás el total de pagos completos.</p>
+            </div>
+            <label for="plan-months">Períodos mensuales: <span id="plan-months-readout">12</span></label>
+            <input type="range" min="1" max="36" value="12" id="plan-months" aria-describedby="plan-comparison-note">
             <output id="plan-advice" for="plan-months" aria-live="polite"></output>
+            <div class="premium-comparison-grid" id="plan-comparison-costs">
+              <article data-comparison-plan="monthly"><h3>Mensual</h3><strong data-total></strong><small data-coverage></small></article>
+              <article data-comparison-plan="annual"><h3>Anual</h3><strong data-total></strong><small data-coverage></small></article>
+              <article data-comparison-plan="lifetime"><h3>De por vida</h3><strong data-total></strong><small data-coverage></small></article>
+            </div>
             <a class="vy-action" id="plan-choice">Ver plan</a>
-            <small>Comparamos pagos completos a precios actuales, sin cupones. Cada período mensual cubre 30 días.</small>
-          </section>
+            <small id="plan-comparison-note">Precios web actuales; sin cupones ni prorrateos. No inicia una compra ni cancela una renovación.</small>
+            </div>
+          </details>
           <details class="vy-insight">
             <summary>¿Dudas antes de comprar?</summary>
             <p>Mensual y anual se renuevan automáticamente. De por vida se paga una vez. Si ya compraste, inicia sesión con tu cuenta original antes de volver a pagar.</p>
@@ -165,9 +203,10 @@
         </div>
 
         <p class="premium-reassurance" id="premium-trial-note">
-          Los planes Mensual y Anual requieren un método de pago validado (tarjeta guardada) —
-          si activaste un cupón (al registrarte o después, desde tu cuenta), tu primer mes es
-          gratis: cobramos automáticamente el plan elegido recién al terminar el mes de prueba.
+          Los planes Mensual y Anual requieren validar un método de pago.
+          si activaste un cupón (al registrarte o después, desde tu cuenta), revisa allí las
+          condiciones y días de prueba aplicables. El plan elegido se cobra automáticamente al
+          terminar el período de prueba, salvo que canceles la renovación a tiempo.
         </p>
 
         <label class="auth-check" id="premium-consent-field">

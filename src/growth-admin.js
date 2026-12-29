@@ -1,5 +1,6 @@
 import { get, put, del } from './api/client.js';
 import './growth.css';
+import { buildCrmReview } from './crm-review.js';
 
 let version = 0;
 const count = n => n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString('es-CL');
@@ -101,6 +102,45 @@ function renderGrowth(root, data, days) {
   note('Últimos ' + days + ' días · Chile · Actividad de visitantes y cuentas con estadísticas consentidas. Pagos autorizados de todos los canales.',intro).setAttribute('role','status');
   add('span','Medición y registros reales',intro,'admin-growth-badge');
 
+  // Self-contained operational review. This is an interpretation of current
+  // aggregate data, not automated customer targeting or messaging.
+  const review = add('section','',root,'admin-crm-review');
+  add('h3','Prioridades de crecimiento y CRM',review);
+  note('Qué revisar primero con los datos disponibles. Sin activar campañas ni enviar mensajes.',review);
+  const tasks=buildCrmReview(data);
+  const cards=add('div','',review,'admin-crm-review-grid');
+  const more=add('details','',review,'admin-crm-review-more');
+  add('summary','Ver las '+(tasks.length-2)+' áreas restantes',more);
+  const rest=add('div','',more,'admin-crm-review-grid');
+  for(const [index,task] of tasks.entries()) {
+    const card=add('article','',index<2?cards:rest,'admin-crm-review-card');
+    card.dataset.reviewId=task.id;
+    card.dataset.reviewStatus=task.status;
+    const header=add('header','',card);
+    add('h4',task.title,header);
+    add('span',task.statusLabel,header,'admin-crm-review-status');
+    const dl=add('dl','',card);
+    for(const item of task.evidence) {
+      const pair=add('div','',dl);
+      add('dt',item.label,pair); add('dd',item.value,pair);
+    }
+    note(task.action,card);
+    const button=add('button','Ver detalle',card,'admin-crm-review-jump');
+    button.type='button';
+    button.setAttribute('aria-label','Ver detalle: '+task.title);
+    button.addEventListener('click',()=>{
+      const target=root.querySelector('[data-crm-target="'+task.target+'"] h3');
+      if (!target) return;
+      target.setAttribute('tabindex','-1');
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
+  const method=add('details','',review,'admin-crm-review-method');
+  add('summary','Cómo se ordenan las sugerencias',method);
+  note('Primero los problemas observados y el permiso comercial; después, la calidad de medición. Bases menores de 20 identidades en ambos grupos son iniciales: este criterio práctico no garantiza significancia estadística. — = dato no disponible; 0 = ningún evento o identidad medidos. Los perfiles de CRM son una fotografía actual; el resto usa el período mostrado.',method);
+
+
   const overview = section('Audiencia y actividad','01 / Descubrimiento');
   kpis([
     ['Visitantes medidos',count(data.visitors),'Identidades consentidas con actividad'],
@@ -167,6 +207,7 @@ function renderGrowth(root, data, days) {
   const observedRate=value=>value?.eligible>0?pct(value.pct):'—';
   const activation=data.growth_funnel?.playback_activation;
   const activationPanel=add('section','',engagement,'admin-growth-group admin-playback-activation');
+  activationPanel.dataset.crmTarget='playback-activation';
   add('h3','Escucha en las primeras 24 h observadas',activationPanel);
   if(activation?.overall) {
     function activationCohorts(values,parent) {
@@ -189,6 +230,7 @@ function renderGrowth(root, data, days) {
 
   const listeningReturn=data.growth_funnel?.listening_return;
   const returnPanel=add('section','',engagement,'admin-growth-group admin-listening-return');
+  returnPanel.dataset.crmTarget='listening-return';
   add('h3','Retorno de oyentes medidos',returnPanel);
   if(listeningReturn?.overall && listeningReturn.basis==='first_audio_day_in_window') {
     const returnRows=values=>[1,7,30].map(n=>{
@@ -218,6 +260,7 @@ function renderGrowth(root, data, days) {
 
   const startFailures=data.growth_funnel?.playback_start_failures;
   const failurePanel=add('section','',engagement,'admin-growth-group admin-playback-failures');
+  failurePanel.dataset.crmTarget='playback-failures';
   add('h3','Fallos medidos al intentar iniciar audio',failurePanel);
   if(startFailures?.overall) {
     function failureCohorts(values,parent) {
@@ -354,13 +397,14 @@ function renderGrowth(root, data, days) {
 
   const commerce=section('Oferta, pagos e ingresos','05 / Negocio');
   const signal=key=>data.funnel?count(f[key]??0):'—';
-  group('De la oferta al pago · señales de intención',{
+  const commerceSignals=group('De la oferta al pago · señales de intención',{
     Altas:count(data.registrations),'Ven oferta':signal('offer_viewed'),'Abren oferta':signal('offer_clicked'),
     'Ven Premium':signal('premium_viewed'),Comparan:signal('compare'),'Ven cupón':signal('campaign_view'),
     'Abren cupón':signal('campaign_click'),'Consultan código':signal('referral'),'Inician pago':signal('checkout_started'),
     Errores:signal('checkout_error'),'Pagan en 24 h':count(data.paid_24h),'Compra tras visita':pct(data.conversion),Compradores:count(data.buyers)
   },commerce);
-  note('Los eventos de oferta incluyen identidades consentidas; altas, compradores y conversión corresponden a cuentas reales. No se trata de etapas consecutivas para todos los visitantes.',commerce);
+  commerceSignals.dataset.crmTarget='commerce-signals';
+  note('Los eventos de oferta incluyen identidades consentidas; altas, compradores y conversión corresponden a cuentas reales. La compra tras visita compara cuentas con visita Premium medida y posterior pago autorizado; su denominador no se recibe en este informe. No se trata de etapas consecutivas para todos los visitantes.',commerce);
   group('Ingresos autorizados',Object.fromEntries(Object.entries(data.revenue||{}).map(([k,v])=>[k,money(v,k)])),commerce);
   group('Ingresos recurrentes estimados',{ 'MRR Oneclick':money(data.mrr),'ARR Oneclick':money(data.arr)},commerce);
   note('Solo autorizaciones positivas vigentes. MRR y ARR son estimaciones según último cobro del plan activo. La coincidencia temporal no demuestra atribución.',commerce);
@@ -372,9 +416,15 @@ function renderGrowth(root, data, days) {
   add('p','Inicios de pago · '+(Object.entries(data.plans||{}).map(([k,v])=>k+' '+count(v)).join(' / ')||'—'),detail);
 
   const crm=section('CRM y atención','06 / Relaciones');
-  group('CRM y atención',{Perfiles:count(data.profiles),Confirmados:count(data.confirmed),'Aceptan ofertas':count(data.offers),'Sin temas':count(data.missing),
+  const consent=group('Preferencias comerciales · estado actual',{
+    Perfiles:count(data.profiles),Confirmados:count(data.confirmed),'Aceptan ofertas':count(data.offers),'Sin temas':count(data.missing)},crm);
+  consent.dataset.crmTarget='crm-consent';
+  note('Estos totales son globales al consultar, no cambian al filtrar por fecha. Confirmación no equivale a permiso de ofertas; solo se cuentan las preferencias vigentes de perfiles confirmados.',consent);
+  const support=group('Atención · conversaciones iniciadas en el período',{
     'Abren ayuda':signal('support_opened'),Conversaciones:count(data.chats),Abiertas:count(data.open),'Pagan tras ATC (7 días)':count(data.assisted),
     Valoración:count(data.rating),'Primera respuesta (min, mediana)':count(data.reply)},crm);
+  support.dataset.crmTarget='crm-support';
+  note('Las conversaciones abiertas corresponden únicamente a las iniciadas en el período. Consulta Atención al cliente para revisar la cola completa. Las compras posteriores a una respuesta no prueban causalidad.',support);
   group('Correo · cuentas únicas con eventos recibidos',{Entregas:count(data.mail?.delivered),Aperturas:count(data.mail?.opened),
     Clics:count(data.mail?.clicked),Bajas:count(data.mail?.unsubscribed)},crm);
   note('Automatizaciones de crecimiento '+(data.automation==null?'sin información':data.automation?'habilitadas':'desactivadas')+' · Los datos de correo dependen de las notificaciones recibidas desde Brevo.',crm);

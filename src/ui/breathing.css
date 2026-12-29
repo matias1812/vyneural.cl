@@ -1,0 +1,98 @@
+.breathing-guide {
+  --breath-inhale: #60a5fa;
+  --breath-hold: #a78bfa;
+  --breath-exhale: #f472b6;
+  margin: 12px 0 0;
+  padding: .75rem .9rem;
+  border-radius: 14px;
+  border: 1px solid #a78bfa40;
+  background: radial-gradient(ellipse at 50% 0, #a78bfa16, transparent 75%), #0d1121;
+  color: #f1effc;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.breathing-guide [hidden] { display: none; }
+.breathing-head, .breathing-readout, .breathing-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .9rem; }
+.breathing-head h2 { margin: 0; font-size: .92rem; }
+.breathing-head small, .breathing-pace { color: #b1bdd5; font-size: .72rem; }
+.breathing-head > div { display: grid; gap: .15rem; }
+.breathing-guide button {
+  border: 1px solid #a78bfa55;
+  border-radius: 9px;
+  background: #171c31;
+  color: #f1effc;
+  padding: .5rem .7rem;
+  font: inherit;
+  font-size: .78rem;
+  cursor: pointer;
+  min-height: 40px;
+}
+.breathing-guide button:disabled { opacity: .6; cursor: default; }
+.breathing-body { margin-top: .75rem; border-top: 1px solid #a78bfa30; padding-top: .7rem; }
+.breathing-readout { align-items: baseline; }
+.breathing-phase-wrap { display: flex; align-items: baseline; gap: .5rem; }
+#breathing-phase { font-size: 1.15rem; font-weight: 700; }
+#breathing-seconds { font: 600 .95rem ui-monospace, monospace; font-variant-numeric: tabular-nums; color: #cbd5e1; }
+#breathing-title { font-size: .83rem; color: #d4c4fb; }
+.breathing-chart {
+  display: block;
+  width: min(100%, 650px);
+  height: 76px;
+  margin: .15rem auto 0;
+}
+.breathing-segment {
+  fill: none;
+  stroke: var(--phase-color);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: .45;
+}
+.breathing-inhale { --phase-color: var(--breath-inhale); }
+.breathing-hold, .breathing-rest { --phase-color: var(--breath-hold); }
+.breathing-exhale { --phase-color: var(--breath-exhale); }
+.breathing-segment.is-active { opacity: 1; stroke-width: 3.4; }
+#breathing-cursor { fill: #fff; stroke: #080a15; stroke-width: 1.6; }
+.breathing-phases { display: flex; justify-content: center; flex-wrap: wrap; gap: .3rem .45rem; }
+.breathing-step { font-size: .71rem; padding: .3rem .45rem; border: 1px solid #a78bfa2e; color: #ced7ee; border-radius: 100vw; }
+.breathing-step.is-active { color: #f7f5ff; border-color: var(--phase-color); box-shadow: inset 0 0 0 1px var(--phase-color); font-weight: 700; }
+.breathing-footer { margin-top: .6rem; }
+#breathing-advice { margin: 0; font-size: .76rem; color: #cbd5e1; }
+.breathing-safety { font-size: .72rem; color: #b9c3d7; line-height: 1.45; margin: .4rem 0 0; }
+.breathing-settings { padding: .7rem .65rem; border: 1px solid #a78bfa30; border-radius: 10px; margin: .5rem 0; }
+.breathing-settings h3 { margin: 0 0 .55rem; font-size: .86rem; color: #e8defe; }
+.breathing-setting-toggle { display: flex; align-items: center; gap: .5rem; font-size: .85rem; cursor: pointer; min-height: 44px; }
+.breathing-setting-toggle input { accent-color: var(--accent, #a78bfa); width: 1.2rem; height: 1.2rem; margin: 0; }
+.breathing-setting-select { display: grid; gap: .2rem; font-size: .78rem; color: #cbd5e1; }
+.breathing-setting-select select { width: 100%; min-height: 44px; font: inherit; color: #f1effc; color-scheme: dark; background: #171c31; border: 1px solid #a78bfa55; border-radius: 8px; padding: .45rem; }
+.breathing-setting-select select:disabled { opacity: .65; }
+.breathing-guide button:focus-visible, .breathing-settings :is(input,select):focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+body.immersive .breathing-guide[data-enabled="false"] { display: none; }
+body.immersive .breathing-guide { margin: 4px; padding: .5rem .65rem; }
+body.immersive .breathing-chart { height: 46px; }
+body.immersive .breathing-body { margin-top: .3rem; padding-top: .35rem; }
+body.immersive #breathing-advice { display: none; }
+@media (max-width: 760px) {
+  body.immersive #breathing-configure { display: none; }
+  .breathing-guide { padding: .65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #breathing-cursor { display: none; }
+}
+
+/* Less vertical chrome in the short fullscreen details pane; the rhythm,
+   phase labels, safety note and reachable pause control remain present. */
+body.immersive .breathing-guide { margin: 3px 0; padding: .45rem .55rem; }
+body.immersive .breathing-chart { height: 40px; }
+body.immersive .breathing-phase-wrap { gap: .35rem; }
+body.immersive .breathing-guide button { min-height: 44px; padding: .35rem .6rem; }
+body.immersive .breathing-footer { margin-top: .3rem; }
+body.immersive .breathing-safety { line-height: 1.35; }
+body.immersive #breathing-title { font-size: .75rem; }
+@media (orientation: landscape) and (max-height: 420px) {
+  body.immersive .breathing-head h2 { font-size: .85rem; }
+  body.immersive .breathing-head small { font-size: .67rem; }
+  body.immersive .breathing-readout { gap: .2rem .5rem; }
+  body.immersive #breathing-phase { font-size: 1rem; }
+  body.immersive .breathing-chart { height: 34px; }
+  body.immersive .breathing-step { padding: .2rem .35rem; font-size: .66rem; }
+}

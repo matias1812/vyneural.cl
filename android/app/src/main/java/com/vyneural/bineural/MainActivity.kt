@@ -60,6 +60,9 @@ class MainActivity : ComponentActivity() {
     // solo cuando cambian los insets (ver injectSafeAreaCss()).
     private var safeAreaTopPx = 0
     private var safeAreaBottomPx = 0
+    private var safeAreaLeftPx = 0
+    private var safeAreaRightPx = 0
+    private var immersiveBackPending = false
 
     // P7 — personalización de alarma: picker de tonos del sistema. Debe
     // registrarse ANTES de que la Activity llegue a STARTED — como
@@ -148,7 +151,7 @@ class MainActivity : ComponentActivity() {
         // incertidumbre del padding nativo del WebView.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             // getInsets() devuelve píxeles FÍSICOS — el CSS "px" que entiende
             // Chromium es en cambio un px "CSS" (ya escalado por la densidad
             // de pantalla). Se guardan crudos acá (sin dividir por
@@ -162,6 +165,8 @@ class MainActivity : ComponentActivity() {
             // ESTE WebView específico, sin intermediarios.
             safeAreaTopPx = bars.top
             safeAreaBottomPx = bars.bottom
+            safeAreaLeftPx = bars.left
+            safeAreaRightPx = bars.right
             injectSafeAreaCss()
             insets
         }
@@ -240,6 +245,13 @@ class MainActivity : ComponentActivity() {
                 return true
             }
 
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                // A new main document cannot inherit the old page's CSS
+                // immersive state. Release bars only if we actually hid them.
+                if (Diagnostics.immersiveActive) setImmersiveMode(false)
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
                 injectSafeAreaCss()
                 injectBridge()
@@ -291,7 +303,9 @@ class MainActivity : ComponentActivity() {
         webView.evaluateJavascript(
             "(function(){var r=window.devicePixelRatio||1;" +
                 "document.documentElement.style.setProperty('--safe-top',(${safeAreaTopPx}/r)+'px');" +
-                "document.documentElement.style.setProperty('--safe-bottom',(${safeAreaBottomPx}/r)+'px');})();",
+                "document.documentElement.style.setProperty('--safe-bottom',(${safeAreaBottomPx}/r)+'px');" +
+                "document.documentElement.style.setProperty('--safe-left',(${safeAreaLeftPx}/r)+'px');" +
+                "document.documentElement.style.setProperty('--safe-right',(${safeAreaRightPx}/r)+'px');})();",
             null,
         )
     }
@@ -516,6 +530,18 @@ class MainActivity : ComponentActivity() {
     // cierra la actividad como siempre. Nada de esto toca el audio nativo.
     private val onBack = object : androidx.activity.OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
+            if (Diagnostics.immersiveActive) {
+                if (immersiveBackPending) return
+                immersiveBackPending = true
+                webView.evaluateJavascript("Boolean(window.__vyneuralHandleImmersiveBack && window.__vyneuralHandleImmersiveBack())") { handled ->
+                    immersiveBackPending = false
+                    if (handled != "true" && Diagnostics.immersiveActive) {
+                        setImmersiveMode(false)
+                        pushToWeb("window.dispatchEvent(new Event('vyneural:fullscreen-exit'))")
+                    }
+                }
+                return
+            }
             val prev = pageStack.removeLastOrNull()
             if (prev != null) {
                 loadLocalPageInternal(prev, push = false)

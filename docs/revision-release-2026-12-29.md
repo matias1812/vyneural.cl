@@ -1,0 +1,23 @@
+# Revisión de preparación de lanzamiento — 29-12-2026
+
+Candidato local basado en frontend `faec7dfa9cb54059d00e2f107a6070fe03ad4db2`. Backend publicado de referencia: `c73484af4145e0f76b6c69087f8f36bbdb08aff8`. Los resultados no equivalen a publicación ni a una auditoría de penetración. No se realizaron cobros, campañas, cambios de datos reales ni pruebas invasivas en servicios públicos.
+
+## Dependencias y exportación administrativa
+
+`npm audit` reportó inicialmente tres paquetes de producción afectados (una severidad crítica y dos altas, incluidos jsPDF y DOMPurify transitivo) y dos dependencias de desarrollo afectadas (Vite y source-map-js). No prueba que cada aviso sea alcanzable en la aplicación. Se actualizó jsPDF 2.5.2 → 4.2.1, AutoTable 3.8.4 → 5.0.9, Vite 6.4.3 → 6.4.6 (misma versión mayor); DOMPurify 2.5.9 → 3.5.2 y source-map-js 1.2.1 → 1.3.0 resueltos en el lockfile. Sin `--force` ni cambios generales de framework. La API de AutoTable ahora se invoca según su [documentación oficial](https://github.com/simonbengtsson/jsPDF-AutoTable). Referencia: [versiones jsPDF](https://github.com/parallax/jsPDF/releases).
+
+- Audit de lockfile/instalación actualizado: 0 avisos conocidos en producción y desarrollo al momento de la consulta. No es garantía de ausencia de defectos futuros.
+- `scripts/admin-pdf-browser.py`: navegación administrativa y descarga local real de informe de ventas, contabilidad mensual, contrato de servicios y contrato de afiliado; API simulada y datos ficticios. Cada archivo tiene cabecera PDF y texto esperado comprobado por Poppler. No utiliza clientes, pagos o documentación real.
+- Gate web final: compilación Vite 6.4.6, 164/164 diagnósticos, 59/59 Node, 18/18 suites Chromium, END failures=0. Las mismas 90 salidas de compilación del candidato integrado coinciden byte a byte con la copia de pruebas. No se interpreta esta identidad como publicación.
+
+## Suscripciones y acceso
+
+La revisión de código del backend de referencia confirma validación de proveedor, titular autenticado, correspondencia de planes, unicidad del token Google, commit Webpay idempotente, expiración de Google y conservación del período pagado al cancelar Oneclick. Dos pruebas unitarias independientes del backend pasaron (paginación estable de conciliación y manejo de excepciones SDK). El defecto de continuidad descrito abajo se reprodujo y corrigió en una copia temporal del backend con PostgreSQL local, esquema independiente verificado y red externa bloqueada. 14/14 pruebas Google Play de ciclo de vida (incluye el nuevo caso), 16/16 Webpay/Oneclick/conciliación, más repetición aislada del nuevo caso (30 pruebas distintas de fixture). No se han afirmado las suites completas de facturación como ejecutadas; no se modificó producción. La validación de cliente Premium ya se ejercita con fixtures locales y cuentas de distintos planes. No se promete DRM para la generación de tonos local.
+
+Resultados y observaciones del ciclo de pagos:
+
+1. **Confirmado y corregido en candidato del backend, no publicado:** una notificación antigua de expiración de Google después de un pago nuevo Oneclick podía restar 30 días de acceso vigente en un escenario sintético reproducible. Se alineó la protección de la última concesión autorizada con `subscription_billing.py:345–357`, sin cambiar el flujo normal de cobro ni el criterio comercial de cambio de proveedor. Nueva prueba repetida con éxito; 30 pruebas distintas del ciclo de pago y conciliación pasaron. Parche de dos archivos sobre `c73484af`, SHA-256 `7a6ae9efc400f30fa6fe62ed3650fee339a0f6667a74b0dabd02e59858a668cb`. Base y parche comprobados; esquema de ensayo eliminado. El hallazgo no demuestra un incidente con clientes reales.
+2. Revisar separación explícita de estados de ciclo de suscripción y contabilidad financiera: el código de expiración histórica de Google comparte estado `refunded` con los reembolsos. Una expiración no documenta por sí sola un reembolso; validar reportes con fixtures e información verificable del proveedor antes de cambiar clasificación o migrar registros. No recalcular importes reales sin conciliación.
+3. Comprobar política de cambio de proveedor de manera deliberada (incluidos gastos dobles y recuperación de suscripción). No modificar reglas comerciales a partir de una hipótesis.
+
+No se ha efectuado una prueba de seguridad intrusiva, ni una compra real. Android `file://` y puente nativo simulado han sido probados; falta compilación nativa, instalación en un dispositivo físico y confirmación de la versión activa de Google Play. Una compilación o una prueba web no demuestra cobertura de reproducción con el proceso Android destruido. Mantener el candidato sin publicación mientras las puertas de validación no estén satisfechas.

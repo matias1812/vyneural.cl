@@ -1,3 +1,6 @@
+import { tr as tUI, onLanguageChange } from './core/language.js';
+import { staticText } from './core/language-catalog.js';
+import { profileTitle, profileDescription } from './core/preset-language.js';
 import './style.css';
 import { BinauralEngine } from './audio.js';
 import { AmbientEngine } from './ambient.js';
@@ -73,6 +76,7 @@ import {
 import { sanitizeSession, sanitizeFavorites, sanitizeHistory } from './core/session-store.js';
 import { LAST_SESSION_KEY, normalizeSnapshot, encodeSnapshot, decodeSnapshot, snapshotFromFrequency, snapshotFrequencyPayload, shareIdentifier } from './core/session-snapshot.js';
 import { wireSessionActions } from './ui/session-actions.js';
+import { wireBreathing } from './ui/breathing.js';
 import { wireAccountInvites } from './ui/account-invite.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
 import { initBackendIfConfigured } from './api/integration.js';
@@ -87,6 +91,7 @@ import { createFrequency, listFrequencies } from './api/frequencies.js';
 // generador y en /cuenta, ver src/ui/premium-gate.js.
 import { createMeter } from './core/listening.js';
 import { sessionSignal, playbackStartFailed } from './engagement.js';
+import { secureUuid } from './core/secure-uuid.js';
 import { canRollbackNewStart, createPlaybackStartFailureReporter, nativePlayRefused } from './core/playback-start-reliability.js';
 import { showProgress, showIdleOffer } from './progress.js';
 import { setSessionActive } from './session-promotion.js';
@@ -418,7 +423,7 @@ function syncUiWithNativeSession() {
   });
   playBtn.classList.add('playing');
   playBtn.innerHTML = ICONS.pause;
-  playBtn.setAttribute('aria-label', 'Pausar sesión');
+  playBtn.setAttribute('aria-label', tUI('Pausar sesión','Pause session'));
   updateStatus();
   armTimer();
   saveSession();
@@ -737,6 +742,7 @@ const volume = document.getElementById('volume');
 const volumeLabel = document.getElementById('volume-label');
 const timerOptions = document.getElementById('timer-options');
 const timerDisplay = document.getElementById('timer-display');
+const immersiveTimer = document.getElementById('immersive-timer');
 const ambientOptions = document.getElementById('ambient-options');
 const customPanel = document.getElementById('custom-panel');
 const customBase = document.getElementById('custom-base');
@@ -756,6 +762,12 @@ const ctx2d = canvas.getContext('2d');
 
 // ---------------------------------------------------------------- Estado de la app
 let selected = STATES[0];
+// Una respuesta Premium tardía no debe sustituir una selección más reciente,
+// ni dar acceso después de un cambio de cuenta.
+let selectionRevision = 0;
+let premiumAuthRevision = 0;
+let premiumCheckPending = true;
+const needsPremiumState = (state) => Boolean(state && (state.custom || state.premiumOnly));
 let activeSnapshot = null;
 let snapshotOrigin = null;
 let playbackGrowth = null;
@@ -800,10 +812,15 @@ const meter = createMeter(() => {
     }
   } catch { /* El audio tiene prioridad. */ }
 },
-() => globalThis.crypto?.randomUUID?.() || String(Date.now()));
+secureUuid);
 setInterval(() => meter.tick(), 30000);
 window.addEventListener('pagehide', () => meter.tick());
 document.addEventListener('visibilitychange', () => meter.tick());
+// Android Activity resume is delivered on window; DOM visibilitychange is
+// not guaranteed by the WebView. Sample only the existing rendered clock.
+window.addEventListener('vyneural:resumed', () => {
+  if (typeof window.AndroidBridgeNative?.postMessage === 'function') meter.tick();
+});
 // Reset measured attribution promptly after login/logout, instead of dropping future audio.
 document.addEventListener('vyneural:auth', () => meter.tick());
 let sessionAmbient = []; // ambientes activos al iniciar la sesión (para el resumen)
@@ -825,6 +842,11 @@ let ACCENT_RGB = [167, 139, 250];
 let ACCENT_RGB_VIS = [167, 139, 250];
 let LANE_LEFT_COLOR_RGB_VIS = [96, 165, 250];
 let LANE_RIGHT_COLOR_RGB_VIS = [244, 114, 182];
+const breathingGuide = wireBreathing({
+  playback: () => ({ playing, active: sessionStartTime > 0 }),
+  onChange: () => { saveSession(); updateUrl(); },
+  colors: () => [LANE_LEFT_COLOR, accentColor, LANE_RIGHT_COLOR],
+});
 
 // ---------------------------------------------------------------- Persistencia local
 // Todo queda en localStorage (sin servidores ni cuentas): la sesión (último
@@ -864,6 +886,7 @@ function captureSessionSnapshot() {
     name: step?.name || activeSnapshot?.name || selected.name,
     base: p.base, beat: p.beat, wave: p.wave,
     condition: expCondition,
+    breathing: breathingGuide.get(),
     duration: step?.dur || timerMinutes * 60,
     volume: volumeLevel, ambient: [...ambientTypes], ambientVolume: ambientVolumeLevel, layerVolumes,
   });
@@ -913,7 +936,7 @@ const GOALS = [
   { id: 'relajarse', label: 'Relajarse', emoji: '🌿', stateIds: ['relajacion', 'calma', 'armonia', 'despertar'], tagline: 'Suelta el estrés' },
   { id: 'concentrarse', label: 'Concentrarse', emoji: '🧠', stateIds: ['concentracion', 'energia', 'creatividad', 'lucidez', 'alerta', 'foco', 'vitalidad', 'estudio'], tagline: 'Foco y productividad' },
   { id: 'aprender', label: 'Aprender', emoji: '📚', stateIds: ['aprendizaje', 'memoria', 'vision', 'gamma-60', 'gamma-100'], tagline: 'Memoria y retención' },
-  { id: 'especiales', label: 'Especiales', emoji: '✨', stateIds: ['schumann', 'schumann-armonico', 'gateway', 'hemisync', 'solfeggio396', 'solfeggio417', 'solfeggio528', 'solfeggio639', 'solfeggio741', 'solfeggio852', 'solfeggio963', 'personalizado'], tagline: 'Resonancias únicas y a tu medida' },
+  { id: 'especiales', label: 'Especiales', emoji: '✨', stateIds: ['schumann', 'schumann-armonico', 'gateway', 'hemisync', 'solfeggio396', 'solfeggio417', 'solfeggio528', 'solfeggio639', 'solfeggio741', 'solfeggio852', 'solfeggio963', 'especial-432', 'especial-111', 'especial-174', 'especial-285', 'personalizado'], tagline: 'Resonancias únicas y a tu medida' },
 ];
 const goalOf = (s) => GOALS.find((g) => g.stateIds.includes(s.id)) || GOALS[1];
 
@@ -922,7 +945,7 @@ const groups = GOALS.map((goal) => {
   const section = document.createElement('section');
   section.className = 'state-group';
   section.dataset.goal = goal.id;
-  section.innerHTML = `<h3 class="state-group-title"><span class="sgt-emoji">${goal.emoji}</span><span class="sgt-name">${goal.label}</span><span class="sgt-tagline">${goal.tagline}</span></h3>`;
+  section.innerHTML = `<h3 class="state-group-title"><span class="sgt-emoji">${goal.emoji}</span><span class="sgt-name">${staticText(goal.label)}</span><span class="sgt-tagline">${staticText(goal.tagline)}</span></h3>`;
   const sub = document.createElement('div');
   sub.className = 'grid';
   section.appendChild(sub);
@@ -939,39 +962,14 @@ const cards = STATES.map((s) => {
   const f1 = Math.round(s.base * 10) / 10;
   const f2 = Math.round((s.base + s.beat) * 10) / 10;
   card.innerHTML = `
-    <span class="card-star${fav ? ' fav' : ''}" role="button" tabindex="0" aria-label="Marcar ${s.name} como favorito" aria-pressed="${fav}">${ICONS.star}</span>
+    <span class="card-star${fav ? ' fav' : ''}" role="button" tabindex="0" aria-label="${tUI('Marcar '+s.name+' como favorito','Mark '+profileTitle(s)+' as favorite')}" aria-pressed="${fav}">${ICONS.star}</span>
     <span class="card-icon" style="color:${s.color}">${s.icon}</span>
-    <span class="card-name">${s.name}</span>
+    <span class="card-name">${profileTitle(s)}</span>
     <span class="card-band">${s.band}</span>
     <span class="card-freqs">${f1} Hz · ${f2} Hz</span>
-    <span class="card-desc">${s.desc}</span>
+    <span class="card-desc">${profileDescription(s)}</span>
   `;
-  card.addEventListener('click', () => {
-    // "Personalizado" (elegir tu propia base/ritmo a mano) y los presets
-    // "especiales" (Schumann, Schumann 14,3, 963 Hz Divino — premiumOnly en
-    // profiles.js) son Premium. Único punto de entrada a estos estados: acá.
-    // Re-tocar la tarjeta ya activa NO se gatea de nuevo (ver comentario de
-    // selectState sobre "re-tocar la tarjeta" como gesto legítimo).
-    if ((s.custom || s.premiumOnly) && selected.id !== s.id) {
-      if (!getAccessToken()) {
-        const auth = window.__vyneuralAuth;
-        if (auth && typeof auth.open === 'function') auth.open('login');
-        return;
-      }
-      isPremiumUser().then((premium) => {
-        if (premium) {
-          selectState(s);
-          return;
-        }
-        const msg = s.custom
-          ? 'Personalizar tu propia frecuencia es parte de Vyneural Premium.'
-          : `"${s.name}" es parte de Vyneural Premium.`;
-        openPremiumRequired(msg);
-      });
-      return;
-    }
-    selectState(s);
-  });
+  card.addEventListener('click', () => requestStateSelection(s));
   const star = card.querySelector('.card-star');
   star.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1035,6 +1033,7 @@ function saveSession() {
     layerVolumes,
     timer: timerMinutes,
     wave: selectedWave,
+    breathing: breathingGuide.get(),
     // Valores del panel personalizado: sin esto, la base y el ritmo
     // personalizados se perdían al recargar.
     custom: {
@@ -1044,6 +1043,7 @@ function saveSession() {
     // Filtro activo de la rejilla (Dormir, Meditar, Favoritos…).
     goal: activeChip ? activeChip.dataset.goal : 'destacados',
   });
+  breathingGuide.sync();
   refreshSessionActions();
 }
 
@@ -1080,7 +1080,40 @@ function mixHex(hexA, hexB, t) {
   return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
+// Única ruta para selecciones externas (tarjetas, teclado, historial,
+// MediaSession y API de control). Las transiciones internas de una rutina,
+// recordatorios y restauración nativa mantienen sus contratos existentes.
+function requestStateSelection(state) {
+  if (!state) return false;
+  const revision = ++selectionRevision;
+  const authRevision = premiumAuthRevision;
+  if (!needsPremiumState(state)) {
+    selectState(state);
+    return true;
+  }
+  if (!getAccessToken()) {
+    const auth = window.__vyneuralAuth;
+    if (auth && typeof auth.open === 'function') auth.open('login');
+    return false;
+  }
+  return isPremiumUser().then((premium) => {
+    if (revision !== selectionRevision || authRevision !== premiumAuthRevision || !getAccessToken()) return false;
+    if (premium) {
+      premiumCheckPending = false;
+      selectState(state);
+      return true;
+    }
+    resetIfNotEligible(false);
+    const message = state.custom
+      ? tUI('Personalizar tu propia frecuencia es parte de Vyneural Premium.','Customize your own frequency with Vyneural Premium.')
+      : `"${profileTitle(state)}" ${tUI("es parte de Vyneural Premium.","is part of Vyneural Premium.")}`;
+    openPremiumRequired(message);
+    return false;
+  });
+}
+
 function selectState(state) {
+  selectionRevision++;
   activeSnapshot = null;
   snapshotOrigin = null;
   // Solo al ENTRAR a Personalizado desde otro estado se resetea la
@@ -1249,7 +1282,7 @@ function rollbackNewStart(native = false) {
   audioState.transition('error', { reason: 'start-failed' });
   playBtn.classList.remove('playing');
   playBtn.innerHTML = ICONS.play;
-  playBtn.setAttribute('aria-label', 'Comenzar sesión');
+  playBtn.setAttribute('aria-label', tUI('Comenzar sesión','Start session'));
   updateStatus();
   showToast('No pudimos iniciar la reproducción. Puedes volver a intentarlo.');
   return false;
@@ -1260,6 +1293,15 @@ function rollbackNewStart(native = false) {
 // pared ni el log experimental (el play posterior a una pausa de lock screen
 // retoma la MISMA sesión, como YouTube — no empieza una nueva).
 function start({ resume = false, source = 'ui-play' } = {}) {
+  // El deep link o la última sesión pueden haber preparado un estado
+  // Premium antes de recibir la respuesta de la cuenta. No arrancar una
+  // sesión nueva mientras se verifica. El gesto de play continúa siendo
+  // sincrónico (WebAudio/iOS); nunca se arranca audio desde el callback.
+  // Si el SO ya posee una sesión nativa, no romper su resincronización.
+  if (premiumCheckPending && needsPremiumState(selected) && !nativeServiceRunning()) {
+    showToast('Comprobando tu acceso Premium. Intenta reproducir en un momento.');
+    return false;
+  }
   const reportStartFailure = createPlaybackStartFailureReporter(source, playbackStartFailed);
   const safeNewRollback = canRollbackNewStart({source,wasPlaying:playing,previousSessionStart:sessionStartTime});
   if (!(window.AudioContext || window.webkitAudioContext)) {
@@ -1375,7 +1417,7 @@ function start({ resume = false, source = 'ui-play' } = {}) {
   setAudioProvider(nb ? 'native' : 'web');
   playBtn.classList.add('playing');
   playBtn.innerHTML = ICONS.pause;
-  playBtn.setAttribute('aria-label', 'Pausar sesión');
+  playBtn.setAttribute('aria-label', tUI('Pausar sesión','Pause session'));
   updateStatus();
   armTimer();
   // Rutina secuencial: el countdown del paso actual corre solo con play
@@ -1453,7 +1495,7 @@ function stop(withSummary) {
   playing = false;
   playBtn.classList.remove('playing');
   playBtn.innerHTML = ICONS.play;
-  playBtn.setAttribute('aria-label', 'Comenzar sesión');
+  playBtn.setAttribute('aria-label', tUI('Comenzar sesión','Start session'));
   updateStatus();
   disarmTimer();
   disarmSeqTimer();
@@ -1483,8 +1525,9 @@ function stop(withSummary) {
 setInterval(async () => {
   if (!playing) return;
   if (!(selected.custom || selected.premiumOnly)) return;
+  const authRevision = premiumAuthRevision;
   const premium = await isPremiumUser();
-  if (premium) return;
+  if (authRevision !== premiumAuthRevision || premium || !needsPremiumState(selected)) return;
   showToast('⚠️ Tu Premium terminó: la sesión se detuvo.');
   // Mismo reductor que el resto del gating (ver resetIfNotEligible): detiene,
   // vuelve al preset gratis Y limpia una rutina en curso. Antes esto se
@@ -1521,7 +1564,7 @@ function pauseSession(source = 'lock-screen') {
   playing = false;
   playBtn.classList.remove('playing');
   playBtn.innerHTML = ICONS.play;
-  playBtn.setAttribute('aria-label', 'Comenzar sesión');
+  playBtn.setAttribute('aria-label', tUI('Comenzar sesión','Start session'));
   updateStatus();
   disarmTimer();
   // Congelar el countdown del paso actual de la rutina (igual que el
@@ -1652,8 +1695,8 @@ function renderHistory() {
     `;
     li.addEventListener('click', () => {
       const st = STATES.find((s) => s.id === r.id);
-      if (st) selectState(st);
       closeHistory();
+      if (st) requestStateSelection(st);
     });
     list.appendChild(li);
   });
@@ -1834,7 +1877,7 @@ playBtn.addEventListener('click', () => {
 });
 // Estado inicial del play sobre las gotas (solo icono).
 playBtn.innerHTML = ICONS.play;
-playBtn.setAttribute('aria-label', 'Comenzar sesión');
+playBtn.setAttribute('aria-label', tUI('Comenzar sesión','Start session'));
 
 // ---------------------------------------------------------------- Rutina secuencial
 // Reproducción de un itinerario (la rutina unificada) paso a paso: cada paso
@@ -1909,6 +1952,7 @@ function applySeqStep(index) {
   setCustomBeat(step.beat);
   selectedWave = step.wave;
   if (step.mix) applySnapshotSettings(step.mix, false);
+  else breathingGuide.set(null, { restart: true });
   syncWaveButtons();
   updateCustomLabels();
   updateCarrierWarning();
@@ -2039,8 +2083,21 @@ function setVolumeBy(delta) {
 }
 
 // ---------------------------------------------------------------- Temporizador
+function syncImmersiveTimer() {
+  const seconds = timerMinutes > 0
+    ? playing && timerEnd ? Math.max(0, Math.round((timerEnd - Date.now()) / 1000))
+      : sessionStartTime && pausedRemainingMs !== null ? Math.max(0, Math.round(pausedRemainingMs / 1000)) : null
+    : null;
+  immersiveTimer.hidden = seconds === null;
+  if (seconds !== null) {
+    const formatted = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    if (immersiveTimer.textContent !== formatted) immersiveTimer.textContent = formatted;
+  }
+}
+
 function armTimer() {
   disarmTimer();
+  syncImmersiveTimer();
   if (!timerMinutes) {
     timerDisplay.classList.add('hidden');
     return;
@@ -2061,6 +2118,7 @@ function tickTimer() {
   const m = Math.floor(remain / 60);
   const s = remain % 60;
   timerDisplay.innerHTML = `${ICONS.clock} ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  syncImmersiveTimer();
   updateMediaPosition();
   if (remain <= 0) endSession();
 }
@@ -2535,6 +2593,7 @@ if (customLoadSelect) {
     }
     setCustomBeat(f.beat_frequency);
     selectedWave = ['sine', 'triangle', 'sawtooth', 'square'].includes(f.waveform) ? f.waveform : 'sine';
+    breathingGuide.set(snapshot?.breathing ?? null, { restart: true });
     if (snapshot && !playing && !sessionStartTime && !nativeServiceRunning()) applySnapshotSettings(snapshot);
     // Simétrico al guardado: reproducir una guardada restaura TODA su
     // config, no solo base/ritmo/onda — la condición experimental y el
@@ -2613,16 +2672,31 @@ function resetIfNotEligible(isPremium, { announceSeq = true } = {}) {
 // Nota: ya no existe el tipo 'register' (registrarse no abre sesión, ver
 // ui/auth.js). Nada que hacer acá en ese momento — sin token no hay premium
 // ni frecuencias guardadas que cargar; el usuario cae por 'login' después.
+// Verificación de restauración/login ligada a la generación de sesión.
+// Una respuesta de una cuenta anterior no toca la selección actual.
+async function verifyPremiumSession() {
+  const revision = premiumAuthRevision;
+  premiumCheckPending = true;
+  const premium = await isPremiumUser();
+  if (revision !== premiumAuthRevision) return false;
+  premiumCheckPending = false;
+  resetIfNotEligible(premium);
+  return premium;
+}
 document.addEventListener('vyneural:auth', async (e) => {
   if (e.detail && e.detail.type === 'login') {
+    premiumAuthRevision++;
+    selectionRevision++;
     // El cache de isPremiumUser (TTL 30s) puede seguir teniendo el resultado
     // de la sesión/cuenta anterior — invalidar y forzar un fetch fresco
     // antes de decidir si el preset en pantalla sigue siendo válido.
     invalidatePremiumCache();
     loadSavedFrequencies();
-    const isPremium = await isPremiumUser();
-    resetIfNotEligible(isPremium);
+    await verifyPremiumSession();
   } else if (e.detail && e.detail.type === 'logout') {
+    premiumAuthRevision++;
+    selectionRevision++;
+    premiumCheckPending = false;
     invalidatePremiumCache();
     savedFrequencies = [];
     renderSavedFrequencyOptions();
@@ -2710,7 +2784,7 @@ function pickQuickIntent(intent) {
   document.getElementById('quick-reco-main').textContent =
     `${st.beat} Hz · ${reco.ambientLabel} · ${reco.minutes} min`;
   document.getElementById('quick-reco-state').textContent =
-    `${st.name} · ${st.band}`;
+    `${profileTitle(st)} · ${st.band}`;
   quickOptions.classList.add('hidden');
   quickReco.classList.remove('hidden');
 }
@@ -2839,6 +2913,7 @@ function applySnapshotSettings(snapshot, includeDuration = true) {
   restoreSession({
     ambient: snapshot.ambient, ambientVolume: snapshot.ambientVolume,
     layerVolumes: snapshot.layerVolumes, wave: snapshot.wave,
+    breathing: snapshot.breathing ?? null,
     ...(includeDuration ? { timer: snapshot.duration / 60 } : {}),
   });
   setVolume(snapshot.volume);
@@ -2881,12 +2956,9 @@ sessionActions = wireSessionActions({
   notify: showToast,
 });
 
-// Pantalla completa / modo inmersivo: las gotas llenan la pantalla. En
-// escritorio se añaden los controles al lado; en teléfono (iOS o Android)
-// solo las gotas a pantalla completa, sin giros ni ajustes, con play,
-// compartir y volumen sobre el lienzo. iOS Safari solo tiene soporte
-// parcial de la Fullscreen API: si no entra, el modo CSS llena igual el
-// viewport.
+// Fullscreen changes only presentation. The OS retains its orientation
+// preference; no orientation-lock command is sent. CSS fallback also works
+// on iOS, PWA and WebViews without browser fullscreen.
 const fullscreenBtn = document.getElementById('fullscreen-btn');
 
 // Marca la portadora activa en la fila principal.
@@ -2896,156 +2968,123 @@ function syncCarrierChips() {
   );
 }
 
-fullscreenBtn.innerHTML = ICONS.expand;
 function setFullscreenIcon(on) {
   fullscreenBtn.innerHTML = on ? ICONS.compress : ICONS.expand;
-  fullscreenBtn.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
+  const label = on ? tUI('Salir de pantalla completa','Exit fullscreen') : tUI('Pantalla completa','Fullscreen');
+  fullscreenBtn.setAttribute('aria-label', label);
+  fullscreenBtn.setAttribute('aria-pressed', String(on));
+  fullscreenBtn.title = label;
 }
-fullscreenBtn.addEventListener('click', async () => {
-  if (!document.fullscreenElement && !document.body.classList.contains('immersive')) {
-    const el = document.documentElement;
-    const req = el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el);
-    if (req) {
-      try {
-        await req();
-      } catch (_) {
-        /* fullscreen no soportado: el modo CSS llena igual la pantalla */
-        document.body.classList.add('immersive');
-        setFullscreenIcon(true);
-        lockPortrait();
-        updateRotateOverlay();
-        setTimeout(() => requestRestore(true), 250);
-      }
-      // Soporte parcial (iOS): si no llegó a entrar de verdad, activa el modo CSS.
-      setTimeout(() => {
-        if (!document.fullscreenElement) {
-          document.body.classList.add('immersive');
-          setFullscreenIcon(true);
-          lockPortrait();
-          updateRotateOverlay();
-        }
-        resizeCanvas();
-        setTimeout(() => requestRestore(true), 250);
-      }, 250);
-    } else {
-      document.body.classList.add('immersive');
-      setFullscreenIcon(true);
-      lockPortrait();
-      updateRotateOverlay();
-      resizeCanvas();
-      setTimeout(() => requestRestore(true), 250);
-    }
-  } else {
-    document.body.classList.remove('immersive');
-    setFullscreenIcon(false);
-    unlockOrientation();
-    updateRotateOverlay();
-    const ext = document.exitFullscreen?.bind(document) ?? document.webkitExitFullscreen?.bind(document);
-    if (ext) {
-      try {
-        await ext();
-      } catch (_) {
-        /* no había fullscreen real activo */
-      }
-    }
-    requestAnimationFrame(resizeCanvas);
-    // En el modo CSS (sin fullscreen real) no llega fullscreenchange: se
-    // reanuda el audio igualmente al salir.
-    setTimeout(() => requestRestore(true), 200);
-  }
-});
-document.addEventListener('fullscreenchange', () => {
-  const on = !!document.fullscreenElement;
+const browserFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;
+let immersiveMode = null;
+let fullscreenEpoch = 0;
+let fullscreenRestoreTimer = 0;
+
+function showImmersive(on) {
   document.body.classList.toggle('immersive', on);
+  document.documentElement.classList.toggle('vy-immersive', on);
   setFullscreenIcon(on);
-  // En el teléfono se intenta bloquear la orientación vertical al entrar
-  // (Android lo permite en pantalla completa; iOS no, por eso también hay
-  // un aviso visual para girar el celular).
-  if (on) lockPortrait();
-  updateRotateOverlay();
-  // El canvas se re-mide al entrar/salir del modo (el layout cambia). Se
-  // espera un frame para que el CSS ya haya aplicado el nuevo tamaño. En ese
-  // mismo frame se re-mide la orientación: dentro de un rAF el layout ya está
-  // recalculado, así que la lectura es gratis (fuera de él forzaría reflow).
-  requestAnimationFrame(() => {
-    resizeCanvas();
-    refreshRotateOverlay();
-  });
-  // Al entrar o salir de pantalla completa algunos navegadores (Android/iOS)
-  // suspenden el AudioContext: se reanuda para que la sesión no quede muda
-  // con el botón en play.
-  setTimeout(() => requestRestore(true), on ? 250 : 200);
+  requestAnimationFrame(resizeCanvas);
+  // Preserve the existing audio-context recovery on fullscreen entry/exit.
+  // Rotation/resize alone only resizes the canvas; never starts playback.
+  clearTimeout(fullscreenRestoreTimer);
+  fullscreenRestoreTimer = setTimeout(() => requestRestore(true), on ? 250 : 200);
+}
+
+async function exitBrowserFullscreen() {
+  const ext = document.exitFullscreen || document.webkitExitFullscreen;
+  if (ext && browserFullscreen()) {
+    try { await ext.call(document); } catch (_) { /* CSS mode is already off. */ }
+  }
+}
+
+async function exitImmersive({ nativeBack = false } = {}) {
+  if (!immersiveMode && !browserFullscreen()) return;
+  const before = immersiveMode;
+  ++fullscreenEpoch;
+  immersiveMode = null;
+  showImmersive(false);
+  if (before === 'native' && !nativeBack) {
+    nativeBridge.setFullscreen?.({ enabled: false });
+  }
+  await exitBrowserFullscreen();
+}
+
+async function enterImmersive() {
+  if (immersiveMode) return;
+  const epoch = ++fullscreenEpoch;
+  // Native owns system bars; presentation remains under CSS.
+  if (nativeBridge.present && typeof nativeBridge.setFullscreen === 'function') {
+    immersiveMode = 'native';
+    showImmersive(true);
+    nativeBridge.setFullscreen({ enabled: true });
+    return;
+  }
+  immersiveMode = 'css';
+  showImmersive(true);
+  const el = document.documentElement;
+  const request = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!request) return;
+  try {
+    await request.call(el);
+    if (epoch !== fullscreenEpoch) {
+      if (!immersiveMode) await exitBrowserFullscreen();
+      return;
+    }
+    if (browserFullscreen()) immersiveMode = 'browser';
+  } catch (_) { /* keep CSS mode when browser API is denied */ }
+}
+setFullscreenIcon(false);
+fullscreenBtn.addEventListener('click', () => {
+  if (immersiveMode || browserFullscreen()) void exitImmersive();
+  else void enterImmersive();
 });
 
-// ---------------------------------------------------------------- Orientación de las gotas
-// En pantalla completa (modo inmersivo) las gotas se disfrutan en vertical:
-// si el celular está apaisado se muestra un aviso que tapa el lienzo hasta
-// volver a ponerlo de pie, y donde el navegador lo permite se bloquea la
-// orientación directamente (Android en pantalla completa; iOS no lo soporta
-// y usa solo el aviso). En escritorio o en vertical nunca aparece.
-const rotateOverlay = document.getElementById('rotate-overlay');
-
-// Capacidad táctil: no cambia en caliente, así que se mide una sola vez
-// (mismo criterio que IS_TOUCH más abajo, que no se puede reusar acá porque
-// se declara después y en el arranque todavía está en zona muerta).
-const ROTATE_IS_TOUCH = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-
-// Orientación cacheada. FIX (reflow, auditoría Lighthouse móvil 2026-10-03):
-// updateRotateOverlay() se llama SIEMPRE justo después de escribir en el DOM
-// (`body.classList` con 'immersive' + el innerHTML del botón de pantalla
-// completa), y leer `window.innerWidth/innerHeight` ahí obliga a Chrome a
-// recalcular estilo+layout de toda la página de forma sincrónica — 59 ms
-// medidos. La orientación solo cambia con resize/orientationchange, que ya
-// refrescan el aviso: se mide ahí (con el layout limpio) y las llamadas
-// disparadas por un cambio de clase reusan el valor.
-//
-// Arranca en `false` (NO se mide acá) a propósito: medirlo en el top-level
-// del módulo era la lectura más cara de todo el arranque — 506 ms de layout
-// forzado dentro de la long task de evaluación del módulo (ver
-// afterFirstPaint() arriba). La primera medición real se hace tras el primer
-// pintado, más abajo. Mientras tanto el aviso queda oculto, que es el estado
-// correcto: solo se muestra en modo inmersivo, y entrar en inmersivo exige
-// un gesto del usuario (pantalla completa) muy posterior al primer pintado.
-let isLandscape = false;
-
-function updateRotateOverlay() {
-  if (!rotateOverlay) return;
-  const immersive = document.body.classList.contains('immersive');
-  rotateOverlay.classList.toggle('hidden', !(immersive && ROTATE_IS_TOUCH && isLandscape));
-}
-
-// Vuelve a medir y luego actualiza: solo para eventos del viewport, donde la
-// lectura no cae inmediatamente después de una escritura propia.
-function refreshRotateOverlay() {
-  isLandscape = window.innerWidth > window.innerHeight;
-  updateRotateOverlay();
-}
-
-async function lockPortrait() {
-  try {
-    if (screen.orientation && typeof screen.orientation.lock === 'function') {
-      await screen.orientation.lock('portrait');
-    }
-  } catch (_) {
-    /* sin bloqueo de orientación: el aviso de girar cubre el caso */
+function syncBrowserFullscreen() {
+  const on = browserFullscreen();
+  if (on === document.documentElement && immersiveMode) {
+    immersiveMode = 'browser';
+    return;
   }
-}
-
-function unlockOrientation() {
-  try {
-    if (screen.orientation && typeof screen.orientation.unlock === 'function') {
-      screen.orientation.unlock();
-    }
-  } catch (_) {
-    /* nunca se bloqueó */
+  if (!on && immersiveMode === 'browser') {
+    ++fullscreenEpoch;
+    immersiveMode = null;
+    showImmersive(false);
   }
+  if (!immersiveMode && on === document.documentElement) void exitBrowserFullscreen();
 }
-
-window.addEventListener('resize', refreshRotateOverlay);
-window.addEventListener('orientationchange', refreshRotateOverlay);
-updateRotateOverlay();
-// Primera medición real de la orientación, ya fuera del camino crítico.
-afterFirstPaint(refreshRotateOverlay);
+document.addEventListener('fullscreenchange', syncBrowserFullscreen);
+document.addEventListener('webkitfullscreenchange', syncBrowserFullscreen);
+function immersionOverlay() {
+  return [...document.querySelectorAll('dialog[open], [aria-modal="true"]:not(.hidden), #more-menu:not(.hidden)')]
+    .filter(el => el.getClientRects().length > 0).at(-1);
+}
+// Run in the capture phase, before existing modal Escape handlers. Closing
+// a dialog must never also exit fullscreen on the same keypress.
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !immersiveMode || immersionOverlay()) return;
+  if (immersiveMode !== 'browser') { event.preventDefault(); void exitImmersive(); }
+}, true);
+// Android hardware Back gives an open dialog/menu first refusal; otherwise
+// the shell exits system immersive and reports the exit once, with no audio
+// command and no navigation-stack change.
+window.__vyneuralHandleImmersiveBack = () => {
+  if (!immersiveMode) return false;
+  const overlay = immersionOverlay();
+  if (!overlay) return false;
+  if (overlay.matches('dialog[open]')) {
+    if (typeof overlay.requestClose === 'function') overlay.requestClose();
+    else overlay.close();
+  } else if (overlay.id === 'more-menu') {
+    document.getElementById('more-btn')?.click();
+  } else {
+    const close = overlay.querySelector('button.modal-close, button.auth-close, button[id$="-close"], button[data-close]');
+    if (close) close.click();
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  }
+  return true;
+};
+window.addEventListener('vyneural:fullscreen-exit', () => void exitImmersive({ nativeBack: true }));
 
 // ---------------------------------------------------------------- Primer plano / segundo plano
 // El audio NO se enmudece al pasar a segundo plano: la sesión sigue sonando
@@ -3189,8 +3228,10 @@ window.addEventListener('keydown', (e) => {
     if (!visible.length) return;
     const idx = visible.findIndex((c) => c.dataset.id === selected.id);
     const next = visible[(idx + (e.key === 'ArrowRight' ? 1 : -1) + visible.length) % visible.length];
-    selectState(STATES.find((st) => st.id === next.dataset.id));
-    next.scrollIntoView({ block: 'nearest' });
+    const targetState = STATES.find((st) => st.id === next.dataset.id);
+    Promise.resolve(requestStateSelection(targetState)).then((changed) => {
+      if (changed && selected.id === targetState.id) next.scrollIntoView({ block: 'nearest' });
+    });
   }
 });
 
@@ -3364,7 +3405,7 @@ const moveTrack = (dir) => {
   if (!visible.length) return;
   const idx = visible.findIndex((c) => c.dataset.id === selected.id);
   const next = visible[(idx + dir + visible.length) % visible.length];
-  selectState(STATES.find((st) => st.id === next.dataset.id));
+  requestStateSelection(STATES.find((st) => st.id === next.dataset.id));
 };
 // P5 — API de control web estable para integraciones (teclado, scripts,
 // bookmarks, home automation): window.__vyneural con las mismas acciones
@@ -3386,7 +3427,7 @@ window.__vyneural = {
   seekBy,
   selectState: (id) => {
     const st = STATES.find((s) => s.id === id);
-    if (st) selectState(st);
+    if (st) requestStateSelection(st);
   },
   state: () => {
     const p = currentParams();
@@ -3442,8 +3483,8 @@ if (MEDIA_SESSION) {
 function updateStatus() {
   const p = currentParams();
   if (activeSnapshot) statusName.textContent = activeSnapshot.name;
-  else statusName.innerHTML = `${selected.icon} ${selected.name}`;
-  statusFreqs.textContent = `Izquierda: ${p.base} Hz · Derecha: ${(p.base + p.beat).toFixed(1)} Hz · Latido percibido: ${p.beat} Hz`;
+  else statusName.innerHTML = `${selected.icon} ${profileTitle(selected)}`;
+  statusFreqs.textContent = `${tUI("Izquierda","Left")}: ${p.base} Hz · ${tUI("Derecha","Right")}: ${(p.base + p.beat).toFixed(1)} Hz · ${tUI("Latido percibido","Perceived beat")}: ${p.beat} Hz`;
   legendLeft.textContent = `${p.base} Hz`;
   legendRight.textContent = `${(p.base + p.beat).toFixed(1)} Hz`;
   legendBeat.textContent = `${p.beat} Hz`;
@@ -3451,7 +3492,9 @@ function updateStatus() {
   const dotR = document.getElementById('legend-dot-right');
   if (dotL) dotL.style.setProperty('--c', LANE_LEFT_COLOR);
   if (dotR) dotR.style.setProperty('--c', LANE_RIGHT_COLOR);
-  statusState.textContent = playing ? '● Reproduciendo' : '○ En pausa';
+  statusState.textContent = playing ? tUI('● Reproduciendo','● Playing') : tUI('○ En pausa','○ Paused');
+  breathingGuide.sync();
+  syncImmersiveTimer();
   updateMediaSession();
 }
 
@@ -4018,10 +4061,25 @@ function resizeCanvas() {
   // después obligaba a recalcularlo de forma sincrónica (reflow forzado).
   const cw = canvas.clientWidth;
   const ch = canvas.clientHeight;
-  canvas.width = Math.max(1, Math.round(cw * dpr));
-  canvas.height = Math.max(1, Math.round(ch * dpr));
+  const width = Math.max(1, Math.round(cw * dpr));
+  const height = Math.max(1, Math.round(ch * dpr));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
 }
-window.addEventListener('resize', resizeCanvas);
+// Coalesce viewport and observed layout changes into a single paint. No
+// playback, timer or breathing state is altered when a device is rotated.
+let resizeFrame = 0;
+function queueCanvasResize() {
+  if (resizeFrame) return;
+  resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; resizeCanvas(); });
+}
+window.addEventListener('resize', queueCanvasResize);
+window.addEventListener('orientationchange', queueCanvasResize);
+window.visualViewport?.addEventListener('resize', queueCanvasResize);
+if (typeof ResizeObserver !== 'undefined') {
+  const canvasResizeObserver = new ResizeObserver(queueCanvasResize);
+  canvasResizeObserver.observe(canvas);
+}
 // Diferido al primer pintado (ver afterFirstPaint()): `canvas.clientWidth`
 // es una lectura geométrica, y en el top-level del módulo era la que acababa
 // pagando el primer layout completo de la página — 728 ms medidos con 4× de
@@ -4201,6 +4259,9 @@ requestAnimationFrame(drawVisual);
 // temporizador (el estado lo elige el deep link o el guardado).
 function restoreSession(saved) {
   if (!saved) return;
+  if (Object.prototype.hasOwnProperty.call(saved, 'breathing')) {
+    breathingGuide.set(saved.breathing, { restart: true });
+  }
   // P3 — validación de corrupción: los valores se aceptan solo si son finitos
   // y están en rango. Un localStorage corrupto (NaN, fuera de rango) no debe
   // romper la UI ni dejar el volumen/sesión en un estado imposible.
@@ -4331,7 +4392,7 @@ if (alarmSoundPick) {
 STATES.forEach((s) => {
   const opt = document.createElement('option');
   opt.value = s.id;
-  opt.textContent = s.custom ? 'Personalizado (a tu medida)' : `${s.name} · ${s.band}`;
+  opt.textContent = s.custom ? tUI('Personalizado (a tu medida)','Custom (your way)') : `${profileTitle(s)} · ${s.band}`;
   alarmState.appendChild(opt);
 });
 
@@ -5357,8 +5418,7 @@ if (isFinite(deepFreq) && deepFreq > 0) {
 // free, sin que dispare un evento de login en esta carga), el preset quedaba
 // premium para una cuenta que no lo es. Mismo criterio/funciones que ya usa
 // el listener de auth de más abajo.
-const initialPremium = isPremiumUser();
-initialPremium.then(resetIfNotEligible);
+const initialPremium = verifyPremiumSession();
 // El filtro arranca en la vista curada 'Destacados' (los más populares), o en
 // el filtro que el usuario dejó guardado. Si el enlace profundo o la sesión
 // abren otro estado, seguir a su objetivo.
@@ -6013,3 +6073,26 @@ if (normalEntry) {
 }
 void showIdleOffer(isPremiumUser);
 document.addEventListener('vyneural:auth', () => void showIdleOffer(isPremiumUser));
+
+// Presentation-only update: no reload, retune, auth change or session restart.
+onLanguageChange(() => {
+  for (const {goal,section} of groups) {
+    section.querySelector('.sgt-name').textContent=staticText(goal.label);
+    section.querySelector('.sgt-tagline').textContent=staticText(goal.tagline);
+  }
+  for (const [i,state] of STATES.entries()) {
+    const card=cards[i];
+    card.querySelector('.card-name').textContent=profileTitle(state);
+    card.querySelector('.card-desc').textContent=profileDescription(state);
+    card.querySelector('.card-star').setAttribute('aria-label',tUI('Marcar '+state.name+' como favorito','Mark '+profileTitle(state)+' as favorite'));
+  }
+  for (const option of alarmState.options) {
+    const state=STATES.find(s=>s.id===option.value);
+    if (state) option.textContent=state.custom?tUI('Personalizado (a tu medida)','Custom (your way)'):`${profileTitle(state)} · ${state.band}`;
+  }
+  playBtn.setAttribute('aria-label',playing?tUI('Pausar sesión','Pause session'):tUI('Comenzar sesión','Start session'));
+  if (fullscreenBtn) setFullscreenIcon(document.body.classList.contains('immersive'));
+  immersiveTimer.setAttribute('aria-label', tUI('Temporizador', 'Timer'));
+  updateStatus();
+  refreshSessionActions();
+});

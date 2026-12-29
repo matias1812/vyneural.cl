@@ -1,5 +1,7 @@
 // Portable session settings. Links contain only playback choices, never
 // account identifiers, history, tokens or personal profile information.
+import { normalizeBreathing } from './breathing.js';
+
 const AMBIENTS = ['lluvia', 'rio', 'bosque', 'pajaros', 'oceano', 'fuego'];
 const WAVES = ['sine', 'triangle', 'square', 'sawtooth'];
 const CONDITIONS = ['binaural', 'pure-tone', 'noise', 'amplitude-modulation', 'none'];
@@ -20,8 +22,10 @@ export function normalizeSnapshot(raw) {
   for (const id of AMBIENTS) {
     layerVolumes[id] = numberIn(raw.layerVolumes?.[id], 0, 1, DEFAULT_LAYER_VOLUME);
   }
+  const breathing = normalizeBreathing(raw.breathing);
   return {
     v: 1,
+    ...(breathing ? { breathing } : {}),
     state: typeof raw.state === 'string' ? raw.state.slice(0, 80) : '',
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 120) : 'Sesión Vyneural',
     base, beat,

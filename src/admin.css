@@ -318,3 +318,27 @@
     padding:.55rem .25rem;min-width:0;overflow-wrap:anywhere;font-size:.74rem;
   }
 }
+
+/* Read-only CRM review, with the report's original violet/mint visual language. */
+.admin-crm-review {min-width:0;display:grid;gap:.75rem;padding:clamp(.75rem,2vw,1.15rem);border:1px solid #4d4770;border-radius:15px;background:linear-gradient(130deg,#22213c,#151a2c);}
+.admin-crm-review>h3 {margin:0;color:#eee9ff;font-size:clamp(1.05rem,2vw,1.25rem);}
+.admin-crm-review>p {margin:0;}
+ .admin-crm-review-grid {min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
+.admin-crm-review-card {min-width:0;display:flex;flex-direction:column;gap:.65rem;border:1px solid #41435f;border-radius:12px;padding:.8rem;background:#14192d;}
+.admin-crm-review-card header {min-width:0;display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:.45rem;}
+.admin-crm-review-card h4 {margin:0;font-size:.91rem;color:#e9e5ff;}
+.admin-crm-review-status {border-radius:99px;border:1px solid #68608e;padding:.22rem .5rem;font-size:.72rem;line-height:1.25;color:#e0d9ff;background:#292441;}
+.admin-crm-review-card[data-review-status="review"] .admin-crm-review-status {border-color:#a47954;color:#ffdbb1;background:#392b26;}
+.admin-crm-review-card[data-review-status="guard"] .admin-crm-review-status {border-color:#9276d0;color:#e3d3ff;}
+.admin-crm-review-card[data-review-status="observe"] .admin-crm-review-status {border-color:#478d80;color:#b2ebdb;background:#153431;}
+.admin-crm-review-card dl {margin:0;display:grid;gap:.28rem;font-size:.78rem;color:#c7cde0;}
+.admin-crm-review-card dl div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem;align-items:baseline;}
+.admin-crm-review-card dt {min-width:0;overflow-wrap:anywhere;}
+.admin-crm-review-card dd {margin:0;font-weight:700;font-variant-numeric:tabular-nums;color:#f3eaff;text-align:right;}
+.admin-crm-review-card p {margin:0;font-size:.78rem;}
+.admin-crm-review-jump {align-self:flex-start;margin-top:auto;min-height:2.25rem;max-width:100%;font:inherit;font-size:.79rem;color:#e5dcfe;background:#302648;cursor:pointer;border:1px solid #6b5da3;border-radius:8px;padding:.4rem .65rem;}
+.admin-crm-review-jump:hover,.admin-crm-review-jump:focus-visible {border-color:#c1a9ff;background:#40325e;}
+[data-crm-target] h3 {scroll-margin-top:1rem;}
+.admin-crm-review :is(.admin-crm-review-more,.admin-crm-review-method) {padding:.55rem .7rem;background:#161a2d;}
+.admin-crm-review :is(.admin-crm-review-more,.admin-crm-review-method)>summary {font-size:.82rem;}
+@media (max-width:680px){.admin-crm-review-grid {grid-template-columns:minmax(0,1fr);}.admin-crm-review-card dl {font-size:.81rem;}}

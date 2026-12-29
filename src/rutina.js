@@ -1,3 +1,5 @@
+import { tr, onLanguageChange } from './core/language.js';
+import { profileTitle } from './core/preset-language.js';
 // ── Página "Tu rutina" ───────────────────────────────────────────────────────
 // Muestra los recordatorios/rituales guardados (los mismos que el generador
 // persiste en localStorage bajo vyneural_alarms) con su repetición semanal,
@@ -209,6 +211,7 @@ function seqUrlParams(items, name) {
         ...(snapshot ? { mix: {
           volume: snapshot.volume, ambient: snapshot.ambient, ambientVolume: snapshot.ambientVolume,
           layerVolumes: snapshot.layerVolumes, condition: snapshot.condition,
+          ...(snapshot.breathing ? { breathing: snapshot.breathing } : {}),
         } } : {}),
       };
     })
@@ -501,7 +504,7 @@ function populateStepFreqs() {
   // el value un usuario que ya venía eligiendo algo lo perdía sin avisar.
   const prevValue = sel.value;
   const predefined = PROFILES
-    .map((p) => `<option value="p:${escapeHtml(p.id)}">${escapeHtml(p.name)} · ${formatHzShort(p.stimulus.carrierBase)}</option>`)
+    .map((p) => `<option value="p:${escapeHtml(p.id)}">${escapeHtml(profileTitle(p))} · ${formatHzShort(p.stimulus.carrierBase)}</option>`)
     .join('');
   const frequencies = [...savedFreqsMap.values()];
   const toOption = f => `<option value="f:${escapeHtml(f.id)}">${escapeHtml(f.name || 'Frecuencia')} · ${formatHzShort(f.carrier_frequency ?? f.left_frequency)}</option>`;
@@ -509,9 +512,9 @@ function populateStepFreqs() {
     .map(toOption)
     .join('');
   const sessions = frequencies.filter(f => snapshotFromFrequency(f)).map(toOption).join('');
-  sel.innerHTML = `<optgroup label="Predefinidas">${predefined}</optgroup>`
-    + (sessions ? `<optgroup label="Mis sesiones guardadas">${sessions}</optgroup>` : '')
-    + (saved ? `<optgroup label="Mis frecuencias">${saved}</optgroup>` : '');
+  sel.innerHTML = `<optgroup label="${tr('Predefinidas','Presets')}">${predefined}</optgroup>`
+    + (sessions ? `<optgroup label="${tr('Mis sesiones guardadas','My saved sessions')}">${sessions}</optgroup>` : '')
+    + (saved ? `<optgroup label="${tr('Mis frecuencias','My frequencies')}">${saved}</optgroup>` : '');
   sel.disabled = false;
   if (prevValue && [...sel.options].some((o) => o.value === prevValue)) sel.value = prevValue;
 }
@@ -1291,7 +1294,7 @@ function populateReminderPresets() {
   PROFILES.forEach((p) => {
     const opt = document.createElement('option');
     opt.value = p.id;
-    opt.textContent = p.custom ? 'Personalizado (a tu medida)' : `${p.name} · ${p.band}`;
+    opt.textContent = p.custom ? tr('Personalizado (a tu medida)','Custom (your way)') : `${profileTitle(p)} · ${p.band}`;
     sel.appendChild(opt);
   });
 }
@@ -1956,4 +1959,14 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   const go = document.getElementById('rutina-go');
   if (go) go.addEventListener('click', () => (location.href = '/#alarms-view'));
+});
+
+onLanguageChange(() => {
+  populateStepFreqs();
+  const sel=document.getElementById('reminder-state');
+  if (!sel) return;
+  for(const option of sel.options) {
+    const profile=PROFILES.find(p=>p.id===option.value);
+    if(profile)option.textContent=profile.custom?tr('Personalizado (a tu medida)','Custom (your way)'):`${profileTitle(profile)} · ${profile.band}`;
+  }
 });

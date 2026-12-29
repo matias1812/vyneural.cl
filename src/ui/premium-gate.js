@@ -11,35 +11,45 @@
 import { getAccessToken } from '../api/client.js';
 import { signal } from '../engagement.js';
 import { listPlans, premiumStatus } from '../api/billing.js';
+import { detectNativeBridge } from '../platform/native-bridge.js';
 import { createPremiumOrbit } from './premium-orbit.js';
 import './premium-gate.css';
+import { tr } from '../core/language.js';
+import { captureTrustedLabels } from './language-ui.js';
 
-let cache = null; // { value, at }
+let cache = null; // { value, at, token }
+let cacheGeneration = 0;
 const CACHE_TTL_MS = 30000;
 
 export async function isPremiumUser() {
-  if (!getAccessToken()) return false;
+  const token = getAccessToken();
+  if (!token) return false;
+  const generation = cacheGeneration;
   const now = Date.now();
-  if (cache && now - cache.at < CACHE_TTL_MS) return cache.value;
+  if (cache && cache.token === token && now - cache.at < CACHE_TTL_MS) return cache.value;
+  const stillCurrent = () => generation === cacheGeneration && Boolean(getAccessToken());
   try {
     const status = await premiumStatus();
+    if (!stillCurrent()) return false;
+    // El cliente API puede haber renovado el token. Resolver con el token
+    // vigente en vez de cachear un resultado ligado al anterior.
+    if (getAccessToken() !== token) return isPremiumUser();
     const value = !!(status && status.is_premium);
-    cache = { value, at: now };
+    cache = { value, at: Date.now(), token };
     return value;
   } catch (_) {
-    // Sin conexión o el backend no respondió: no es lo mismo que "no sos
-    // premium". Bloquear acá castigaría a alguien que ya pagó por una red
-    // caída, para una función que además no le cuesta nada al servidor.
+    if (!stillCurrent()) return false;
+    if (getAccessToken() !== token) return isPremiumUser();
+    // Sin conexión o el backend no respondió: mantener la tolerancia de
+    // acceso existente de ESTA sesión ante errores de red.
     return true;
   }
 }
 
-// El resultado cacheado pertenece a la sesión/cuenta que estaba activa
-// cuando se pidió — un login o logout puede cambiar de cuenta dentro del
-// TTL de 30s, así que hay que invalidar explícitamente en cada evento de
-// auth para no arrastrar el is_premium de la cuenta anterior.
+// La invalidación también descarta escrituras de respuestas pendientes.
 export function invalidatePremiumCache() {
   cache = null;
+  cacheGeneration++;
 }
 
 let offer;
@@ -60,12 +70,13 @@ function createOffer() {
     <div class="premium-offer-body">
       <h2 id="premium-offer-title">Tu ritmo, a tu medida.</h2>
       <p id="premium-required-text"></p>
-      <p class="premium-offer-benefits">Diseña tus frecuencias, elige el color de la luz de la cimática y programa tus rutinas.</p>
+      <p class="premium-offer-benefits">Explora Especiales, personaliza tus frecuencias y guarda tus mezclas para volver a ellas cuando quieras.</p>
       <p class="premium-offer-price" data-price hidden></p>
-      <a class="premium-offer-cta" href="${location.protocol === 'file:' ? './premium.html' : '/premium'}#plan-monthly">
-        Ver el plan mensual <span aria-hidden="true">↗</span>
+      <a class="premium-offer-cta" href="${location.protocol === 'file:' ? './premium.html' : '/premium'}#premium-plans">
+        Comparar planes Premium <span aria-hidden="true">↗</span>
       </a>
-      <p class="premium-offer-terms">Renovación cada 30 días. Cancela cuando quieras desde tu cuenta.</p>
+      <p class="premium-offer-terms"></p>
+      <button type="button" class="premium-offer-continue">Seguir escuchando gratis</button>
     </div>`;
   const canvas = modal.querySelector('canvas');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -91,7 +102,8 @@ function createOffer() {
     frame = requestAnimationFrame(tick);
   }
 
-  modal.querySelector('button').addEventListener('click', () => modal.close());
+  modal.querySelector('.premium-offer-close').addEventListener('click', () => modal.close());
+  modal.querySelector('.premium-offer-continue').addEventListener('click', () => modal.close());
   modal.addEventListener('click', (event) => {
     if (event.target === modal) modal.close();
   });
@@ -106,6 +118,7 @@ function createOffer() {
     animate();
   });
   document.body.append(modal);
+  captureTrustedLabels(modal);
   return { modal, animate };
 }
 
@@ -119,16 +132,20 @@ export function openPremiumRequired(message) {
   modal.showModal();
   signal('offer_viewed', 'gate');
   const link = modal.querySelector('.premium-offer-cta');
-  link.href = link.href.split('#')[0].split('?')[0] + '?via=gate#plan-monthly';
+  link.href = link.href.split('#')[0].split('?')[0] + '?via=gate#premium-plans';
   link.onclick = () => signal('offer_clicked', 'gate');
   animate();
   const price = modal.querySelector('[data-price]');
   price.hidden = true;
-  listPlans().then(({ plans }) => {
-    const amount = plans?.monthly?.amount;
-    if (!Number.isFinite(amount) || amount <= 0) return;
+  const isAndroid = detectNativeBridge()?.platform === 'android';
+  modal.querySelector('.premium-offer-terms').textContent = isAndroid
+    ? tr('Mensual o anual con renovación en Google Play, o un único pago de por vida. Google Play muestra el precio final.','Monthly or annual renewal through Google Play, or a one-time lifetime payment. Google Play shows the final price.')
+    : tr('Mensual o anual con renovación, o un único pago de por vida. Puedes comparar sin comprar.','Monthly or annual renewal, or a one-time lifetime payment. Compare without buying.');
+  if (!isAndroid) listPlans().then(({ plans }) => {
+    const { amount, days } = plans?.monthly || {};
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(days) || days <= 0) return;
     const formatted = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(amount);
-    price.textContent = `${formatted} CLP cada 30 días`;
+    price.textContent = `${tr("Plan mensual","Monthly plan")}: ${formatted} CLP ${tr("cada","every")} ${days} ${tr("días","days")}`;
     price.hidden = false;
   }).catch(() => {});
 }

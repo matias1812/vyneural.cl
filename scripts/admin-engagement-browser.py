@@ -149,6 +149,32 @@ def test_invites(page,growth,zero=False,out=None):
   page.screenshot(path=out,full_page=False)
  assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
 
+def test_crm_review(page,growth,out=None):
+ review=growth.locator('.admin-crm-review')
+ review.get_by_role('heading',name='Prioridades de crecimiento y CRM').wait_for()
+ cards=review.locator('.admin-crm-review-card')
+ assert cards.count()==6
+ assert cards.first.get_attribute('data-review-id')=='audio'
+ assert cards.first.get_attribute('data-review-status')=='review'
+ assert cards.nth(1).get_attribute('data-review-id')=='consent'
+ assert cards.nth(1).get_attribute('data-review-status')=='guard'
+ assert cards.nth(1).get_by_text('No enviar ofertas',exact=False).is_visible()
+ assert cards.nth(2).is_hidden() and review.locator('.admin-crm-review-card:visible').count()==2
+ review.get_by_text('Ver las 4 áreas restantes',exact=True).click()
+ assert review.locator('.admin-crm-review-card:visible').count()==6
+ review.get_by_role('button',name='Ver detalle: Oferta y compra').click()
+ assert page.evaluate('document.activeElement.textContent')=='De la oferta al pago · señales de intención'
+ review.get_by_text('Ver las 4 áreas restantes',exact=True).click()
+ review.get_by_text('Cómo se ordenan las sugerencias',exact=True).click()
+ assert review.get_by_text('no garantiza significancia estadística',exact=False).is_visible()
+ review.get_by_text('Cómo se ordenan las sugerencias',exact=True).click()
+ assert growth.get_by_text('Estos totales son globales al consultar',exact=False).is_visible()
+ assert growth.get_by_text('Las conversaciones abiertas corresponden únicamente',exact=False).is_visible()
+ assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+ if out:
+  review.scroll_into_view_if_needed()
+  page.screenshot(path=out,full_page=False)
+
 def test_new_dashboard(page, growth, out=None):
  growth.get_by_role('heading',name='Señales de intención de crear cuenta').wait_for()
  assert 'mínimo observado' in growth.inner_text()
@@ -233,6 +259,7 @@ with sync_playwright() as p:
  page.locator('#admin-analytics-query').click()
  page.locator('#growth-report[aria-busy="false"]').wait_for()
  test_reliability(page,growth,out=str(Path(out)/'admin-reliability-desktop.png') if out else None)
+ test_crm_review(page,growth,str(Path(out)/'admin-crm-review-desktop.png') if out else None)
  growth.get_by_role('navigation',name='Secciones del informe').get_by_role('button',name='Registro').click()
  assert page.evaluate('document.activeElement.textContent')=='Registro y activación'
  if out:
@@ -269,6 +296,7 @@ with sync_playwright() as p:
  test_new_dashboard(phone,phone.locator('#growth-report'),str(Path(out)/'admin-mobile.png') if out else None)
  test_invites(phone,phone.locator('#growth-report'),out=str(Path(out)/'admin-cta-mobile.png') if out else None)
  test_reliability(phone,phone.locator('#growth-report'),out=str(Path(out)/'admin-reliability-mobile.png') if out else None)
+ test_crm_review(phone,phone.locator('#growth-report'),str(Path(out)/'admin-crm-review-mobile.png') if out else None)
  assert phone.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),phone.evaluate('document.documentElement.scrollWidth')
  assert not phone.locator('.admin-ambient-active').count()
  assert not phone.locator('#admin-ambient').is_visible()

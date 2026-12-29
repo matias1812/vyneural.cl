@@ -11,6 +11,11 @@ import { injectSpeedInsights } from '@vercel/speed-insights';
 import { initActivityTracking } from './engagement.js';
 import { shouldPromptStatistics } from './core/stats-consent.js';
 import { initPublicAnalytics } from './core/public-analytics.js';
+import { hasAppNavigation } from './ui/app-navigation-model.js';
+import { initAppNavigation } from './ui/app-navigation.js';
+import { initLanguageUI } from './ui/language-ui.js';
+import { onLanguageChange } from './core/language.js';
+import { staticText } from './core/language-catalog.js';
 
 // ---------------------------------------------------------------- Skip-link
 // Accesibilidad: primer elemento enfocable de la página, permite saltar la
@@ -83,19 +88,34 @@ if (IN_APP) {
 const navToggle = document.getElementById('nav-toggle');
 const navLinks = document.getElementById('site-links');
 if (navToggle && navLinks) {
-  navToggle.addEventListener('click', () => {
-    const open = navLinks.classList.toggle('open');
+  const appShell = hasAppNavigation();
+  const header = navToggle.closest('.site-nav');
+  const compact = window.matchMedia('(max-width: 1180px)');
+  const setNavOpen = (open, focus = false) => {
+    navLinks.classList.toggle('open', open);
     navToggle.setAttribute('aria-expanded', String(open));
-    navToggle.innerHTML = open ? '✕' : '☰';
+    navToggle.setAttribute('aria-label', staticText(open ? 'Cerrar menú' : 'Abrir menú'));
+    navToggle.textContent = open ? '✕' : '☰';
+    if (focus) navToggle.focus();
+  };
+  navToggle.setAttribute('aria-controls', 'site-links');
+  navToggle.addEventListener('click', () => setNavOpen(!navLinks.classList.contains('open')));
+  navLinks.addEventListener('click', e => {
+    if (e.target.closest('a')) setNavOpen(false);
   });
-  // Cerrar el menú al pulsar un enlace.
-  navLinks.addEventListener('click', (e) => {
-    if (e.target.closest('a')) {
-      navLinks.classList.remove('open');
-      navToggle.setAttribute('aria-expanded', 'false');
-      navToggle.innerHTML = '☰';
-    }
-  });
+  // Native app navigation owns its own role-aware menu and keyboard handling.
+  if (!appShell) {
+    document.addEventListener('pointerdown', event => {
+      if (navLinks.classList.contains('open') && !header.contains(event.target)) setNavOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !navLinks.classList.contains('open') ||
+          navLinks.querySelector('.auth-menu:not([hidden])')) return;
+      setNavOpen(false, true);
+    }, true);
+    compact.addEventListener?.('change', event => { if (!event.matches) setNavOpen(false); });
+    onLanguageChange(() => setNavOpen(navLinks.classList.contains('open')));
+  }
 }
 
 // ---------------------------------------------------------------- Link de descarga (Android)
@@ -110,6 +130,8 @@ if (navLinksEl && !navLinksEl.querySelector('.nav-android-link')) {
     navLinksEl.insertAdjacentHTML('afterbegin', androidLinkHtml);
   }
 }
+
+if (hasAppNavigation()) initAppNavigation();
 
 // ---------------------------------------------------------------- Año del footer
 document.querySelectorAll('[data-year]').forEach((el) => {
@@ -379,3 +401,4 @@ if (cookieBanner) {
 
 // Inicializar después del banner y solo medir actividad con consentimiento v3.
 initActivityTracking();
+initLanguageUI();

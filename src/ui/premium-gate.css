@@ -153,3 +153,17 @@
   color: #c0b3d1;
   font-size: .84rem;
 }
+
+.premium-offer-continue {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  margin-block-start: .75rem;
+  border: 1px solid #8f7bb9;
+  border-radius: .85rem;
+  background: transparent;
+  color: #e1d5f1;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.premium-offer-continue:hover { background: #37264c; color: #fff; }

@@ -1,3 +1,5 @@
+import { tr } from './core/language.js';
+import { captureTrustedLabels } from './ui/language-ui.js';
 // ════════════════════════════════════════════════════════════════════════════
 // Burbuja flotante de chat de soporte 1:1 con el admin (todas las páginas).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -213,6 +215,7 @@ function build() {
 
   document.body.appendChild(fab);
   document.body.appendChild(modal);
+  captureTrustedLabels(modal);
   return { fab, modal };
 }
 
@@ -388,7 +391,7 @@ export function initSupportChat() {
       if (showSender) {
         const sender = document.createElement('span');
         sender.className = 'support-msg-sender';
-        sender.textContent = m.sender === 'admin' ? 'Soporte' : 'Tú';
+        sender.textContent = m.sender === 'admin' ? tr('Soporte','Support') : tr('Tú','You');
         div.appendChild(sender);
       }
       const p = document.createElement('p');

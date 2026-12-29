@@ -9,6 +9,8 @@
 // (STATES.find, WAVES.some, validGoals) para no duplicar whitelists frágiles;
 // aquí se protege lo que PUEDE romper la ejecución: números y arrays.
 
+import { normalizeBreathing } from './breathing.js';
+
 const AMBIENT_TYPES = ['lluvia', 'rio', 'bosque', 'pajaros', 'oceano', 'fuego'];
 
 function finite01(v) {
@@ -43,6 +45,7 @@ export function sanitizeSession(raw) {
   }
   if (finiteNonNeg(raw.timer)) out.timer = raw.timer;
   if (typeof raw.wave === 'string') out.wave = raw.wave;
+  if (Object.prototype.hasOwnProperty.call(raw, 'breathing')) out.breathing = normalizeBreathing(raw.breathing);
   if (raw.custom && typeof raw.custom === 'object' && !Array.isArray(raw.custom)) {
     const c = {};
     if (finitePositive(raw.custom.base)) c.base = raw.custom.base;

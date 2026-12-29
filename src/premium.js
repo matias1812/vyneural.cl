@@ -1,3 +1,6 @@
+import { tr, onLanguageChange } from './core/language.js';
+import { staticText } from './core/language-catalog.js';
+import { captureTrustedLabels } from './ui/language-ui.js';
 // src/premium.js
 // Página /premium — planes pagos (Webpay/Transbank, SOLO web). Los presets
 // clásicos se pueden escuchar sin cuenta. Premium requiere una sesión
@@ -82,20 +85,9 @@ const REASSURANCE = {
 
 const PLAN_ORDER = ['monthly', 'annual', 'lifetime'];
 
-// Ítems cortos a propósito (una sola línea) — el resto ya está explicado en
-// el copy del hero de la página.
-const FEATURES = [
-  'Frecuencias personalizadas',
-  'Alarmas ilimitadas',
-  'Elige el color de la luz de la cimática',
-  'Itinerarios completos',
-  'Soporte asistido 1 a 1',
-  'La serie Solfeggio completa (396-963 Hz)',
-  'Resonancia Schumann y su armónico',
-  'Presets inspirados en Gateway y Hemi-Sync',
-];
-
-import { pricingPitch, clp } from './core/premium-pricing.js';
+// Las funciones compartidas se explican una sola vez en premium.html.
+import { pricingPitch, comparePlanCosts, clp } from './core/premium-pricing.js';
+import './ui/premium-journey.css';
 import { celebratePrice } from './ui/price-celebration.js';
 
 // Espera >4s sin respuesta = probable cold start del backend (Render free) —
@@ -246,12 +238,12 @@ function renderActiveBanner(status) {
   const banner = $('premium-active-banner');
   const text = $('premium-active-text');
   if (!banner || !text) return;
-  if (status.premium_lifetime) {
+  if (status?.premium_lifetime) {
     text.innerHTML = `${ICONS.gem} Ya tenés Premium de por vida — no hace falta que compres nada más.`;
     banner.classList.remove('hidden');
     return;
   }
-  if (status.is_premium && status.premium_until) {
+  if (status?.is_premium && status.premium_until) {
     const until = new Date(status.premium_until).toLocaleDateString('es-CL', {
       day: 'numeric',
       month: 'long',
@@ -265,74 +257,124 @@ function renderActiveBanner(status) {
 }
 
 import { signal } from './engagement.js';
+import { watchVisibleOffer } from './ui/offer-impressions.js';
 import { openSupportChat } from './support-chat-boot.js';
 import './growth.css';
 
 const via = new URLSearchParams(location.search).get('via');
 const originPlan = ['gate','welcome','progress','loyalty','account','return','reactivation','checkout','renewal'].includes(via) ? via : 'premium';
 let viewed = false;
+let stopPlanImpression = () => {};
+let stopCampaignImpression = () => {};
+const seenCampaigns = new Set(); // only this document; no new identifier
 import { get as loadPromotion } from './api/client.js';
 let promotionVersion = 0;
 async function highlight(status) {
   const version = ++promotionVersion;
+  stopCampaignImpression();
   const box = $('coupon-highlight');
   box.hidden = true;
   if (!status || status.is_premium || detectNativeBridge()?.platform === 'android') return;
   const promo = await loadPromotion('/api/v1/spotlight').catch(() => null);
   if (!promo || version !== promotionVersion) return;
+  const end = Date.parse(promo.ends);
+  if (!Number.isFinite(end) || Date.now() >= end) return;
   box.innerHTML = '<strong></strong><small>Para el plan mensual o anual. Requiere validar tarjeta y se cobra automáticamente al finalizar la prueba. Sujeto a cupos. Revisa el código en tu cuenta antes de pagar.</small><a class="vy-action">Revisar cupón →</a>';
   box.querySelector('strong').textContent = promo.days + ' días de prueba · Código ' + promo.code;
   const link = box.querySelector('a');
   link.href = '/cuenta?promo=' + encodeURIComponent(promo.code) + '#cuenta-coupon-card';
   link.onclick = () => signal('campaign_click', 'premium');
   box.hidden = false;
-  signal('campaign_view', 'premium');
+  const campaignKey = String(promo.code) + ':' + end;
+  if (!seenCampaigns.has(campaignKey)) stopCampaignImpression = watchVisibleOffer([link], () => {
+    if (version !== promotionVersion || Date.now() >= end) return false;
+    if (signal('campaign_view', 'premium') !== true) return false;
+    seenCampaigns.add(campaignKey);
+    return true;
+  });
   const expiry = setInterval(() => {
-    if (version !== promotionVersion || Date.now() >= Date.parse(promo.ends)) {
+    if (version !== promotionVersion || Date.now() >= end) {
       clearInterval(expiry);
-      if (version === promotionVersion) box.hidden = true;
+      if (version === promotionVersion) { box.hidden = true; stopCampaignImpression(); }
     }
   }, 30000);
 }
 
+let refreshGuideLanguage = null;
+let planCopyUpdates = [];
+onLanguageChange(() => { refreshGuideLanguage?.(); for(const update of planCopyUpdates)update(); });
 function guide(plans, status) {
+  refreshGuideLanguage = null;
   void highlight(status);
   const box = $('plan-guide');
   $('plan-help').onclick = openSupportChat;
-  if (!viewed) {
-    signal('premium_viewed', originPlan);
-    viewed = true;
-  }
   box.hidden = true;
-  if (status?.is_premium || detectNativeBridge()?.platform === 'android' ||
-      !PLAN_ORDER.every(k => plans[k]?.amount > 0)) return;
+  // A missing authenticated status is unknown, not a chance to sell again.
+  // Keep web price projections off Android, where Play determines the price.
+  if (status?.is_premium || (getAccessToken() && !status) ||
+      detectNativeBridge()?.platform === 'android') return;
   const input = $('plan-months');
   const choice = $('plan-choice');
-  const money = n => n.toLocaleString('es-CL', { style: 'currency', currency: 'CLP' });
   function update() {
-    const months = Number(input.value);
-    const total = { monthly: plans.monthly.amount * months,
-      annual: plans.annual.amount * Math.ceil(months / 12), lifetime: plans.lifetime.amount };
-    const key = PLAN_ORDER.reduce((best,k) => total[k] < total[best] ? k : best);
-    const name = { monthly: 'mensual', annual: 'anual', lifetime: 'de por vida' }[key];
-    const saving = total.monthly - total[key];
-    $('plan-advice').textContent = months + (months === 1 ? ' mes' : ' meses') + ' · ' +
-      money(total[key]) + ' en total' + (saving ? ' · Ahorras ' + money(saving) + ' frente al mensual' : '');
-    choice.textContent = 'Ver plan ' + name + ' →';
-    choice.href = '#plan-' + key;
-    choice.onclick = () => signal('offer_clicked', 'premium', key);
+    const names={monthly:tr('Mensual','Monthly'),annual:tr('Anual','Annual'),lifetime:tr('De por vida','Lifetime')};
+    const periods = Number(input.value);
+    const result = comparePlanCosts(plans, periods);
+    if (!result) {
+      box.hidden = true;
+      return;
+    }
+    $('plan-months-readout').textContent = String(periods);
+    input.setAttribute('aria-valuetext', `${periods} ${periods===1?tr('período','period'):tr('períodos','periods')} · ${result.targetDays} ${tr('días','days')}`);
+    for (const row of result.options) {
+      const card = box.querySelector(`[data-comparison-plan="${row.key}"]`);
+      card.classList.toggle('is-lowest', result.cheapestKeys.includes(row.key));
+      card.querySelector('[data-total]').textContent = clp.format(row.total);
+      card.querySelector('[data-coverage]').textContent = row.coveredDays === null
+        ? tr('1 pago único · acceso de por vida','1 one-time payment · lifetime access')
+        : `${row.payments} ${row.payments===1?tr('pago','payment'):tr('pagos','payments')} · ${row.coveredDays} ${tr('días cubiertos','days covered')}`;
+    }
+    const winners = result.cheapestKeys.map(key => names[key]);
+    $('plan-advice').textContent = `${tr('Para al menos','For at least')} ${result.targetDays} ${tr('días · menor desembolso','days · lowest total cost')}: ${winners.join(tr(' y ',' and '))} (${clp.format(result.options.find(row => row.key === result.cheapestKeys[0]).total)})`;
+    // A tie does not select or recommend one product by stealth.
+    if (winners.length === 1) {
+      const key = result.cheapestKeys[0];
+      choice.textContent = `${tr('Ver plan','View plan')} ${names[key].toLowerCase()} →`;
+      choice.href = '#plan-' + key;
+      choice.onclick = () => signal('offer_clicked', 'premium', key);
+    } else {
+      choice.textContent = tr('Ver todos los planes →','View all plans →');
+      choice.href = '#premium-plans';
+      choice.onclick = () => signal('offer_clicked', 'premium');
+    }
+    box.hidden = false;
   }
+  refreshGuideLanguage=update;
   input.oninput = update;
   input.onchange = () => signal('compare', 'premium');
   update();
-  box.hidden = false;
 }
 
+function translatedPitchText(spanish) {
+  if (!spanish) return '';
+  // Patterns describe pure known pricingPitch output, never backend or user text.
+  const english=spanish
+    .replace(/^Equivale a (.+) al día$/, 'Equivalent to $1 per day')
+    .replace(/^Empieza con (\d+) días de Premium\.$/, 'Start with $1 days of Premium.')
+    .replace(/^Renueva cada (\d+) días$/, 'Renews every $1 days')
+    .replace(/^Ahorra (\d+)%$/, 'Save $1%')
+    .replace(/^Ahorras (.+) frente a (\d+) pagos mensuales para cubrir (\d+) días\.$/, 'Save $1 compared with $2 monthly payments to cover $3 days.')
+    .replace(/^(\d+) pagos mensuales · (\d+) días$/, '$1 monthly payments · $2 days')
+    .replace(/^El plan anual cubre (\d+) días por pago$/, 'Annual covers $1 days per payment');
+  return tr(spanish,english===spanish?staticText(spanish):english);
+}
 function renderPlans(plans, status, oneclick) {
+  planCopyUpdates=[];
+  plans = plans && typeof plans === 'object' ? plans : {};
   guide(plans, status);
   const wrap = $('premium-plans');
   if (!wrap) return;
   lastPremiumStatus = status;
+  stopPlanImpression();
   wrap.innerHTML = '';
   // De por vida no vence: no hay plan al que "renovar" ni nada que comprar
   // de nuevo (el backend también lo rechaza — ver POST /payments/create —
@@ -355,12 +397,17 @@ function renderPlans(plans, status, oneclick) {
   let rendered = 0;
   for (const key of PLAN_ORDER) {
     const plan = plans[key];
-    if (!plan) continue;
+    // No fictitious fallback price or purchase control for an invalid plan.
+    if (!plan || !Number.isSafeInteger(plan.amount) || plan.amount <= 0 ||
+        (key === 'lifetime' ? plan.days != null : !Number.isSafeInteger(plan.days) || plan.days <= 0)) continue;
     rendered++;
     const info = PLAN_LABELS[key];
-    const pitch = pricingPitch(key, plans);
     const isAndroid = detectNativeBridge()?.platform === 'android';
+    const pitch = isAndroid ? null : pricingPitch(key, plans);
     const featured = key === FEATURED_PLAN;
+    const reassurance = isAndroid && key !== 'lifetime'
+      ? 'Renovación automática; gestiona o cancela tu suscripción en Google Play.'
+      : REASSURANCE[key];
     const isActiveAutoRenew = key === activePlanKey;
     const disableForGooglePlay = googlePlayActive && key !== 'lifetime';
     const card = document.createElement('div');
@@ -376,7 +423,7 @@ function renderPlans(plans, status, oneclick) {
     if (lifetimeActive) {
       buttonHTML = `
         <button type="button" class="cuenta-btn" disabled>Ya la tenés</button>
-        <p class="premium-reassurance">${REASSURANCE[key]}</p>
+        <p class="premium-reassurance">${reassurance}</p>
       `;
     } else if (disableForGooglePlay) {
       const gpParams = new URLSearchParams({ package: ANDROID_PACKAGE_ID });
@@ -396,9 +443,9 @@ function renderPlans(plans, status, oneclick) {
     } else {
       buttonHTML = `
         <button type="button" class="cuenta-btn" data-plan="${key}">
-          ${status && status.is_premium ? 'Seguir con Premium' : ({monthly:'Activar plan mensual',annual:'Ahorrar con el anual',lifetime:'Obtener Premium de por vida'})[key]}
+          ${status && status.is_premium ? 'Seguir con Premium' : ({monthly:'Activar plan mensual',annual:'Activar plan anual',lifetime:'Obtener Premium de por vida'})[key]}
         </button>
-        <p class="premium-reassurance">${REASSURANCE[key]}</p>
+        <p class="premium-reassurance">${reassurance}</p>
       `;
     }
     card.innerHTML = `
@@ -408,8 +455,8 @@ function renderPlans(plans, status, oneclick) {
       <p class="rutina-hint premium-plan-tagline">${info.tagline}</p>
       <div class="premium-deal price-celebration">
         <span class="price-celebration-sparks" aria-hidden="true"></span>
-        <p class="premium-price-reference">${pitch?.comparison ? `<span>${pitch.comparisonLabel}</span><s>${clp.format(pitch.comparison)}</s>` : '<span>Precio actual</span>'}</p>
-        <span class="price-celebration-label">${key === 'monthly' ? '1 mes hoy por solo' : 'Hoy pagas solo'}</span>
+        <p class="premium-price-reference">${pitch?.comparison ? `<span>${pitch.comparisonLabel}</span><span class="premium-reference-value">${clp.format(pitch.comparison)}</span>` : `<span>${isAndroid ? 'Precio web de referencia' : 'Precio actual'}</span>`}</p>
+        <span class="price-celebration-label">${key === 'lifetime' ? 'Precio de por vida' : 'Precio por período'}</span>
         <p class="premium-price price-celebration-amount">${priceLine}</p>
         <span class="premium-pitch">${ICONS.sparkles} ${pitch?.badge || 'Acceso Premium'}</span>
         <span class="premium-pitch-caption premium-pitch-description">${pitch?.caption || 'Todas las experiencias Premium.'}</span>
@@ -419,11 +466,37 @@ function renderPlans(plans, status, oneclick) {
         </div>
       </div>
       ${buttonHTML}
-      <ul class="cuenta-list">
-        ${FEATURES.map((f) => `<li>✓ ${f}</li>`).join('')}
-      </ul>
+      <p class="premium-common-feature">Todas las funciones Premium incluidas.</p>
     `;
     wrap.appendChild(card);
+    for(const selector of ['.premium-plan-badge','h3','.premium-plan-tagline','.price-celebration-label','.premium-common-feature','button.cuenta-btn','.premium-price-reference','.premium-pitch','.premium-pitch-description','.premium-pitch-detail']) {
+      captureTrustedLabels(card.querySelector(selector));
+    }
+    // Reassurance may include a saved card type/last digits for current
+    // subscribers. Do not walk account payment data.
+    if(!isActiveAutoRenew && !disableForGooglePlay) captureTrustedLabels(card.querySelector('.premium-reassurance'));
+    const priceLabel=card.querySelector('.premium-price .cuenta-meta');
+    let previousPrice=priceLabel?.textContent;
+    const describe=() => {
+      if(!card.isConnected)return;
+      if(priceLabel && priceLabel.textContent===previousPrice){
+        const text=plan.days?`/ ${plan.days===365?tr('año','year'):plan.days+' '+tr('días','days')}`:tr('pago único','one-time payment');
+        priceLabel.textContent=text;previousPrice=text;
+      }
+      if(pitch){
+        if(pitch.comparison){
+          const label=card.querySelector('.premium-price-reference > span:first-child');
+          if(label)label.textContent=translatedPitchText(pitch.comparisonLabel);
+        }
+        const badge=card.querySelector('.premium-pitch');
+        if(badge)badge.innerHTML=ICONS.sparkles+' '+translatedPitchText(pitch.badge);
+        const caption=card.querySelector('.premium-pitch-description');
+        if(caption)caption.textContent=translatedPitchText(pitch.caption);
+        const detail=card.querySelector('.premium-pitch-detail > span');
+        if(detail && pitch.detail)detail.textContent=translatedPitchText(pitch.detail);
+      }
+    };
+    planCopyUpdates.push(describe);describe();
     if (!lifetimeActive && !isActiveAutoRenew && !disableForGooglePlay) {
       celebratePrice(card.querySelector('.price-celebration'));
     }
@@ -438,6 +511,15 @@ function renderPlans(plans, status, oneclick) {
   wrap.querySelectorAll('button[data-plan]').forEach((btn) => {
     btn.addEventListener('click', () => buyPlan(btn.dataset.plan, btn, activePlanKey));
   });
+  if (!viewed) {
+    // Count an actually viewable plan heading, not the network response or
+    // insertion of a card below the viewport. One per page, consent-gated.
+    stopPlanImpression = watchVisibleOffer([...wrap.querySelectorAll('.premium-plan h3')], () => {
+      if (signal('premium_viewed', originPlan) !== true) return false;
+      viewed = true;
+      return true;
+    });
+  }
   if (location.hash === '#plan-monthly' && !renderPlans._monthlyLinkHandled) {
     const monthly = document.getElementById('plan-monthly');
     if (monthly) {
@@ -730,16 +812,19 @@ async function loadContent() {
     hasSession ? premiumStatus().catch(() => null) : Promise.resolve(null),
     hasSession ? oneclickStatus().catch(() => null) : Promise.resolve(null),
   ]);
-  if (status) {
-    renderActiveBanner(status);
-    noteBackendPendingCouponStatus(status.has_pending_coupon);
-  }
+  renderActiveBanner(status);
+  if (status) noteBackendPendingCouponStatus(status.has_pending_coupon);
   if (plansResult.ok) {
     renderPlans(plansResult.plans, status, oneclick);
     return false;
   }
   const wrap = $('premium-plans');
-  if (wrap) wrap.innerHTML = '<p class="cuenta-empty">No pudimos cargar los planes ahora. Reintentá en unos segundos.</p>';
+  stopPlanImpression();
+  if (wrap) wrap.innerHTML = '<p class="cuenta-empty">No pudimos cargar los planes ahora. Reintenta en unos segundos.</p>';
+  $('plan-guide').hidden = true;
+  ++promotionVersion;
+  stopCampaignImpression();
+  $('coupon-highlight').hidden = true;
   const err = plansResult.err;
   return !!(err && (err.status === 0 || err.status >= 500));
 }

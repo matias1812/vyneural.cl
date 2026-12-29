@@ -45,6 +45,8 @@ import './marketing.css';
 import { marketingConsentPresentation } from './marketing-ui.js';
 import { wireAccountSections } from './ui/account-sections.js';
 import { LAST_SESSION_KEY, normalizeSnapshot, snapshotFromFrequency, snapshotHref, snapshotDuration } from './core/session-snapshot.js';
+import { translatedBreathingLabel as breathingLabel } from './core/breathing-language.js';
+import { tr } from './core/language.js';
 import {
   getMarketingProfile, requestMarketingConsent, revokeMarketingConsent,
 } from './api/marketing.js';
@@ -265,7 +267,7 @@ function renderSavedSessions(freqs) {
     return `${freqCoverSVG(f, 40)}
       <div class="cuenta-item-body">
         <b>${escapeHtml(f.name)}</b>
-        <small>${escapeHtml(snapshotDuration(snapshot.duration))} · ${formatHz(snapshot.base)} · ritmo ${formatHz(snapshot.beat)}${snapshot.ambient.length ? ` · ${snapshot.ambient.length} ambientes` : ''}</small>
+        <small>${escapeHtml(snapshot.duration?snapshotDuration(snapshot.duration):tr("Sin temporizador","No timer"))} · ${formatHz(snapshot.base)} · ${tr("ritmo","beat")} ${formatHz(snapshot.beat)}${snapshot.ambient.length ? ` · ${snapshot.ambient.length} ${tr("ambientes","ambient sounds")}` : ''}${snapshot.breathing ? ` · ${tr("Respiración","Breathing")}: ${escapeHtml(breathingLabel(snapshot.breathing))}` : ''}</small>
         <div class="account-saved-session-actions">
           <a class="cuenta-item-btn" href="${escapeHtml(snapshotHref(snapshot, { local }))}">Abrir sesión</a>
           <a class="cuenta-item-btn cuenta-item-btn-ghost" href="${escapeHtml(routineUrl)}">Añadir a itinerario</a>
@@ -281,7 +283,7 @@ function renderSavedSessions(freqs) {
     repeat.classList.toggle('hidden', !last);
     if (last) {
       repeat.href = `${local ? './index.html' : '/'}?repeat=1`;
-      repeat.textContent = `Preparar última sesión: ${last.name}`;
+      repeat.textContent = `${tr("Preparar última sesión","Prepare last session")}: ${last.name}`;
     }
   }
 }

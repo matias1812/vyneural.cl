@@ -41,7 +41,7 @@ const FAQ = {
     },
     {
       q: '¿Qué datos guarda mi cuenta? ¿Hay rastreo?',
-      a: 'Guardamos lo que vos creás: perfil, favoritos, frecuencias, alarmas, itinerarios y la suscripción de notificaciones. No hay publicidad, no hay rastreo entre sitios y podés pedir la baja de tus datos cuando quieras.',
+      a: 'Las funciones de cuenta guardan perfil, favoritos, frecuencias, alarmas, itinerarios y suscripciones de notificaciones. Las estadísticas de uso son opcionales y requieren tu autorización. Puedes consultar las opciones de privacidad.',
     },
     {
       q: 'Cambié mi contraseña y me cerró la sesión en otros dispositivos. ¿Por qué?',

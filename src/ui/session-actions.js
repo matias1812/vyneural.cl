@@ -4,6 +4,10 @@ import { createFrequency } from '../api/frequencies.js';
 import { isPremiumUser, openPremiumRequired } from './premium-gate.js';
 import { errorDetail } from './auth.js';
 import { snapshotDuration, snapshotFrequencyPayload, snapshotHref } from '../core/session-snapshot.js';
+import { translatedBreathingLabel as breathingLabel } from '../core/breathing-language.js';
+import { tr } from '../core/language.js';
+import { captureTrustedLabels } from './language-ui.js';
+const durationText=seconds=>seconds?snapshotDuration(seconds):tr('Sin temporizador','No timer');
 import './session-actions.css';
 
 export function wireSessionActions({ capture, repeat, onSaved, notify }) {
@@ -24,6 +28,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
     dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     document.body.append(dialog);
+    captureTrustedLabels(dialog);
     return dialog;
   };
 
@@ -34,7 +39,8 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
     const url = snapshotHref(snapshot, { absolute: true, shareId });
     const measure = sessionSignal();
     const recordShare = method => { if (shareId) measure('session_shared', method, '', shareId); };
-    const message = `Te comparto mi sesión de Vyneural: ${snapshot.name} (${snapshotDuration(snapshot.duration)}). ${url}`;
+    const breathing = snapshot.breathing ? ` · ${tr("Respiración","Breathing")}: ${breathingLabel(snapshot.breathing)}` : '';
+    const message = `${tr("Te comparto mi sesión de Vyneural","My Vyneural session")}: ${snapshot.name} (${durationText(snapshot.duration)}${breathing}). ${url}`;
     if (!shareDialog) {
       shareDialog = makeDialog('Compartir sesión', `
         <p class="session-dialog-description"></p>
@@ -43,7 +49,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
         <button type="button" class="cuenta-btn cuenta-btn-ghost" data-system-share hidden>Más opciones</button>
         <small>Quien reciba el enlace puede abrir la configuración y empezar cuando quiera.</small>`);
     }
-    shareDialog.querySelector('.session-dialog-description').textContent = `${snapshot.name} · ${snapshotDuration(snapshot.duration)} · ${snapshot.base} Hz / ${snapshot.beat} Hz · ${snapshot.ambient.length ? `${snapshot.ambient.length} ambientes` : 'Sin ambientes'}`;
+    shareDialog.querySelector('.session-dialog-description').textContent = `${snapshot.name} · ${durationText(snapshot.duration)} · ${snapshot.base} Hz / ${snapshot.beat} Hz · ${snapshot.ambient.length ? `${snapshot.ambient.length} ${tr('ambientes','ambient sounds')}` : tr('Sin ambientes','No ambient sounds')}${breathing}`;
     const whatsapp = shareDialog.querySelector('.session-dialog-whatsapp');
     whatsapp.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
     whatsapp.onclick = () => recordShare('session_whatsapp');
@@ -52,15 +58,15 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
       try {
         await navigator.clipboard.writeText(url);
         recordShare('session_copy');
-        notify('Enlace de sesión copiado');
+        notify(tr('Enlace de sesión copiado','Session link copied'));
         shareDialog.close();
-      } catch { window.prompt('Copia este enlace:', url); }
+      } catch { window.prompt(tr('Copia este enlace:','Copy this link:'), url); }
     };
     const system = shareDialog.querySelector('[data-system-share]');
     system.hidden = typeof navigator.share !== 'function';
     system.onclick = async () => {
       try {
-        await navigator.share({ title: 'Sesión Vyneural', text: message.replace(url, '').trim(), url });
+        await navigator.share({ title: tr('Sesión Vyneural','Vyneural session'), text: message.replace(url, '').trim(), url });
         recordShare('session_native');
         shareDialog.close();
       }
@@ -78,7 +84,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
     const measure = sessionSignal();
     const premium = await isPremiumUser();
     if (authRevision !== revision || !getAccessToken()) return;
-    if (!premium) { openPremiumRequired('Guardar varias sesiones y sincronizarlas es parte de Vyneural Premium.'); return; }
+    if (!premium) { openPremiumRequired(tr('Guardar varias sesiones y sincronizarlas es parte de Vyneural Premium.','Save and sync multiple sessions with Vyneural Premium.')); return; }
     if (!saveDialog) {
       saveDialog = makeDialog('Guardar sesión', `
         <p class="session-dialog-description">Guarda esta mezcla en tu cuenta para repetirla o añadirla a un itinerario.</p>
@@ -94,7 +100,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
     form.onsubmit = async event => {
       event.preventDefault();
       if (button.disabled) return;
-      if (authRevision !== revision || !getAccessToken()) { saveDialog.close(); notify('Vuelve a abrir Guardar sesión con tu cuenta actual.'); return; }
+      if (authRevision !== revision || !getAccessToken()) { saveDialog.close(); notify(tr('Vuelve a abrir Guardar sesión con tu cuenta actual.','Reopen Save session using your current account.')); return; }
       const body = snapshotFrequencyPayload(snapshot, input.value.trim());
       if (!body) return;
       button.disabled = true;
@@ -103,10 +109,10 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
         await createFrequency(body);
         measure('session_saved', 'session_save');
         saveDialog.close();
-        notify('Sesión guardada en Mi cuenta');
+        notify(tr('Sesión guardada en Mi cuenta','Session saved in My account'));
         onSaved?.();
       } catch (err) {
-        error.textContent = errorDetail(err, 'No pudimos guardar la sesión. Reintenta.');
+        error.textContent = errorDetail(err, tr('No pudimos guardar la sesión. Reintenta.','Your session could not be saved. Try again.'));
         error.classList.remove('hidden');
       } finally { button.disabled = false; }
     };
@@ -123,8 +129,8 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
       if (repeatButton) repeatButton.disabled = busy || !last;
       if (!hint) return;
       hint.hidden = !active && !last;
-      hint.textContent = active ? `Sesión preparada: ${active.name} · ${snapshotDuration(active.duration)}`
-        : last ? `Última sesión: ${last.name} · ${snapshotDuration(last.duration)}` : '';
+      hint.textContent = active ? `${tr("Sesión preparada","Session ready")}: ${active.name} · ${durationText(active.duration)}`
+        : last ? `${tr("Última sesión","Last session")}: ${last.name} · ${durationText(last.duration)}` : '';
     },
   };
 }

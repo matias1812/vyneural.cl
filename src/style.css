@@ -2386,70 +2386,100 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
-/* ---------------------------------------------------------------- Modo inmersivo (pantalla completa) */
-/* En inmersivo solo se ven las gotas: se ocultan las secciones fuera del
-   wrap (y el aviso de cookies) para que no se pueda desplazar nada estando
-   a pantalla completa. */
+/* ---------------------------------------------------------------- Modo inmersivo */
+html.vy-immersive, body.immersive { overflow: hidden; }
 body.immersive .site-nav,
-body.immersive .hero,
-body.immersive section.panel:not(.visual-panel),
+body.immersive .wrap > :not(.visual-panel):not(.controls),
 body.immersive #cookie-banner,
+body.immersive .site-footer,
 body.immersive .info,
 body.immersive .final-cta,
-body.immersive .comments-section,
-body.immersive .site-footer {
-  display: none;
-}
+body.immersive .comments-section { display: none !important; }
 
-body.immersive {
-  overflow: hidden;
-}
-
-/* En inmersivo todo cabe en una pantalla, sin scroll vertical: el
-   visualizador ocupa el ancho disponible y los controles van en una
-   columna fija a la derecha, aprovechando el espacio horizontal. */
 body.immersive .wrap {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   max-width: 1600px;
-  min-height: 100vh;
-  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(8px, var(--safe-top, 0px), env(safe-area-inset-top, 0px))
+    max(8px, var(--safe-right, 0px), env(safe-area-inset-right, 0px))
+    max(8px, var(--safe-bottom, 0px), env(safe-area-inset-bottom, 0px))
+    max(8px, var(--safe-left, 0px), env(safe-area-inset-left, 0px));
+  background: var(--bg);
   display: flex;
   align-items: stretch;
-  gap: 20px;
-  padding: 20px;
+  gap: 12px;
 }
-
 body.immersive .visual-panel {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-bottom: 0;
   display: flex;
   flex-direction: column;
-}
-
-body.immersive .visualizer-wrap {
-  /* En inmersivo el contenedor del lienzo (con su barra flotante) es el que
-     estira para llenar el panel; el canvas ocupa todo su espacio. */
   flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+body.immersive .visualizer-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 145px;
   display: flex;
 }
-
-body.immersive .visual-panel #visualizer {
-  /* flex-basis 0: el canvas no usa su tamaño intrínseco (aspect-ratio del
-     atributo width/height), solo ocupa el espacio sobrante del panel. */
+body.immersive #visualizer {
   flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
-  height: auto;
+  height: 100%;
 }
-
-body.immersive .controls {
-  flex: 0 0 460px;
-  max-width: 460px;
-  margin: 0;
-  justify-content: center;
+body.immersive .visual-session-details {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-height: 53%;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 4px 2px 2px;
 }
-
+body.immersive .controls {
+  flex: 0 0 clamp(280px, 32vw, 420px);
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  justify-content: start;
+}
+#immersive-timer { display: none; }
+body.immersive #immersive-timer:not([hidden]) {
+  display: inline-block;
+  color: #d6c7ff;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+body.immersive .session-action-strip { margin: 6px 0 0; gap: 5px; }
+body.immersive .session-action-strip button { min-height: 44px; padding: 5px; }
+body.immersive .session-action-strip button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+body.immersive .session-snapshot-hint { margin: 4px 0 0; line-height: 1.25; }
+body.immersive .status {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 9px;
+  margin: 0 0 4px;
+  padding: 2px 4px;
+}
+body.immersive #status-name { min-width: 0; overflow-wrap: anywhere; }
+body.immersive .status-state { white-space: nowrap; }
+body.immersive .more-menu { max-height: max(90px, calc(100dvh - 90px - var(--safe-top, 0px) - var(--safe-bottom, 0px))); overflow: auto; }
+body.immersive .session-action-dialog { overflow-y: auto; }
 /* ---------------------------------------------------------------- Inicio rápido */
 .quick-card {
   position: relative;
@@ -2731,110 +2761,48 @@ body.immersive .controls {
   width: 100%;
 }
 
-/* Teléfono y tablet: en pantalla completa solo las gotas, sin controles ni
-   ajustes. El visualizador llena la pantalla en cualquier orientación
-   (vertical u horizontal) y los botones esenciales —play, compartir,
-   volumen— quedan sobre el lienzo. El botón de salir sigue visible en la
-   esquina. Se aplica a todo dispositivo táctil (no solo a los estrechos):
-   un teléfono apaisado mide 844-932px de ancho y quedaría con el layout de
-   escritorio (columna de controles) si solo se mirara el ancho. */
-@media (max-width: 900px), (hover: none) and (pointer: coarse) {
-  body.immersive .wrap {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    max-width: none;
-    margin: 0;
-    gap: 0;
-    padding: 0;
-  }
-  body.immersive .controls {
-    display: none;
-  }
-  body.immersive .visual-panel {
-    flex: 1 1 0;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-  }
-  body.immersive .visualizer-wrap {
-    flex: 1 1 0;
-    min-height: 0;
-  }
-  body.immersive .visual-panel #visualizer {
-    flex: 1 1 0;
-    min-height: 0;
-    border-radius: 0;
-  }
+/* On phones/tablets the details stay in a compact area underneath, or to
+   the right in landscape, so rotating never replaces or covers the drops. */
+@media (max-width: 900px), (hover: none) and (pointer: coarse), (max-height: 640px) {
+  body.immersive .wrap { gap: 0; }
+  body.immersive .controls,
   body.immersive .visual-panel .legend,
-  body.immersive .visual-panel .status {
-    display: none;
+  body.immersive #status-freqs,
+  body.immersive #breathing-configure { display: none; }
+  body.immersive .visual-session-details { max-height: 54%; }
+}
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 640px),
+       (orientation: landscape) and (min-width: 540px) and (hover: none) and (pointer: coarse) {
+  body.immersive .visual-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 38%);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
   }
+  body.immersive .visualizer-wrap { min-height: 0; }
+  body.immersive .visual-session-details { max-height: none; padding: 2px; }
+  body.immersive .session-action-strip button { min-height: 44px; font-size: .72rem; gap: .2rem; }
+  body.immersive .session-action-strip button > span:first-child { font-size: .95rem; }
+  body.immersive .session-action-strip small { font-size: .62rem; }
 }
-
-/* ---------------------------------------------------------------- Aviso de girar el teléfono
-   En pantalla completa las gotas se disfrutan en vertical: si el teléfono
-   está apaisado se muestra un aviso que tapa el lienzo hasta volver a
-   ponerlo de pie. En escritorio o en vertical nunca aparece. */
-.rotate-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #0b0d1a;
-  padding: 24px;
-  text-align: center;
+/* Controls belong to the canvas column (not the details pane). Five distinct
+   44px targets fit the smallest supported mobile canvas. */
+body .visualizer-wrap .fs-btn,
+body .visualizer-wrap .hist-btn,
+body .visualizer-wrap .alarm-btn,
+body .visualizer-wrap .lamp-color-btn,
+body .visualizer-wrap .more-btn { width: 44px; height: 44px; top: 8px; z-index: 6; }
+body .visualizer-wrap .hist-btn { left: 8px; }
+body .visualizer-wrap .alarm-btn { left: 56px; }
+body .visualizer-wrap .lamp-color-btn { left: 104px; }
+body .visualizer-wrap .fs-btn { right: 8px; }
+body .visualizer-wrap .more-btn { right: 56px; }
+body .visualizer-wrap .more-menu { top: 56px; right: 8px; max-width: calc(100% - 16px); min-width: min(220px, calc(100% - 16px)); }
+.visualizer-wrap :is(button, input):focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .visualizer-wrap :is(button, input) { transition: none; }
+  .visualizer-wrap .icon-btn:hover, .visualizer-wrap .icon-btn:active { transform: none; }
 }
-
-.rotate-card {
-  max-width: 300px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.rotate-ico {
-  width: 64px;
-  height: 64px;
-  color: var(--accent);
-  animation: rotateHint 2.2s ease-in-out infinite;
-}
-
-.rotate-title {
-  margin: 8px 0 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.rotate-text {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--text-dim);
-}
-
-@keyframes rotateHint {
-  0%,
-  20% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(90deg);
-  }
-  80%,
-  100% {
-    transform: rotate(90deg);
-  }
-}
-
 /* ---------------------------------------------------------------- Controles sobre las gotas
    Play abajo a la derecha, compartir abajo a la izquierda y volumen a su
    derecha: cada uno por separado, directamente sobre el lienzo. En el modo
@@ -2884,7 +2852,7 @@ body.immersive .controls {
 /* En pantallas chicas el volumen se encoge y reserva sitio a la derecha
    para el play, de modo que los tres controles nunca se solapan ni se sale
    el %. El slider cede espacio antes que el label. */
-@media (max-width: 560px) {
+@media (max-width: 560px), (orientation: landscape) and (max-height: 640px), (hover: none) and (pointer: coarse) {
   .ov-volume {
     left: 66px;
     right: 66px;

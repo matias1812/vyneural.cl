@@ -1,4 +1,5 @@
 import { getAccessToken, request } from './api/client.js';
+import { secureUuid } from './core/secure-uuid.js';
 
 // First-party usage, only after explicit statistics consent. A device UUID is
 // not an account credential. Never attach queued anonymous events to an account.
@@ -36,8 +37,8 @@ function deviceId() {
   try {
     const saved = localStorage.getItem(DEVICE_KEY);
     if (saved && uuid.test(saved)) return saved;
-    if (!crypto.randomUUID) return null;
-    const fresh = crypto.randomUUID();
+    const fresh = secureUuid();
+    if (!fresh) return null;
     localStorage.setItem(DEVICE_KEY, fresh);
     return fresh;
   } catch { return null; }
@@ -97,21 +98,21 @@ function invalidIndexes(error, size) {
 }
 const AUDIO_KINDS=new Set(['started','heartbeat','paused','resumed','completed','stopped']);
 export function sessionSignal() {
-  let user=owner(), segment=null;
+  let user=owner(), segment=null, rotated=false;
   return (kind,source,plan,session,seconds=0)=>{
     const current=owner();
     if(current!==user){
       // Never associate the same playback ID across identities. The interval
       // spanning login/logout cannot be attributed precisely, so do not guess
       // its seconds. Resume measurement immediately under a fresh segment.
-      user=current;segment=crypto.randomUUID?.()||null;mark({accountSwitches:1});
+      user=current;rotated=true;segment=secureUuid();mark({accountSwitches:1});
       if(segment&&AUDIO_KINDS.has(kind)){
         signal('started',source,'',segment,0);
         if(kind==='paused'||kind==='stopped'||kind==='completed')signal(kind,source,plan,segment,0);
       }
       return;
     }
-    if(segment&&!AUDIO_KINDS.has(kind))return; // no cross-identity link attribution
+    if(rotated&&(!segment||!AUDIO_KINDS.has(kind)))return; // no cross-identity link attribution
     signal(kind,source,plan,segment||session,seconds);
   };
 }
@@ -203,10 +204,10 @@ export function signal(kind,source,plan='',session=null,seconds=0) {
         (!accountSignalAllowed(kind, source) || plan !== '' || session !== null || seconds !== 0)) return;
     if (kind === 'playback_start_failed' &&
         (!playbackStartFailureAllowed(source) || plan !== '' || session !== null || seconds !== 0)) return;
-    const device=deviceId();if(!device||!crypto.randomUUID)return;
+    const device=deviceId();if(!device)return;
     const platform=window.AndroidBridge||window.AndroidBridgeNative?'android':matchMedia('(display-mode: standalone)').matches?'pwa':'web';
     if(session&&!uuid.test(session)){mark({invalid:1});return;}
-    const event_id=crypto.randomUUID();
+    const event_id=secureUuid();if(!event_id)return;
     const event={event_id,session:session||event_id,at:new Date().toISOString(),kind,source,platform,plan,
       seconds:Math.max(0,Math.min(86400,Math.floor(Number.isFinite(seconds)?seconds:0)))};
     const queue=read(device);
@@ -255,6 +256,14 @@ export function initActivityTracking(){
 }
 document.addEventListener('vyneural:cookie-consent-changed',onConsentChanged);
 window.addEventListener('online',flush);
+// MainActivity delivers this explicit native resume callback because a
+// WebView restored from the launcher/task switcher may not emit visibilitychange.
+// Still require a visible document for activityPing; audio has its own clock.
+window.addEventListener('vyneural:resumed',()=>{
+  if(typeof window.AndroidBridgeNative?.postMessage!=='function')return;
+  activityPing();
+  void flush();
+});
 window.addEventListener('pagehide',flush);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flush();});
 setInterval(flush,30000);
