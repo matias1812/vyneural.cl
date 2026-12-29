@@ -1,6 +1,7 @@
 import { get, put, del } from './api/client.js';
 import './growth.css';
 import { buildCrmReview } from './crm-review.js';
+import { buildFunnelOverview } from './funnel-overview.js';
 
 let version = 0;
 const count = n => n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString('es-CL');
@@ -102,6 +103,37 @@ function renderGrowth(root, data, days) {
   note('Últimos ' + days + ' días · Chile · Actividad de visitantes y cuentas con estadísticas consentidas. Pagos autorizados de todos los canales.',intro).setAttribute('role','status');
   add('span','Medición y registros reales',intro,'admin-growth-badge');
 
+  const funnelPanel = add('section','',root,'admin-funnel-overview');
+  funnelPanel.setAttribute('aria-labelledby','admin-funnel-title');
+  add('h3','Embudo de crecimiento',funnelPanel).id='admin-funnel-title';
+  note('Tres etapas para orientar decisiones, no un seguimiento individual.',funnelPanel);
+  const funnelGrid = add('div','',funnelPanel,'admin-funnel-grid');
+  for (const stage of buildFunnelOverview(data)) {
+    const card=add('article','',funnelGrid,'admin-funnel-card');
+    card.dataset.stage=stage.id;
+    card.setAttribute('aria-label',stage.label+' · '+stage.title);
+    add('small',stage.label,card,'admin-funnel-label');
+    add('h4',stage.title,card);
+    const rows=add('dl','',card,'admin-funnel-metrics');
+    for (const metric of stage.metrics) {
+      const row=add('div','',rows);
+      add('dt',metric.label,row);
+      add('dd',count(metric.value),row);
+    }
+    note(stage.action,card);
+    const jump=add('button','Ver detalle',card,'admin-crm-review-jump');
+    jump.type='button';
+    jump.setAttribute('aria-label','Ver detalle: '+stage.title);
+    jump.addEventListener('click',()=>{
+      const heading=root.querySelector('[data-funnel-target="'+stage.target+'"] .admin-report-section-heading h3');
+      if(!heading)return;
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
+  note('Las señales pueden solaparse. Actividad medida solo con consentimiento; altas y compras son registros reales. No se dividen entre sí ni prueban conversiones atribuibles a una campaña. — = sin dato; 0 = ninguno registrado.',funnelPanel);
+
   // Self-contained operational review. This is an interpretation of current
   // aggregate data, not automated customer targeting or messaging.
   const review = add('section','',root,'admin-crm-review');
@@ -142,6 +174,7 @@ function renderGrowth(root, data, days) {
 
 
   const overview = section('Audiencia y actividad','01 / Descubrimiento');
+  overview.dataset.funnelTarget='audience';
   kpis([
     ['Visitantes medidos',count(data.visitors),'Identidades consentidas con actividad'],
     ['Oyentes',count(data.listeners),'Identidades con escucha efectiva'],
@@ -169,6 +202,7 @@ function renderGrowth(root, data, days) {
   } else note('Desglose de audiencia por tipo y plataforma aún no disponible en este servidor. El guion no equivale a cero.',overview);
 
   const engagement=section('Escucha y retención','02 / Uso efectivo');
+  engagement.dataset.funnelTarget='engagement';
   group('Escucha',{Oyentes:count(data.listeners),Sesiones:count(data.sessions),Completadas:count(data.completed),
     Tiempo:duration(data.seconds),Promedio:duration(data.avg),Mediana:duration(data.median),
     'Sesiones por oyente':count(data.frequency),'Hoy':count(data.active?.[1]),'7 días':count(data.active?.[7]),'30 días':count(data.active?.[30])},engagement);
@@ -396,6 +430,7 @@ function renderGrowth(root, data, days) {
   } else note('La medición de sesiones compartidas y repetidas aún no está disponible en este servidor.',sharing);
 
   const commerce=section('Oferta, pagos e ingresos','05 / Negocio');
+  commerce.dataset.funnelTarget='commerce';
   const signal=key=>data.funnel?count(f[key]??0):'—';
   const commerceSignals=group('De la oferta al pago · señales de intención',{
     Altas:count(data.registrations),'Ven oferta':signal('offer_viewed'),'Abren oferta':signal('offer_clicked'),

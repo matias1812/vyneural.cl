@@ -6162,3 +6162,16 @@ label.it-step-notify-sub {
   color: var(--text-dim);
   margin: 0 0 8px;
 }
+
+/* A quiet next step on educational pages, not another modal or paywall. */
+.journey-next {font-size:.9rem;line-height:1.55;margin-block:.8rem 0;color:inherit}
+.journey-next a {color:#c4b5fd;text-underline-offset:.2em;overflow-wrap:anywhere}
+.journey-next a:focus-visible {outline:2px solid #c4b5fd;outline-offset:3px}
+
+.funnel-guide .hero-cta {display:inline-flex;justify-content:center;align-items:center;min-height:44px;max-width:100%;padding:.8rem 1.35rem;border-radius:999px;background:linear-gradient(135deg,#a78bfa,#6366f1);color:#fff;font-weight:700;text-decoration:none;text-align:center;}
+.funnel-guide .hero-cta:hover {filter:brightness(1.08);}
+.funnel-guide .hero-cta:focus-visible {outline:2px solid #c4b5fd;outline-offset:4px;}
+
+/* Give the routine sign-in action the same readable, touch-safe CTA as account. */
+#rutina-auth-gate-login {display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:.75rem 1.25rem;border:0;border-radius:999px;background:linear-gradient(135deg,#a78bfa,#6366f1);color:#fff;font:inherit;font-weight:700;text-align:center;cursor:pointer;}
+#rutina-auth-gate-login:focus-visible {outline:2px solid #c4b5fd;outline-offset:3px;}

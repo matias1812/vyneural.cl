@@ -21,7 +21,7 @@ if screens: Path(screens).mkdir(parents=True,exist_ok=True)
 
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--allow-file-access-from-files','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
- def context(pagepath='index.html',lang=None,native=False,signed=False,width=390):
+ def context(pagepath='index.html',lang=None,native=False,signed=False,width=390,experienced=False):
   ctx=b.new_context(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce')
   writes=[];errors=[]
   def route(r):
@@ -38,6 +38,7 @@ with sync_playwright() as p:
     localStorage.setItem('vyneural-cookie-no-reminder-v3','1');sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');
     for(const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
   }catch{}"""
+  if experienced:js+="localStorage.setItem('ob-history-v1',JSON.stringify([{id:'meditacion',name:'Meditación',band:'theta',min:1,seconds:60,ts:Date.now()-86400000}]));"
   if lang:js+=f"if(!localStorage.getItem('vyneural-ui-language-v1'))localStorage.setItem('vyneural-ui-language-v1',{json.dumps(lang)});"
   if signed:js+="localStorage.setItem('vyneural_access_token','synthetic-access');"
   if native:js+="""window.AndroidBridgeNative={getVersion:()=> 'test',getPlatformInfo:()=>JSON.stringify({platform:'android'}),postMessage:raw=>{
@@ -62,6 +63,8 @@ with sync_playwright() as p:
  def switch(page,lang):
   page.locator('.vy-language-toggle').click()
   page.wait_for_function("document.documentElement.dataset.uiLanguage === "+json.dumps(lang))
+  assert page.locator('.vy-language-toggle').inner_text().replace('\n','').replace(' ','')=='ES/EN'
+  assert page.locator('.vy-language-toggle').bounding_box()['height']>=44
   assert page.evaluate("localStorage.getItem('vyneural-ui-language-v1')")==lang
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
  def screenshot(page,name):
@@ -71,7 +74,7 @@ with sync_playwright() as p:
   return {k:v for k,v in state.items() if k!='timeLeft'}
  # Language switching while actually playing never resets transport or
  # breathing; preset IDs and names used in persistence remain unchanged.
- ctx,page,writes,errors=context()
+ ctx,page,writes,errors=context(experienced=True)
  assert page.locator('.hero h1').inner_text().startswith('Duerme')
  switch(page,'en')
  assert page.locator('.hero h1').inner_text()=='Sleep, meditate and focus with sound'
@@ -79,8 +82,8 @@ with sync_playwright() as p:
  assert page.get_by_text('26 free presets',exact=True).is_visible()
  assert page.get_by_text('On your device',exact=True).is_visible()
  page.locator('#idle-premium:visible').wait_for()
- assert 'Difference vs 12 monthly payments' in page.locator('#idle-premium').inner_text()
- assert '365 days' in page.locator('#idle-premium').inner_text() and '360 days' in page.locator('#idle-premium').inner_text()
+ assert 'Your routine, your way' in page.locator('#idle-premium').inner_text()
+ assert '30 days' in page.locator('#idle-premium').inner_text() and 'Compare plans' in page.locator('#idle-premium').inner_text()
  assert page.locator('.card[data-id=especial-432] .card-name').text_content()=='432 Hz · Rest'
  assert page.locator('.card[data-id=solfeggio528] .card-desc').text_content().endswith('No proven specific effects.')
  screenshot(page,'en-home-mobile.png')
@@ -126,7 +129,12 @@ with sync_playwright() as p:
  page.locator('#auth-close').click()
  page.goto(url+'/rutina.html',wait_until='domcontentloaded');ready(page)
  assert page.locator('main h1').inner_text()=='Organize your week.'
- assert page.locator('#rutina-auth-gate-login').inner_text()=='Sign in / Create account'
+ page.locator('#rutina-auth-gate-login').scroll_into_view_if_needed()
+ assert page.locator('#rutina-auth-gate-login').is_visible()
+ assert page.locator('#rutina-auth-gate-login').inner_text()=='Sign in / Create account',repr(page.locator('#rutina-auth-gate-login').inner_text())
+ assert page.locator('#rutina-auth-gate-login').bounding_box()['height']>=44
+ page.locator('#rutina-auth-gate-login').click();assert page.locator('#auth-title').inner_text()=='Sign in'
+ page.locator('#auth-close').click()
  page.goto(url+'/beneficios.html',wait_until='domcontentloaded');ready(page)
  english=page.locator('main h1').inner_text()
  switch(page,'es');spanish=page.locator('main h1').inner_text();assert english!=spanish,(english,spanish)

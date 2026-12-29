@@ -342,3 +342,21 @@
 .admin-crm-review :is(.admin-crm-review-more,.admin-crm-review-method) {padding:.55rem .7rem;background:#161a2d;}
 .admin-crm-review :is(.admin-crm-review-more,.admin-crm-review-method)>summary {font-size:.82rem;}
 @media (max-width:680px){.admin-crm-review-grid {grid-template-columns:minmax(0,1fr);}.admin-crm-review-card dl {font-size:.81rem;}}
+
+/* Funnel overview: separate populations and keep the detailed report intact. */
+.admin-funnel-overview {display:grid;min-width:0;gap:.65rem;padding:clamp(.75rem,2vw,1.15rem);border:1px solid #4d4770;border-radius:15px;background:linear-gradient(140deg,#22213c,#151a2c);}
+.admin-funnel-overview>h3,.admin-funnel-overview>p {margin:0;}
+.admin-funnel-overview>h3 {color:#eee9ff;font-size:clamp(1.05rem,2vw,1.25rem);}
+.admin-funnel-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;}
+.admin-funnel-card {min-width:0;display:flex;flex-direction:column;gap:.55rem;padding:.85rem;border:1px solid #41435f;border-radius:12px;background:#14192d;}
+.admin-funnel-card h4 {margin:0;color:#eee9ff;font-size:1.04rem;}
+.admin-funnel-label {color:#c4b5fd;font-size:.72rem;font-weight:700;letter-spacing:.12em;}
+.admin-funnel-card[data-stage="mofu"] .admin-funnel-label {color:#9fe3d9;}
+.admin-funnel-card[data-stage="bofu"] .admin-funnel-label {color:#ffda9e;}
+.admin-funnel-metrics {margin:0;display:grid;gap:.35rem;font-size:.8rem;color:#c7cde0;}
+.admin-funnel-metrics div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.4rem;}
+.admin-funnel-metrics dt {overflow-wrap:anywhere;}
+.admin-funnel-metrics dd {margin:0;color:#f4eeff;font-weight:700;font-variant-numeric:tabular-nums;}
+.admin-funnel-card p {margin:0;font-size:.79rem;line-height:1.45;}
+.admin-funnel-card button:focus-visible {outline:2px solid #c4b5fd;outline-offset:3px;}
+@media(max-width:760px){.admin-funnel-grid{grid-template-columns:minmax(0,1fr);}}

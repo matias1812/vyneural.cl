@@ -94,6 +94,7 @@ import { sessionSignal, playbackStartFailed } from './engagement.js';
 import { secureUuid } from './core/secure-uuid.js';
 import { canRollbackNewStart, createPlaybackStartFailureReporter, nativePlayRefused } from './core/playback-start-reliability.js';
 import { showProgress, showIdleOffer } from './progress.js';
+import { automaticOfferEligible } from './core/funnel-eligibility.js';
 import { setSessionActive } from './session-promotion.js';
 import { showWelcomeOffer, idleForWelcome } from './ui/welcome-offer.js';
 import { isPremiumUser, invalidatePremiumCache, openPremiumRequired } from './ui/premium-gate.js';
@@ -855,6 +856,11 @@ const breathingGuide = wireBreathing({
 const LS_SESSION = 'ob-session-v1';
 const LS_FAVS = 'ob-favs-v1';
 const LS_HISTORY = 'ob-history-v1';
+function canShowAutomaticOffer() {
+  return automaticOfferEligible(sanitizeHistory(lsGet(LS_HISTORY, [])),
+    Boolean(window.AndroidBridge || window.AndroidBridgeNative));
+}
+
 
 function lsGet(key, fallback) {
   try {
@@ -1502,7 +1508,7 @@ function stop(withSummary) {
   const summary = withSummary ? captureSessionSummary() : null;
   recordHistory();
   setSessionActive(false);
-  void showIdleOffer(isPremiumUser);
+  void showIdleOffer(isPremiumUser, canShowAutomaticOffer());
   saveSession();
   // Cierre sincronizado (P31): audio, UI, MediaSession, timer y registro de
   // eventos quedan alineados; nunca dejan MediaSession en 'playing' con la
@@ -6071,11 +6077,13 @@ if (normalEntry) {
   const continueToQuickstart = () => {
     if (quickstartOnEntry && isIdle() && idleForWelcome()) showQuickstart();
   };
-  void showWelcomeOffer({ premium: isPremiumUser, isIdle, onDismiss: continueToQuickstart })
-    .then(shown => { if (shown === false) continueToQuickstart(); });
+  if (window.AndroidBridge || window.AndroidBridgeNative) {
+    void showWelcomeOffer({ premium: isPremiumUser, isIdle, onDismiss: continueToQuickstart })
+      .then(shown => { if (shown === false) continueToQuickstart(); });
+  } else continueToQuickstart();
 }
-void showIdleOffer(isPremiumUser);
-document.addEventListener('vyneural:auth', () => void showIdleOffer(isPremiumUser));
+void showIdleOffer(isPremiumUser, canShowAutomaticOffer());
+document.addEventListener('vyneural:auth', () => void showIdleOffer(isPremiumUser, canShowAutomaticOffer()));
 
 // Presentation-only update: no reload, retune, auth change or session restart.
 onLanguageChange(() => {

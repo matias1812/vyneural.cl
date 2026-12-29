@@ -197,6 +197,20 @@ def test_new_dashboard(page, growth, out=None):
  page.evaluate('window.scrollTo(0,0)')
  if out: page.screenshot(path=out,full_page=False)
 
+def test_funnel_overview(page,growth,full=False,out=None):
+ panel=growth.locator('.admin-funnel-overview')
+ panel.get_by_role('heading',name='Embudo de crecimiento').wait_for()
+ for name, expected in [('tofu',['5','3','2' if full else '—']),('mofu',['3','1' if full else '—','1']),('bofu',['0','0','0'])]:
+  card=panel.locator('[data-stage="'+name+'"]')
+  assert card.locator('dd').all_text_contents()==expected,(name,card.locator('dd').all_text_contents())
+ for stage,heading in [('tofu','Audiencia y actividad'),('mofu','Escucha y retención'),('bofu','Oferta, pagos e ingresos')]:
+  panel.locator('[data-stage="'+stage+'"] button').click()
+  assert page.evaluate('document.activeElement.textContent')==heading
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+ if out:
+  panel.scroll_into_view_if_needed()
+  page.screenshot(path=out)
+
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  ctx=b.new_context(viewport={'width':1440,'height':900},service_workers='block',accept_downloads=True)
@@ -217,6 +231,7 @@ with sync_playwright() as p:
  page=ctx.new_page();page_errors=[];page.on('pageerror',lambda error:page_errors.append(str(error)));page.goto(url+'/admin.html');growth=page.locator('#growth-report')
  growth.get_by_role('heading',name='Audiencia consentida').wait_for()
  assert growth.get_by_text('Visitantes únicos',exact=True).is_visible()
+ test_funnel_overview(page,growth)
  assert growth.get_by_role('heading',name='Android',exact=True).is_visible()
  assert growth.get_by_text('Oyentes sin cuenta',exact=True).is_visible()
  page.locator('a[data-admin-view="users"]').click();row=page.locator('.admin-user-row').first;row.wait_for();text=row.inner_text()
@@ -235,6 +250,7 @@ with sync_playwright() as p:
  out=os.environ.get('ADMIN_SCREENSHOT_DIR')
  if out:Path(out).mkdir(parents=True,exist_ok=True)
  test_new_dashboard(page,growth,str(Path(out)/'admin-desktop.png') if out else None)
+ test_funnel_overview(page,growth,full=True,out=str(Path(out)/'admin-funnel-desktop.png') if out else None)
  old_invites=growth.locator('.admin-invite-analytics')
  assert old_invites.get_by_text('El desglose de invitaciones por ubicación todavía no está disponible',exact=False).is_visible()
  assert not old_invites.locator('.admin-invite-card').count()
@@ -294,6 +310,7 @@ with sync_playwright() as p:
  mobile=b.new_context(viewport={'width':360,'height':800},service_workers='block',reduced_motion='reduce')
  mobile.route('**/*',intercept);phone=mobile.new_page();phone.goto(url+'/admin.html')
  test_new_dashboard(phone,phone.locator('#growth-report'),str(Path(out)/'admin-mobile.png') if out else None)
+ test_funnel_overview(phone,phone.locator('#growth-report'),full=True,out=str(Path(out)/'admin-funnel-mobile.png') if out else None)
  test_invites(phone,phone.locator('#growth-report'),out=str(Path(out)/'admin-cta-mobile.png') if out else None)
  test_reliability(phone,phone.locator('#growth-report'),out=str(Path(out)/'admin-reliability-mobile.png') if out else None)
  test_crm_review(phone,phone.locator('#growth-report'),str(Path(out)/'admin-crm-review-mobile.png') if out else None)

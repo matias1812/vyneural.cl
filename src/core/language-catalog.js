@@ -31,6 +31,22 @@ Ondas binaurales generadas en tiempo real en tu dispositivo. Elige tu objetivo, 
 Comenzar ahora ↓|Get started ↓
 Comenzar ahora|Get started
 Ver beneficios|See benefits
+Explora ondas binaurales y respiración guiada a tu ritmo. Elige tu objetivo, ponte audífonos y empieza a escuchar gratis, sin crear una cuenta.|Explore binaural beats and guided breathing at your own pace. Choose your goal, put on headphones and start listening free, no account needed.
+Escuchar gratis ↓|Listen free ↓
+Cómo empezar|How to get started
+¿Ya tienes un sonido favorito? Crea una cuenta gratuita para sincronizar los próximos que guardes.|Found a favorite sound? Create a free account to sync future favorites you save.
+Haz que tu próxima sesión sea más fácil|Make your next session easier
+Puedes repetir tu última sesión gratis. Con una cuenta gratuita sincronizas los favoritos que guardes al iniciar sesión.|Repeat your last session for free. A free account syncs favorites you save after signing in.
+Encuentra tu ritmo, sin compromiso|Find your rhythm, no commitment
+Prueba una frecuencia y, si quieres, activa la respiración guiada desde la configuración. Puedes repetir o compartir tu sesión gratis.|Try a frequency and, if you want, enable guided breathing in settings. Repeat or share your session for free.
+Probar una sesión gratis|Try a free session
+¿Ya tienes una rutina que quieres conservar?|Already have a routine you want to keep?
+Compara lo que incluye Premium|Compare what Premium includes
+¿Es tu primera vez? Mira la guía rápida|First time? Read the quick guide
+Si ya encontraste una sesión que disfrutas, Premium te permite conservar tus mezclas, explorar frecuencias especiales y organizar tu rutina. Escuchar gratis sigue disponible sin cuenta.|If you've found a session you enjoy, Premium lets you keep your mixes, explore special frequencies and organize your routine. Free listening remains available without an account.
+26 presets gratuitos, respiración guiada, ambientes, repetir tu última sesión y compartir configuraciones.|26 free presets, guided breathing, ambient sounds, repeat your last session and share settings.
+Frecuencias especiales, personalización, guardar varias sesiones con su configuración, itinerarios y alarmas.|Special frequencies, customization, save multiple sessions with their settings, itineraries and alarms.
+¿Dudas antes de elegir un plan?|Questions before choosing a plan?
 26 presets gratis|26 free presets
 Sin cuenta|No account required
 42 estados de frecuencia|42 frequency states

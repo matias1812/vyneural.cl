@@ -11,7 +11,11 @@
   border-radius: 11px;
   background: rgba(255,255,255,.04);
   color: var(--text-dim);
-  font: 650 11px/1 system-ui,sans-serif;
+  /* Inherit the site font stack, including platform fallbacks. */
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
   cursor: pointer;
 }
 .vy-language-toggle[data-active="es"] [data-lang="es"],

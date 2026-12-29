@@ -1,8 +1,10 @@
 import { signal } from './engagement.js';
 import { listPlans } from './api/billing.js';
+import { monthlyValue, clp } from './core/premium-pricing.js';
 import './growth.css';
 import { sessionActive } from './session-promotion.js';
 import { tr, onLanguageChange } from './core/language.js';
+import { automaticOfferEligible } from './core/funnel-eligibility.js';
 const languagePainters=new Map();
 onLanguageChange(()=>{for(const paint of languagePainters.values())paint();});
 
@@ -36,7 +38,7 @@ export async function showProgress(history, premium, target = 'listening-progres
   // Vyneural?", solo para cuentas). El consentimiento es ahora uno solo, el del
   // aviso de cookies, que se pregunta en la primera visita y se puede cambiar
   // desde "Gestionar cookies" en el pie de cualquier página.
-  if (!history.length || await premium().catch(() => true) || !row.isConnected) return;
+  if (!history.length || !automaticOfferEligible(history, Boolean(window.AndroidBridge || window.AndroidBridgeNative)) || await premium().catch(() => true) || !row.isConnected) return;
   source = target === 'history-progress' ? 'return' : days >= 5 ? 'loyalty' : history.length >= 3 ? 'progress' : 'welcome';
   link = document.createElement('a');
   link.className = 'vy-action';
@@ -64,17 +66,47 @@ export async function showProgress(history, premium, target = 'listening-progres
 }
 
 let idleVersion = 0;
-export async function showIdleOffer(premium) {
+let idleObserver;
+export async function showIdleOffer(premium, eligible = false) {
   const box = document.getElementById('idle-premium');
   if (!box) return;
   const version = ++idleVersion;
+  idleObserver?.disconnect();
   box.hidden = true;
-  if (sessionActive() || await premium().catch(() => true)) return;
+  if (!eligible || sessionActive() || await premium().catch(() => true)) return;
   const data = await listPlans().catch(() => null);
   if (version !== idleVersion || sessionActive() || !data?.plans) return;
   const monthly = data.plans.monthly?.amount;
   const annual = data.plans.annual?.amount;
   const native = Boolean(window.AndroidBridge || window.AndroidBridgeNative);
+  if (!native) {
+    // Web: a contextual, optional invitation, not a welcome modal.
+    const plan = monthlyValue(data.plans.monthly);
+    if (!plan) return;
+    box.classList.add('vy-inline-premium');
+    box.innerHTML = '<div class="vy-inline-copy"><small></small><strong></strong><span></span></div><a class="vy-action"></a>';
+    const link = box.querySelector('a');
+    const paint = () => {
+      if (version !== idleVersion || !box.isConnected) return;
+      box.querySelector('small').textContent = tr('VYNEURAL PREMIUM', 'VYNEURAL PREMIUM');
+      box.querySelector('strong').textContent = tr('Tu rutina, a tu manera', 'Your routine, your way');
+      box.querySelector('span').textContent = tr('Guarda tus sesiones y descubre más frecuencias. Plan mensual: ', 'Save your sessions and discover more frequencies. Monthly plan: ') + clp.format(plan.amount) + tr(' / ', ' / ') + plan.days + tr(' días.', ' days.');
+      link.textContent = tr('Comparar planes →', 'Compare plans →');
+    };
+    languagePainters.set('idle-premium',paint); paint();
+    link.href = '/premium?via=welcome#plan-monthly';
+    link.onclick = () => signal('offer_clicked','welcome','monthly');
+    box.hidden = false;
+    idleObserver = new IntersectionObserver(entries => {
+      if (version === idleVersion && !sessionActive() && document.visibilityState === 'visible' && entries.some(e => e.isIntersecting)) {
+        signal('offer_viewed','welcome','monthly');
+        idleObserver.disconnect();
+      }
+    });
+    idleObserver.observe(box);
+    return;
+  }
+  box.classList.remove('vy-inline-premium');
   const saving = 12 * monthly - annual;
   const monthlyDays=data.plans.monthly?.days,annualDays=data.plans.annual?.days;
   const coverageKnown=Number.isSafeInteger(monthlyDays)&&monthlyDays>0&&Number.isSafeInteger(annualDays)&&annualDays>0;
@@ -96,11 +128,11 @@ export async function showIdleOffer(premium) {
   link.href = (location.protocol === 'file:' ? './premium.html' : '/premium') + '?via=welcome#plan-annual';
   link.onclick = () => signal('offer_clicked','welcome','annual');
   box.hidden = false;
-  const observer = new IntersectionObserver(entries => {
-    if (!sessionActive() && entries.some(e => e.isIntersecting)) {
+  idleObserver = new IntersectionObserver(entries => {
+    if (version === idleVersion && !sessionActive() && entries.some(e => e.isIntersecting)) {
       signal('offer_viewed','welcome','annual');
-      observer.disconnect();
+      idleObserver.disconnect();
     }
   });
-  observer.observe(box);
+  idleObserver.observe(box);
 }
