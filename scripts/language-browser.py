@@ -84,9 +84,9 @@ with sync_playwright() as p:
  assert page.locator('.card[data-id=especial-432] .card-name').text_content()=='432 Hz · Rest'
  assert page.locator('.card[data-id=solfeggio528] .card-desc').text_content().endswith('No proven specific effects.')
  screenshot(page,'en-home-mobile.png')
- page.locator('#breathing-configure').click();page.locator('#breathing-toggle').check()
+ page.locator('#settings-toggle').click();page.locator('#breathing-toggle').check()
  page.locator('#breathing-protocol').select_option('brief-hold')
- assert 'Brief hold' in page.locator('#breathing-title').inner_text()
+ assert 'Quiet pause' in page.locator('#breathing-title').inner_text()
  assert page.locator('#breathing-phase').inner_text()=='Ready to start'
  assert page.locator('#breathing-protocol').input_value()=='brief-hold'
  page.locator('#play-btn').click()
@@ -95,10 +95,10 @@ with sync_playwright() as p:
  previous=params(page)
  assert previous['playing']
  switch(page,'es'); assert params(page)==previous
- assert page.locator('#breathing-title').inner_text()=='Pausa breve'
+ assert page.locator('#breathing-title').inner_text()=='Pausa tranquila'
  assert page.locator('#breathing-guide').get_attribute('data-running')=='true'
  switch(page,'en'); assert params(page)==previous
- assert page.locator('#breathing-title').inner_text()=='Brief hold'
+ assert page.locator('#breathing-title').inner_text()=='Quiet pause'
  assert page.locator('#breathing-phase').inner_text() in ('Inhale','Hold','Exhale')
  page.locator('#play-btn').click()
  page.locator('#session-share-btn').click()

@@ -271,6 +271,29 @@
           </button>
         </div>
           <canvas id="visualizer" aria-hidden="true"></canvas>
+          <section id="breathing-guide" class="breathing-guide" aria-label="Respiración guiada" data-enabled="false" data-running="false">
+            <div id="breathing-body" class="breathing-body" hidden>
+              <svg class="breathing-gesture" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <g data-gesture="inhale"><path d="M5 16 12 9l7 7M12 9v12M8 5h8"/></g>
+                    <g data-gesture="exhale"><path d="m5 8 7 7 7-7M12 3v12M8 19h8"/></g>
+                    <g data-gesture="hold"><path d="M9 5v14M15 5v14"/></g>
+                    <g data-gesture="rest"><path d="M5 12h14"/></g>
+                  </svg>
+              <svg class="breathing-chart" viewBox="0 0 320 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <g id="breathing-track"></g><circle id="breathing-cursor" r="4" visibility="hidden"></circle>
+              </svg>
+              <div class="breathing-phase-wrap">
+                <strong id="breathing-phase" role="status" aria-live="polite">Lista para empezar</strong><span id="breathing-seconds" aria-hidden="true">—</span>
+              </div>
+              <button type="button" id="breathing-pause">Pausar guía</button>
+              <div class="breathing-accessible">
+                <b id="breathing-title"></b> · <span id="breathing-pace"></span>
+                <div id="breathing-phases" aria-label="Fases del ciclo"></div>
+                <p id="breathing-advice">Sigue a tu ritmo, sin forzar.</p>
+                <p>Sigue solo un ritmo cómodo. Puedes omitir las pausas; detente si sientes mareo o molestias.</p>
+              </div>
+            </div>
+          </section>
           <!-- Controles individuales sobre las gotas: play abajo a la derecha,
                compartir abajo a la izquierda y volumen a su derecha. -->
           <button id="play-btn" class="play-btn ov-play" aria-label="Comenzar sesión" title="Comenzar sesión"></button>
@@ -293,24 +316,6 @@
           <span id="immersive-timer" aria-label="Temporizador" hidden></span>
         </div>
 
-        <section id="breathing-guide" class="breathing-guide" aria-label="Respiración guiada" data-enabled="false" data-running="false">
-          <div class="breathing-head">
-            <div><h2>Respiración guiada</h2><small id="breathing-status">Desactivada · opcional</small></div>
-            <button type="button" id="breathing-configure">Configurar</button>
-          </div>
-          <div id="breathing-body" class="breathing-body" hidden>
-            <div class="breathing-readout">
-              <div class="breathing-phase-wrap"><strong id="breathing-phase" role="status" aria-live="polite">Lista para empezar</strong><span id="breathing-seconds" aria-hidden="true">—</span></div>
-              <span><b id="breathing-title"></b> · <span id="breathing-pace" class="breathing-pace"></span></span>
-            </div>
-            <svg class="breathing-chart" viewBox="0 0 320 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              <g id="breathing-track"></g><circle id="breathing-cursor" r="4" visibility="hidden"></circle>
-            </svg>
-            <div id="breathing-phases" class="breathing-phases" aria-label="Fases del ciclo"></div>
-            <div class="breathing-footer"><p id="breathing-advice">Sigue a tu ritmo, sin forzar.</p><button type="button" id="breathing-pause">Pausar guía</button></div>
-            <p class="breathing-safety">Sigue solo un ritmo cómodo. Puedes omitir las pausas; detente si sientes mareo o molestias.</p>
-          </div>
-        </section>
 
         <section class="session-action-strip" aria-label="Compartir y repetir sesiones">
           <button type="button" id="session-share-btn"><span aria-hidden="true">↗</span><span>Compartir<small>Gratis</small></span></button>
@@ -382,12 +387,13 @@
           </div>
         </div>
         <div class="breathing-settings" id="breathing-settings">
-          <h3>Respiración guiada</h3>
-          <label class="breathing-setting-toggle" for="breathing-toggle"><input type="checkbox" id="breathing-toggle"> Activar guía visual durante la sesión</label>
-          <label class="breathing-setting-select" for="breathing-protocol">Ritmo de respiración
-            <select id="breathing-protocol" disabled></select>
+          <h3><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 9 7h5l7 10M3 21h18"/></svg> <span>Respiración guiada</span></h3>
+          <label class="breathing-setting-toggle" for="breathing-toggle"><span>Activar guía visual durante la sesión</span><input type="checkbox" id="breathing-toggle" role="switch" aria-describedby="breathing-safety"></label>
+          <label class="breathing-setting-select" for="breathing-protocol"><span>Ritmo de respiración</span>
+            <select id="breathing-protocol" aria-describedby="breathing-rhythm-summary breathing-safety" disabled></select>
           </label>
-          <p class="breathing-safety">Elige un ritmo suave. Las técnicas con pausas son opcionales y no deben producir esfuerzo. La guía es visual y no altera la frecuencia ni el volumen.</p>
+          <p id="breathing-rhythm-summary" class="breathing-rhythm-summary" hidden></p>
+          <p id="breathing-safety" class="breathing-safety">Elige un ritmo suave. Las técnicas con pausas son opcionales y no deben producir esfuerzo. La guía es visual y no altera la frecuencia ni el volumen.</p>
         </div>
         <div class="carrier-row">
           <span class="carrier-label"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg> Portadora <span class="carrier-hint">cada estado se afina a esta familia</span></span>

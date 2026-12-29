@@ -1,3 +1,4 @@
+import { renderBreathingPass } from './core/breathing-render.js';
 // ============================================================================
 // Simulación de cimática — Vyneural
 // ============================================================================
@@ -1234,7 +1235,7 @@ export class CymaticsRenderer {
     }
     const {
       base = 220, beat = 6, beatHz = beat, pulse = 0.5, beatSample = null, motionOverride = null,
-      colors, lampColor = null, lampMoving = null, playing = true, condition = 'binaural', volume = 0.6, wave = 'sine',
+      colors, breathing = null, lampColor = null, lampMoving = null, playing = true, condition = 'binaural', volume = 0.6, wave = 'sine',
     } = params;
     // Condiciones con batido real (binaural/AM): la placa respira con el
     // latido. Las demás (tono puro, ruido, silencio) respiran a ritmo natural.
@@ -1489,9 +1490,14 @@ export class CymaticsRenderer {
     ctx.fillStyle = '#0b0d12';
     ctx.fillRect(0, 0, w, h);
 
-    const R = Math.min(w, h) * 0.46; // radio del plato
+    // Leave the disabled guide's size and geometry completely unchanged.
+    // An enabled guide has its own band above bottom controls. Move the
+    // whole dish, preserving the relative three-droplet arrangement.
+    const stackedBreathing = breathing && !breathing.bounds.row;
+    const guideTop = stackedBreathing ? Math.max(h * 0.38, breathing.bounds.y*h) : h;
+    const R = Math.min(w, guideTop) * 0.46;
     const cx = w / 2;
-    const cy = h / 2;
+    const cy = stackedBreathing ? Math.max(guideTop*0.50, guideTop-R-0.035*Math.min(w,h)) : h/2;
 
     // --- FIX P1: Decouple center drop from binaural beat -------------------
     // BEFORE (architecture violation):
@@ -2947,6 +2953,7 @@ export class CymaticsRenderer {
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
+    const breathingRendered = renderBreathingPass(this._gl, ctx, w, h, breathing, colors);
     // ----- Rendimiento adaptativo -----------------------------------------
     // Se mide el tiempo real del fotograma (EMA) y la resolución de las
     // gotas sube o baja despacio: si el render tarda mucho, las gotas bajan
@@ -2963,6 +2970,7 @@ export class CymaticsRenderer {
         this._resMul = Math.min(1, this._resMul * 1.015);
       }
     }
+    return breathingRendered;
   }
 
   /**

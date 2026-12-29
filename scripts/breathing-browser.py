@@ -66,7 +66,7 @@ with sync_playwright() as p:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url + '/' + path, wait_until='domcontentloaded')
         if path not in ('cuenta', 'rutina'):
-            page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 8')
+            page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 14')
         return context, page, errors
 
     def wait(page, selector, attr, expected, timeout=10000):
@@ -76,7 +76,7 @@ with sync_playwright() as p:
         return page.evaluate('window.__vyneural.state().playing')
 
     def set_breathing(page, choice):
-        page.locator('#breathing-configure').click()
+        page.locator('#settings-toggle').click()
         assert page.locator('#settings-toggle').get_attribute('aria-expanded') == 'true'
         page.locator('#breathing-toggle').check()
         page.locator('#breathing-protocol').select_option(choice)
@@ -136,14 +136,14 @@ with sync_playwright() as p:
     print('Guest actual play / phase changes / independent pause / audio pause / hidden reset / stop: PASS', flush=True)
 
     page.reload(wait_until='domcontentloaded')
-    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 8')
+    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 14')
     assert page.locator('#breathing-toggle').is_checked()
     assert page.locator('#breathing-protocol').input_value() == 'brief-hold'
     assert not playing(page), 'no autoplay after restoration'
     page.locator('#session-share-btn').click()
     whatsapp = page.locator('.session-dialog-whatsapp').get_attribute('href')
     share_message = parse_qs(urlparse(whatsapp).query)['text'][0]
-    assert 'Respiración: Pausa breve' in share_message
+    assert 'Respiración: Pausa tranquila' in share_message
     link = share_message.split('https://www.vyneural.cl/', 1)[1]
     share_config = json.loads(parse_qs(urlparse(link).query)['session'][0])
     assert share_config['breathing'] == 'brief-hold'
@@ -159,7 +159,7 @@ with sync_playwright() as p:
     # Old share opens disabled even if the local user had enabled a guide.
     share_config.pop('breathing')
     page.goto(url + '/?' + urlencode({'session': json.dumps(share_config)}), wait_until='domcontentloaded')
-    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 8')
+    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 14')
     assert not page.locator('#breathing-toggle').is_checked()
     assert not page.locator('#breathing-body').is_visible()
     assert not playing(page)
@@ -185,11 +185,11 @@ with sync_playwright() as p:
     page.locator('[data-account-link][href="#cuenta-practica"]').click()
     session_row = page.locator('#cuenta-sessions').get_by_text('Respira y escucha', exact=True)
     session_row.wait_for()
-    assert 'Respiración: Exhalación larga' in page.locator('#cuenta-sessions').inner_text()
+    assert 'Respiración: Calma sostenida' in page.locator('#cuenta-sessions').inner_text()
     href = page.locator('#cuenta-sessions').get_by_role('link', name='Abrir sesión').get_attribute('href')
     assert json.loads(parse_qs(urlparse(href).query)['session'][0])['breathing'] == 'long-exhale'
     page.goto(url + href, wait_until='domcontentloaded')
-    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 8')
+    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol").options.length === 14')
     assert page.locator('#breathing-protocol').input_value() == 'long-exhale'
     assert not playing(page)
     assert not errors, errors
@@ -224,7 +224,7 @@ with sync_playwright() as p:
     page.locator('#fullscreen-btn').click()
     page.wait_for_function("!document.body.classList.contains('immersive')")
     if page.locator('#settings-toggle').get_attribute('aria-expanded') != 'true':
-        page.locator('#breathing-configure').click()
+        page.locator('#settings-toggle').click()
     page.locator('#breathing-toggle').uncheck()
     assert not page.locator('#breathing-body').is_visible()
     assert playing(page), 'turning off the overlay must not stop audio'

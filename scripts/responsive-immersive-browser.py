@@ -27,6 +27,13 @@ localStorage.setItem('ob-quickstart-v1','true');
 localStorage.setItem('vyneural-welcome-premium-v1','1');
 localStorage.setItem('vyneural-ui-language-v1','es');
 window.__testOrientationLocks=[];
+window.__testGLContexts=[];
+const originalContext=HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext=function(...args){
+  const ctx=originalContext.apply(this,args);
+  if(ctx && /webgl/.test(args[0]) && !window.__testGLContexts.includes(ctx)) window.__testGLContexts.push(ctx);
+  return ctx;
+};
 try {
   screen.orientation.lock=mode=>{window.__testOrientationLocks.push(mode);return Promise.resolve()};
   screen.orientation.unlock=()=>{window.__testOrientationLocks.push('unlock')};
@@ -83,7 +90,7 @@ def fresh(browser, width, height, kind='web', fallback=True, reduced=False, desk
     page=ctx.new_page()
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto((root/'index.html').as_uri() if kind=='native' else url+'/',wait_until='domcontentloaded')
-    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol")?.options.length===8')
+    page.wait_for_function('window.__vyneural && document.querySelector("#breathing-protocol")?.options.length===14')
     page.locator('.vy-language-toggle').wait_for()
     page.locator('#loader').wait_for(state='hidden',timeout=20000)
     return ctx,page,errs,traffic
@@ -142,9 +149,24 @@ def check_immersive(page,width,height,side=0,top=0,bottom=0):
             assert overlap(a,b)<1,(width,height,name,name2,a,b)
         assert overlap(a,vol)<1,(width,height,name,a,vol)
     assert page.locator('#breathing-guide').get_attribute('data-enabled')=='true'
-    # Pause and share/save may live in the details scroller on short phones;
-    # prove they are genuinely reachable and not underneath the canvas.
-    for selector in ('#breathing-pause','#session-share-btn','#session-save-btn'):
+    guide=box(page,'#breathing-guide')
+    chart=box(page,'.breathing-chart')
+    assert inside(guide,visual) and inside(chart,guide),(guide,chart,visual)
+    pause=box(page,'#breathing-pause')
+    assert inside(pause,guide) and pause['height']>=44,(pause,guide)
+    assert page.locator('#breathing-pause').evaluate("el=>{const r=el.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return top===el||el.contains(top)}")
+    for name,b in boxes + [('volume',vol)]:
+        assert overlap(guide,b)<1,(width,height,name,guide,b)
+    assert box(page,'.breathing-gesture')['x'] < box(page,'.breathing-chart')['x']
+    # The renderer uses the top of the chart to reserve scene space. Confirm
+    # the inferred drops' lower edge is separated from the chart at all sizes.
+    scene_height=max(canvas['height']*.38,chart['y']-canvas['y'])
+    dish_radius=min(scene_height,canvas['width'])*.46
+    scene_center=max(scene_height*.5,scene_height-dish_radius-.035*min(canvas['width'],canvas['height']))
+    drop_bottom=canvas['y']+scene_center+dish_radius*.27
+    assert drop_bottom < chart['y']-4,(width,height,drop_bottom,chart)
+    # Share/save stay in details; pause is now inside the frame.
+    for selector in ('#session-share-btn','#session-save-btn'):
         loc=page.locator(selector)
         loc.scroll_into_view_if_needed()
         b=box(page,selector)
@@ -152,13 +174,26 @@ def check_immersive(page,width,height,side=0,top=0,bottom=0):
         assert loc.evaluate("el=>{const r=el.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return top===el||el.contains(top)}"), (selector, width,height)
     page.locator('.visual-session-details').evaluate('e=>e.scrollTop=0')
     assert page.locator('#breathing-phase').is_visible()
+    assert page.locator('#breathing-guide').get_attribute('data-renderer') in ('webgl','svg')
     screenshot(page,f'immersive-{width}x{height}'+('-safe-area' if side else ''))
     print(f'{width}x{height}: canvas {canvas["width"]:.0f}×{canvas["height"]:.0f}; no overlap; controls reachable',flush=True)
 
 def configure_play(page):
-    page.locator('#breathing-configure').click()
+    if page.locator('#settings-toggle').get_attribute('aria-expanded')!='true': page.locator('#settings-toggle').click()
     page.locator('#breathing-toggle').check()
     page.locator('#breathing-protocol').select_option('brief-hold')
+    panel=page.locator('#breathing-settings')
+    assert panel.locator('#breathing-toggle').get_attribute('role')=='switch'
+    assert panel.locator('#breathing-rhythm-summary').is_visible() and '12 s' in panel.locator('#breathing-rhythm-summary').inner_text()
+    panel.locator('#breathing-toggle').focus()
+    panel.locator('#breathing-toggle').press('Space')
+    assert not panel.locator('#breathing-toggle').is_checked() and panel.locator('#breathing-protocol').is_disabled()
+    panel.locator('#breathing-toggle').press('Space')
+    assert panel.locator('#breathing-toggle').is_checked() and panel.locator('#breathing-protocol').input_value()=='brief-hold'
+    if shots:
+        panel.evaluate("el=>el.scrollIntoView({block:'center'})")
+        page.wait_for_timeout(350)
+        screenshot(page,'settings-'+str(page.viewport_size['width']))
     page.locator('#timer-options [data-minutes="15"]').click()
     page.locator('#settings-toggle').click()
     page.locator('#play-btn').click()
@@ -191,6 +226,23 @@ with sync_playwright() as p:
     assert page.locator('#nav-toggle').get_attribute('aria-expanded')=='false'
     assert page.locator('#nav-toggle').evaluate('el=>document.activeElement===el')
     initial=configure_play(page)
+    page.wait_for_function('document.querySelector("#breathing-guide").dataset.renderer==="webgl"')
+    # Real visible compositor pixels in the guide band, not just a mode flag.
+    page.wait_for_timeout(750)
+    measure_pixels="""()=>{const c=document.querySelector('#visualizer'),r=c.getBoundingClientRect(),g=document.querySelector('.breathing-chart').getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height;
+      const pixels=c.getContext('2d').getImageData(Math.round((g.x-r.x)*sx),Math.round((g.y-r.y)*sy),Math.floor(g.width*sx),Math.floor(g.height*sy)).data;
+      let bright=0,first=Infinity,last=-1; const width=Math.floor(g.width*sx);
+      for(let i=0;i<pixels.length;i+=4){const level=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
+        if(level>150)bright++;
+        if(level>52){const x=(i/4)%width;first=Math.min(first,x);last=Math.max(last,x)}
+      }return {bright,span:last-first,width}}"""
+    pixels=page.evaluate(measure_pixels)
+    print('Trail-only compositor pixels:', pixels,flush=True)
+    page.locator('#visualizer').scroll_into_view_if_needed()
+    screenshot(page,'guide-pixels')
+    assert pixels['bright']>10 and pixels['span']<pixels['width']*.27,pixels
+    page.locator('#visualizer').scroll_into_view_if_needed()
+    screenshot(page,'guide-mobile-web')
     start_wall=page.evaluate('window.__sessionLog.startWall')
     page.wait_for_function('window.__audioProbe().ctx?.state==="running"')
     t0=page.evaluate('window.__audioProbe().ctx.currentTime')
@@ -205,6 +257,16 @@ with sync_playwright() as p:
     assert page.evaluate('window.__audioProbe().ctx===window.__contextBefore')
     assert page.evaluate('window.__audioProbe().ctx.currentTime')>t0+2
     assert prior<initial['timeLeft']-2
+    # Force actual atlas context loss. The same SVG chart remains readable,
+    # and audio never stops. Restore isn't required for the CPU fallback.
+    assert page.evaluate("""()=>{const gl=window.__testGLContexts.find(gl=>gl.canvas!==document.querySelector('#visualizer') && !gl.canvas.isConnected && gl.canvas.width>gl.canvas.height*2);
+      const ext=gl?.getExtension('WEBGL_lose_context');if(!ext)return false;ext.loseContext();return true}""")
+    page.wait_for_function('document.querySelector("#breathing-guide").dataset.renderer==="svg"')
+    assert page.locator('.breathing-chart').evaluate("e=>Number(getComputedStyle(e).opacity)===1")
+    assert page.locator('#breathing-track').evaluate("""e=>{const ranges=[...e.querySelectorAll('path')].map(p=>p.getAttribute('d')).filter(Boolean).map(d=>[...d.matchAll(/[ML]([0-9.]+)/g)].map(m=>Number(m[1]))).flat();return ranges.length===0||Math.max(...ranges)-Math.min(...ranges)<43}""")
+    assert page.evaluate("window.__vyneural.state().playing")
+    screenshot(page,'guide-context-lost')
+
     page.locator('#share-btn').click()
     assert page.locator('dialog[aria-label="Compartir sesión"]').is_visible()
     page.keyboard.press('Escape')
@@ -219,6 +281,33 @@ with sync_playwright() as p:
     ctx.close()
     print('CSS fallback: actual WebAudio context and session wall-clock preserved through rotation, Esc dismisses dialog first, timer decreases',flush=True)
 
+    # Desktop reference: preserve original canvas geometry and use only
+    # the measured gap between volume and playback button, no setup row.
+    ctx,page,errs,traffic=fresh(b,1440,900,desktop=True)
+    canvas_before=box(page,'#visualizer')
+    initial=configure_play(page)
+    page.wait_for_function('document.querySelector("#breathing-guide").dataset.layout==="row"')
+    assert page.locator('.breathing-setup-line, #breathing-configure').count()==0
+    canvas_after=box(page,'#visualizer')
+    assert abs(canvas_before['height']-canvas_after['height'])<1 and abs(canvas_before['width']-canvas_after['width'])<1,(canvas_before,canvas_after)
+    def assert_row():
+        guide=box(page,'#breathing-guide'); vol=box(page,'.ov-volume'); play=box(page,'#play-btn')
+        assert guide['x']>=vol['x']+vol['width']+8 and guide['x']+guide['width']<=play['x']-8,(guide,vol,play)
+        assert inside(guide,box(page,'#visualizer')) and overlap(guide,vol)==0 and overlap(guide,play)==0
+        assert box(page,'.breathing-gesture')['x']<box(page,'.breathing-chart')['x']
+        assert_visible_control(page,'#breathing-pause',guide,40)
+    page.locator('.visualizer-wrap').scroll_into_view_if_needed()
+    page.wait_for_timeout(900); assert_row()
+    if shots: page.locator('.visualizer-wrap').screenshot(path=str(shots/'desktop-star-row.png'))
+    page.locator('#fullscreen-btn').click()
+    page.wait_for_function('document.body.classList.contains("immersive") && document.querySelector("#breathing-guide").dataset.layout==="row"')
+    assert_row(); screenshot(page,'desktop-star-fullscreen')
+    page.locator('#fullscreen-btn').click();page.wait_for_function('!document.body.classList.contains("immersive")')
+    assert page.evaluate('window.__vyneural.state().playing')
+    assert not errs,errs
+    ctx.close()
+    print('Desktop original dimensions, star measured between volume/play, phase icon on left and no extra guide row: PASS',flush=True)
+
     # Genuine browser API test (separate from fallback rotation, headless
     # fullscreen viewport may differ from the mobile viewport emulation).
     ctx,page,errs,traffic=fresh(b,1280,800,fallback=False,desktop=True,reduced=True)
@@ -227,6 +316,9 @@ with sync_playwright() as p:
     page.locator('#fullscreen-btn').click()
     page.wait_for_function("document.body.classList.contains('immersive')")
     assert page.locator('#breathing-cursor').evaluate("e=>getComputedStyle(e).display==='none'")
+    assert page.locator('#breathing-guide').get_attribute('data-renderer')=='svg'
+    assert page.locator('#breathing-track path').evaluate_all("ps=>ps.every(p=>p.getAttribute('d')==='')")
+    screenshot(page,'guide-desktop-reduced')
     if page.evaluate('!!document.fullscreenElement'):
         assert page.evaluate('document.fullscreenElement===document.documentElement')
         page.evaluate('document.exitFullscreen()')

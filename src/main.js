@@ -4228,7 +4228,9 @@ function drawVisual(now) {
   const beatSample = playing && rhythmic && !nativeAudio() ? simulation.audio.getBeatSample() : null;
   const phase = beatSample ? beatSample.cycles - Math.floor(beatSample.cycles) : 0.25;
   const eased = 0.5 + 0.5 * Math.cos(2 * Math.PI * phase);
-  cymatics.render(ctx2d, w, h, {
+  const breath = breathingGuide.visual();
+  const guideGpu = cymatics.render(ctx2d, w, h, {
+    breathing: breath,
     // Frecuencias ya suavizadas: la placa se afina gradualmente y sus
     // modos dominantes se reorganizan poco a poco al cambiar el tono.
     base: visBase,
@@ -4252,6 +4254,7 @@ function drawVisual(now) {
     // salta de golpe al cambiar de estado.
     colors: [LANE_LEFT_COLOR_RGB_VIS, ACCENT_RGB_VIS, LANE_RIGHT_COLOR_RGB_VIS],
   });
+  if (breath) breathingGuide.setRenderer(guideGpu ? 'webgl' : 'svg');
 }
 requestAnimationFrame(drawVisual);
 
