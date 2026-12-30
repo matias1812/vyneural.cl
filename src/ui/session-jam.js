@@ -61,7 +61,8 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     <ul class="session-jam-list" data-guests aria-label="Invitados"></ul>
     <button type="button" class="cuenta-btn" data-play hidden>Reproducir Jam</button>
     <button type="button" class="cuenta-btn cuenta-btn-ghost" data-leave hidden>Desconectar este dispositivo</button>
-    <button type="button" class="cuenta-btn cuenta-btn-ghost" data-end hidden>Finalizar Jam para todos</button>`;
+    <button type="button" class="cuenta-btn cuenta-btn-ghost" data-end hidden>Finalizar Jam para todos</button>
+    </div>`;
   document.body.append(dialog);
   captureTrustedLabels(dialog);
   const find = selector => dialog.querySelector(selector);

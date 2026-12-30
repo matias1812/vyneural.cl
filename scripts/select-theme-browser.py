@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from urllib.parse import urlparse
-import json, os, base64, time
+import json, os, base64, time, sys
 from playwright.sync_api import sync_playwright
 
 root=Path(__file__).resolve().parents[1]/'dist'
@@ -95,8 +95,66 @@ def open_pick(page,loc,option_value,name):
         assert loc.input_value()==option_value
 
 
+def header_geometry(page):
+    geometry=page.locator('.jam-dialog').evaluate("""d=>{
+      const r=d.getBoundingClientRect(),h=d.querySelector('.session-dialog-head'),
+      hr=h.getBoundingClientRect(),c=h.querySelector('[data-close]'),cr=c.getBoundingClientRect();
+      const top=r.top+d.clientTop,left=r.left+d.clientLeft,right=left+d.clientWidth;
+      const owns=(x,y)=>h.contains(document.elementFromPoint(x,y));
+      return {top,left,right,headerTop:hr.top,headerLeft:hr.left,headerRight:hr.right,
+        height:hr.height,scroll:d.scrollTop,background:getComputedStyle(h).backgroundColor,
+        hitTop:[owns(left+18,top+3),owns((left+right)/2,top+3),owns(right-18,top+3)],
+        closeHit:c.contains(document.elementFromPoint(cr.x+cr.width/2,cr.y+cr.height/2)),
+        closeHeight:cr.height,contentWidth:d.scrollWidth,clientWidth:d.clientWidth};
+    }""")
+    assert abs(geometry['headerTop']-geometry['top'])<=2, geometry
+    assert abs(geometry['headerLeft']-geometry['left'])<=2, geometry
+    assert abs(geometry['headerRight']-geometry['right'])<=2, geometry
+    assert all(geometry['hitTop']) and geometry['closeHit'],geometry
+    assert geometry['background']=='rgb(20, 24, 41)',geometry
+    assert geometry['closeHeight']>=44 and geometry['contentWidth']<=geometry['clientWidth']+1,geometry
+    return geometry
+
+def check_jam_dialogs(browser):
+    for width,height in [(320,720),(390,844),(1440,900)]:
+        ctx,page,errors,writes=context(browser,width,height,signed=True)
+        page.locator('#session-jam-btn').click()
+        page.locator('.jam-dialog[open] [data-create]').click()
+        page.locator('.jam-dialog [data-config-summary]').wait_for()
+        page.locator('[data-config-summary]').click()
+        dialog=page.locator('.jam-dialog')
+        box=dialog.bounding_box()
+        # Exercise real scrolling (wheel), not a forced synthetic scrollTop.
+        page.mouse.move(box['x']+box['width']/2,box['y']+box['height']*.65)
+        page.mouse.wheel(0,360)
+        page.wait_for_function("d=>d.scrollTop>20",arg=dialog.element_handle())
+        geometry=header_geometry(page)
+        page.screenshot(path=str(artifacts/f'jam-header-{width}-scrolled.png'))
+        print('Jam header',width,geometry,flush=True)
+        choices=[('wave','triangle'),('condition','pure-tone'),('breathing','brief-hold')] if width==390 else [('wave','triangle')]
+        for key,value in choices:
+            locator=page.locator('[data-jam-config] select[name='+key+']')
+            open_pick(page,locator,value,f'jam-{key}-{width}-open')
+            header_geometry(page)
+        friend=page.locator('[data-friend-invite] select')
+        friend.wait_for()
+        open_pick(page,friend,'friend-2',f'jam-friend-{width}-open')
+        header_geometry(page)
+        assert not [x for x in writes if 'configuration' in x[1] or 'invite' in x[1]],writes
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        assert not errors,errors
+        dialog.locator('[data-close]').click()
+        assert not dialog.is_visible()
+        ctx.close()
+    print('Jam headers 320/390/1440: full-width opaque sticky header, genuine scroll and select/close hit tests, no write side effects: PASS',flush=True)
+
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--allow-file-access-from-files','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
+    if '--jam-only' in sys.argv:
+        check_jam_dialogs(b)
+        b.close()
+        srv.shutdown()
+        raise SystemExit(0)
     for width,height in [(1440,900),(390,844),(320,720)]:
         ctx,page,errors,writes=context(b,width,height)
         lang=page.locator('.vy-language-toggle')
@@ -123,22 +181,7 @@ with sync_playwright() as p:
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     ctx.close()
     print('Native file:// WebView simulation: language and bottom navigation passed',flush=True)
-    ctx,page,errors,writes=context(b,390,844,signed=True)
-    page.locator('#session-jam-btn').click()
-    page.locator('.jam-dialog[open] [data-create]').click()
-    page.locator('.jam-dialog [data-config-summary]').wait_for()
-    page.locator('[data-config-summary]').click()
-    for key,value in [('wave','triangle'),('condition','pure-tone'),('breathing','brief-hold')]:
-        locator=page.locator('[data-jam-config] select[name='+key+']')
-        open_pick(page,locator,value,'jam-'+key+'-open')
-    friend=page.locator('[data-friend-invite] select')
-    friend.wait_for()
-    open_pick(page,friend,'friend-2','jam-friend-open')
-    assert not [x for x in writes if 'configuration' in x[1] or 'invite' in x[1]],writes
-    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-    assert not errors,errors
-    ctx.close()
-    print('Jam room: shared config and friend picks changed, no submit/invite or payload side effect',flush=True)
+    check_jam_dialogs(b)
     ctx,page,errors,writes=context(b,390,844,signed=True,path='rutina.html')
     page.locator('#itinerary-open-btn').click()
     itinerary=page.locator('#itinerary-day')

@@ -38,9 +38,30 @@
 .session-action-dialog [data-own-handle] strong { overflow-wrap: anywhere; }
 .session-action-dialog [data-jam-copy] { margin-inline-start: .35rem; }
 
-.jam-dialog .session-dialog-head { position: sticky; z-index: 2; top: 0; background: #141829; }
+/* A full-width opaque sticky header must cover the dialog's scrollport.
+   Padding belongs to the separate header and body, not the scrolling
+   dialog: otherwise scrolled text leaks above/around the sticky header. */
+.session-action-dialog.jam-dialog {
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block-start: 76px;
+  scroll-padding-block-end: 16px;
+}
+.jam-dialog .session-dialog-head {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  padding: .9rem 1.1rem .65rem;
+  background: #141829;
+  border-bottom: 1px solid rgba(167,139,250,.20);
+}
+.jam-dialog-body {
+  min-width: 0;
+  padding: .65rem 1.1rem 1.1rem;
+}
 .jam-dialog form.cuenta-form { gap: .45rem; margin: .45rem 0; }
-.jam-dialog .cuenta-btn { min-height: 42px; padding-block: .55rem; }
+.jam-dialog .cuenta-btn { min-height: 44px; padding-block: .55rem; }
 .jam-dialog .session-dialog-description { margin-block: .35rem; }
 .jam-add-friend { border-top: 1px solid rgba(167,139,250,.18); padding-top: .35rem; }
 .jam-add-friend summary { color: var(--text-dim); font-size: .88rem; }
