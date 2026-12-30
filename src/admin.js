@@ -10,6 +10,8 @@
 
 import './site.css';
 import './admin.css';
+import './ui/select-theme.css';
+import './ui/select-theme.js';
 import { startAdminAmbient } from './admin-ambient.js';
 import jsPDF from 'jspdf';
 import { autoTable } from 'jspdf-autotable';

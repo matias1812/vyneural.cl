@@ -55,7 +55,7 @@ def context(browser,width,height,native=False,signed=False,path='index.html'):
     page=ctx.new_page()
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto((root/path).as_uri() if native else url+'/'+path,wait_until='domcontentloaded')
-    page.locator('.vy-language-toggle').wait_for()
+    page.locator('#admin-content' if path=='admin.html' else '.vy-language-toggle').wait_for()
     page.wait_for_timeout(1600)
     return ctx,page,errors,writes
 
