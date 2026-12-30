@@ -1,0 +1,1 @@
+function c(e){if(!e||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(!("IntersectionObserver"in window)){e.classList.add("price-celebration-visible");return}const i=new IntersectionObserver(r=>{(!e.isConnected||r.some(s=>s.isIntersecting))&&(e.isConnected&&e.classList.add("price-celebration-visible"),i.disconnect())},{threshold:.5});i.observe(e)}export{c};

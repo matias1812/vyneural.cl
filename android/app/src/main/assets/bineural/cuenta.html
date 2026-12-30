@@ -49,22 +49,23 @@
         "isPartOf": { "@type": "WebSite", "name": "Vyneural", "url": "https://www.vyneural.cl/" }
       }
     </script>
-    <script type="module" src="./assets/cuenta-BeFzXu6t.js"></script>
+    <script type="module" src="./assets/cuenta-BxNiPwxv.js"></script>
     <link rel="modulepreload" href="./assets/client-BqnjU3_8.js">
-    <link rel="modulepreload" href="./assets/auth-BjTWVVW0.js">
+    <link rel="modulepreload" href="./assets/auth-Bm9Jh-Hx.js">
     <link rel="modulepreload" href="./assets/marketing-mmcaP663.js">
-    <link rel="modulepreload" href="./assets/site-5mh13HiE.js">
-    <link rel="modulepreload" href="./assets/session-snapshot-Catu7Ksv.js">
+    <link rel="modulepreload" href="./assets/site-DiD1DEQS.js">
+    <link rel="modulepreload" href="./assets/session-snapshot-4m5NEioC.js">
     <link rel="modulepreload" href="./assets/freq-cover-BTzoMYwR.js">
     <link rel="modulepreload" href="./assets/_commonjsHelpers-Cpj98o6Y.js">
     <link rel="modulepreload" href="./assets/confirm-modal-eBx4xGlb.js">
     <link rel="modulepreload" href="./assets/celebrate-Ccnvwyzo.js">
     <link rel="modulepreload" href="./assets/marketing-ui-COFpFqZ7.js">
-    <link rel="modulepreload" href="./assets/breathing-language-CfZ8WWYJ.js">
+    <link rel="modulepreload" href="./assets/breathing-language-BVx6MFqS.js">
     <link rel="stylesheet" href="./assets/client-BokywxU5.css">
-    <link rel="stylesheet" href="./assets/auth-CfZXXSvL.css">
+    <link rel="stylesheet" href="./assets/auth-71wKS4Dm.css">
+    <link rel="stylesheet" href="./assets/site-BTWy2FHz.css">
     <link rel="stylesheet" href="./assets/breathing-language-CRH3O6Wk.css">
-    <link rel="stylesheet" href="./assets/cuenta-BUgFSVbA.css">
+    <link rel="stylesheet" href="./assets/cuenta-Bf1HibTU.css">
     <link rel="stylesheet" href="./assets/growth-CJCTZOb7.css">
     <link rel="stylesheet" href="./assets/marketing-Bz0m6mb6.css">
   </head>
@@ -155,25 +156,8 @@
                 <div class="page-card account-profile-card">
                   <div class="rutina-head">
                     <h3>Datos personales</h3>
-                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-edit-profile-btn">Editar perfil</button>
+                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="cuenta-edit-profile-btn" aria-expanded="false" aria-controls="edit-profile-form">Editar perfil</button>
                   </div>
-                  <p class="rutina-hint" id="cuenta-sync-hint">
-                    La sincronización es aditiva: si el servidor no está disponible, todo sigue
-                    guardado en este dispositivo.
-                  </p>
-                  <div class="cuenta-verify" id="cuenta-verify-wrap">
-                    <span class="roadmap-status rs-live" id="cuenta-verify-badge">—</span>
-                    <button type="button" class="cuenta-item-btn" id="cuenta-verify-resend">Reenviar correo de confirmación</button>
-                  </div>
-
-                  <div id="cuenta-jam-handle" class="friend-handle-card" hidden>
-                    <span id="jam-handle-label">Tu identificador de Jam</span>
-                    <strong aria-labelledby="jam-handle-label"></strong>
-                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="jam-handle-copy">Copiar</button>
-                    <small id="jam-handle-hint">Comparte solo este nombre y código; no necesitas compartir tu correo.</small>
-                    <small id="jam-handle-status" role="status"></small>
-                  </div>
-
                   <!-- Auto-edición de nombre/email (self-service) — distinto del panel
                        admin (edita OTROS usuarios, ver src/api/admin.js). Oculto hasta
                        tocar "Editar perfil"; el input de contraseña actual solo se
@@ -198,6 +182,34 @@
                       <button type="button" class="cuenta-btn cuenta-btn-ghost" id="edit-profile-cancel">Cancelar</button>
                     </div>
                   </form>
+                  <p class="rutina-hint" id="cuenta-sync-hint">
+                    La sincronización es aditiva: si el servidor no está disponible, todo sigue
+                    guardado en este dispositivo.
+                  </p>
+                  <div class="cuenta-verify" id="cuenta-verify-wrap">
+                    <span class="roadmap-status rs-live" id="cuenta-verify-badge">—</span>
+                    <button type="button" class="cuenta-item-btn" id="cuenta-verify-resend">Reenviar correo de confirmación</button>
+                  </div>
+
+                  <div id="cuenta-jam-handle" class="friend-handle-card" hidden>
+                    <span id="jam-handle-label">Tu identificador de Jam</span>
+                    <strong aria-labelledby="jam-handle-label"></strong>
+                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="jam-handle-copy">Copiar</button>
+                    <small id="jam-handle-hint">Comparte solo este nombre y código; no necesitas compartir tu correo.</small>
+                    <small id="jam-handle-status" role="status"></small>
+                    <details class="jam-code-editor" id="jam-code-editor">
+                      <summary data-jam-code-text="edit">Cambiar código</summary>
+                      <form id="jam-code-form" class="cuenta-form">
+                        <label for="jam-code-input"><span data-jam-code-text="label">Código de cuatro dígitos</span>
+                          <input id="jam-code-input" name="code" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" required autocomplete="off" spellcheck="false">
+                        </label>
+                        <small data-jam-code-text="hint">El nombre se conserva. Los identificadores anteriores seguirán funcionando.</small>
+                        <button type="submit" class="cuenta-btn" data-jam-code-text="save">Guardar código</button>
+                        <p data-jam-code-status role="status" aria-live="polite"></p>
+                      </form>
+                    </details>
+                  </div>
+
                 </div>
                 <section class="page-card friends-card" id="cuenta-friends-card" aria-labelledby="friends-title" hidden>
                   <div class="rutina-head">

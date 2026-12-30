@@ -171,9 +171,19 @@ with sync_playwright() as p:
     print('real web playback + measured heartbeat + normal pause: no failure',flush=True)
     ctx.close()
 
+    def native_click(page):
+        # Native fixture at desktop-sized viewport has BOTH sticky header and
+        # bottom app navigation. A normal centered scroll avoids Playwright's
+        # oscillating auto-scroll as content-visibility settles. Require a
+        # genuine, stable hit target before the ordinary (unforced) click.
+        btn=page.locator('#play-btn')
+        btn.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+        page.wait_for_function("""async()=>{const el=document.querySelector('#play-btn');let previous=null;for(let i=0;i<4;i++){await new Promise(requestAnimationFrame);const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);if(!hit||!el.contains(hit))return false;let now=[x,y,r.width,r.height];if(previous&&now.some((v,j)=>Math.abs(v-previous[j])>.5))return false;previous=now;}return true}""",timeout=15000)
+        btn.click()
+
     for mode in ('native-denied','native-ok','native-ambiguous'):
         ctx,page,events,errors=fresh(mode=mode)
-        page.locator('#play-btn').click()
+        native_click(page)
         wait_for(page,lambda:len(page.evaluate('window.__fixtureStartCommands'))==1)
         if mode=='native-denied':
             wait_for(page,lambda:any(e['kind']=='playback_start_failed' for e in page.evaluate('window.__fixtureNativeEvents')))
@@ -184,7 +194,7 @@ with sync_playwright() as p:
             assert not any(e['kind']=='started' for e in page.evaluate('window.__fixtureNativeEvents'))
             assert page.evaluate('window.__fixtureStopPauseCommands')==[]
             page.evaluate("window.__fixtureNativeStatus='OK'")
-            page.locator('#play-btn').click()
+            native_click(page)
             wait_for(page,lambda:len(page.evaluate('window.__fixtureStartCommands'))==2)
             assert page.evaluate("window.__vyneural.state().playing") is True
             assert page.evaluate("window.__audioProvider()")=='native'
