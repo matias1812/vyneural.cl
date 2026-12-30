@@ -374,7 +374,10 @@ with sync_playwright() as p:
     assert not any(x['command']=='SET_ORIENTATION' for x in commands),commands
     assert len([x for x in commands if x['command']=='START_BACKGROUND_AUDIO'])==1,commands
     assert not any(x['command'] in ('PAUSE_BACKGROUND_AUDIO','STOP_BACKGROUND_AUDIO') for x in commands),commands
-    # Re-enter and leave via on-screen button; one symmetric native command.
+    # Re-enter in the rotated regular layout. Scroll the real control into
+    # the unobstructed center between the sticky header and bottom toolbar.
+    page.locator('#fullscreen-btn').evaluate("(el)=>el.scrollIntoView({block:'center'})")
+    page.wait_for_function("()=>{const el=document.getElementById('fullscreen-btn'),r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
     page.locator('#fullscreen-btn').click(); page.locator('#fullscreen-btn').click()
     page.wait_for_function("!document.body.classList.contains('immersive')")
     assert page.evaluate("window.__testCommands.filter(x=>x.command==='SET_FULLSCREEN').map(x=>x.payload.enabled)")==[True,True,False]
