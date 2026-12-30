@@ -53,20 +53,20 @@ with sync_playwright() as p:
       await navigator.serviceWorker.ready;
     }""")
     page.wait_for_function("!!navigator.serviceWorker.controller",timeout=15000)
-    assert page.evaluate("async()=> !!(await (await caches.open('vyneural-v5')).match('/assets/preload-abcdef12.js'))")
+    assert page.evaluate("async()=> !!(await (await caches.open('vyneural-v6')).match('/assets/preload-abcdef12.js'))")
     page.reload()
     assert page.locator('h1').inner_text()=='GENERATOR_PUBLIC_V1'
-    assert page.evaluate("caches.keys()")==['independent-cache','vyneural-v5'] or set(page.evaluate("caches.keys()"))=={'independent-cache','vyneural-v5'}
-    assert page.evaluate("async()=> (await (await caches.open('vyneural-v5')).match('/index.html')).text()").find('GENERATOR_PUBLIC_V1')>=0
-    assert page.evaluate("async()=> (await (await caches.open('vyneural-v5')).match('/assets/old-abcdef12.js')).text()")=='/* STATIC_OLD */'
-    assert not page.evaluate("async()=> !!(await (await caches.open('vyneural-v5')).match('/api/v1/auth/me'))")
+    assert page.evaluate("caches.keys()")==['independent-cache','vyneural-v6'] or set(page.evaluate("caches.keys()"))=={'independent-cache','vyneural-v6'}
+    assert page.evaluate("async()=> (await (await caches.open('vyneural-v6')).match('/index.html')).text()").find('GENERATOR_PUBLIC_V1')>=0
+    assert page.evaluate("async()=> (await (await caches.open('vyneural-v6')).match('/assets/old-abcdef12.js')).text()")=='/* STATIC_OLD */'
+    assert not page.evaluate("async()=> !!(await (await caches.open('vyneural-v6')).match('/api/v1/auth/me'))")
     # Dynamic and private navigation is never cached in the public fallback.
     for path in ['/admin','/cuenta','/confirmar-correo?token=synthetic','/pago-retorno','/beneficios','/?session=synthetic']:
         page.goto(url+path)
-        assert page.evaluate("async()=> (await (await caches.open('vyneural-v5')).match('/index.html')).text()").find('GENERATOR_PUBLIC_V1')>=0,path
+        assert page.evaluate("async()=> (await (await caches.open('vyneural-v6')).match('/index.html')).text()").find('GENERATOR_PUBLIC_V1')>=0,path
     for path in ['/api/v1/auth/me','/health/db','/unknown-private','/assets/main-abcdef12.js']:
         assert page.evaluate("async path=> (await fetch(path)).ok",path)
-    keys=page.evaluate("async()=> (await (await caches.open('vyneural-v5')).keys()).map(r=>new URL(r.url).pathname)")
+    keys=page.evaluate("async()=> (await (await caches.open('vyneural-v6')).keys()).map(r=>new URL(r.url).pathname)")
     assert '/assets/main-abcdef12.js' in keys
     assert not any(x in keys for x in ['/admin','/cuenta','/api/v1/auth/me','/health/db','/unknown-private','/beneficios'])
     # The independent cache is not erased by SW migration.

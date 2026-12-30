@@ -20,7 +20,8 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     ctx=browser.new_context(locale="es-CL",service_workers='allow',viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     ctx.route('https://**/*',lambda r:r.abort())
-    ctx.add_init_script("""for (const v of [2,3,4,5]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
+    ctx.add_init_script("""for (const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
+    localStorage.setItem('vyneural-cookie-consent-v5','rejected_durable');
     localStorage.setItem('vyneural-cookie-no-reminder-v3','1');
     localStorage.setItem('ob-quickstart-v1','true');
     localStorage.setItem('vyneural-welcome-premium-v1','1');""")
@@ -28,7 +29,7 @@ with sync_playwright() as p:
     page.goto(url,wait_until='load')
     page.wait_for_function("!!navigator.serviceWorker.controller",timeout=30000)
     # No second online visit. App must be available from preloaded bundles.
-    cached=page.evaluate("async()=> (await (await caches.open('vyneural-v5')).keys()).map(r=>new URL(r.url).pathname)")
+    cached=page.evaluate("async()=> (await (await caches.open('vyneural-v6')).keys()).map(r=>new URL(r.url).pathname)")
     assert '/index.html' in cached and len([x for x in cached if x.startswith('/assets/')])>=5,cached
     ctx.set_offline(True)
     page.reload(wait_until='domcontentloaded')
