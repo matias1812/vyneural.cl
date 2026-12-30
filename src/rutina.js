@@ -16,6 +16,7 @@ import { profileTitle } from './core/preset-language.js';
 // nace solo con un gesto explícito del usuario (P5.1/P5.6).
 
 import { getAccessToken, notifyNativeAlarmsChanged } from './api/client.js';
+import { confirmModal, notifyModal } from './ui/confirm-modal.js';
 import { listItineraries, createItinerary, updateItinerary, deleteItinerary, reorderItineraryItems } from './api/itineraries.js';
 import { listFrequencies, createFrequency } from './api/frequencies.js';
 import { createAlarm } from './api/alarms.js';
@@ -1099,7 +1100,7 @@ function wireItineraryForm() {
     const alarmEl = document.getElementById('it-step-alarm');
     if (!sel.value) return false;
     if (!timeEl || !timeEl.value) {
-      alert('Elegí un horario para este paso.');
+      await notifyModal({ title: 'Falta el horario', text: 'Elegí un horario para este paso.' });
       if (timeEl) timeEl.focus();
       return false;
     }
@@ -1133,7 +1134,7 @@ function wireItineraryForm() {
       pendingStepEdit = false;
       return true;
     } catch (err) {
-      alert(`No se pudo preparar la frecuencia: ${errorDetail(err, 'error')}`);
+      await notifyModal({ title: 'No se pudo preparar la frecuencia', text: errorDetail(err, 'error') });
       return false;
     } finally {
       add.disabled = false;
@@ -1261,7 +1262,7 @@ function wireItineraryForm() {
         // llegaba a sonar (ver notifyNativeAlarmsChanged en api/client.js).
         notifyNativeAlarmsChanged();
       } catch (err) {
-        alert(`No se pudo guardar el itinerario: ${errorDetail(err, 'error')}`);
+        await notifyModal({ title: 'No se pudo guardar el itinerario', text: errorDetail(err, 'error') });
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
@@ -1568,14 +1569,18 @@ itListEl.addEventListener('click', async (e) => {
   if (delBtn) {
     const it = currentIts.find((x) => x.id === delBtn.dataset.delIt);
     const label = it && it.name ? `"${it.name}"` : 'este itinerario';
-    if (!confirm(`¿Eliminar ${label}? Esta acción no se puede deshacer.`)) return;
+    const ok = await confirmModal({
+      title: '¿Eliminar itinerario?', text: `${label}: esta acción no se puede deshacer.`,
+      confirmLabel: 'Eliminar', danger: true,
+    });
+    if (!ok) return;
     delBtn.disabled = true;
     try {
       await deleteItinerary(delBtn.dataset.delIt);
       notifyNativeAlarmsChanged();
       loadItineraries();
     } catch (err) {
-      alert(`No se pudo eliminar: ${errorDetail(err, 'error')}`);
+      await notifyModal({ title: 'No se pudo eliminar', text: errorDetail(err, 'error') });
       delBtn.disabled = false;
     }
     return;

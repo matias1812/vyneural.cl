@@ -43,6 +43,10 @@
   color: #f4efff;
   color-scheme: dark;
   box-shadow: 0 18px 70px #070711a0;
+  /* Jam puede acumular listas largas de invitados/invitaciones + varios
+     forms dentro del mismo alto fijo — sin esto, el contenido se recortaba
+     en vez de poder hacer scroll. */
+  overflow-y: auto;
 }
 .session-action-dialog::backdrop { background: #080919cc; backdrop-filter: blur(4px); }
 .session-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

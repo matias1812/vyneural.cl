@@ -80,12 +80,15 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
   async function save() {
     const snapshot = capture();
     if (!snapshot) return;
-    if (isFixedToneSnapshot(snapshot)) { notify(tr('Este preset fijo solo está disponible en Especiales Premium.', 'This fixed preset is available in Premium Specials only.')); return; }
     const accountToken = getAccessToken();
     if (!accountToken) { window.__vyneuralAuth?.open('login'); return; }
     const revision = authRevision;
     const measure = sessionSignal();
-    const premium = await isPremiumUser();
+    // El tono fijo (3737) exige la misma verificación reforzada
+    // (requireVerified) que ya usa el resto del flujo de ese preset: sin
+    // conexión, no se asume premium por tolerancia de red como en el resto
+    // de los guardados (ver comentario en isPremiumUser, premium-gate.js).
+    const premium = await isPremiumUser({ requireVerified: isFixedToneSnapshot(snapshot) });
     if (authRevision !== revision || !getAccessToken()) return;
     if (!premium) { openPremiumRequired(tr('Guardar varias sesiones y sincronizarlas es parte de Vyneural Premium.','Save and sync multiple sessions with Vyneural Premium.')); return; }
     if (!saveDialog) {

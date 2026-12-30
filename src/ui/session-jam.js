@@ -2,16 +2,23 @@ import { getAccessToken, request } from '../api/client.js';
 import { errorDetail } from './auth.js';
 import { openPremiumRequired } from './premium-gate.js';
 import { jamClockOffset, jamConfigurationAt, jamSessionAt } from '../core/jam-transport.js';
+import { isFixedToneSnapshot } from '../core/fixed-tone.js';
+import { confirmModal } from './confirm-modal.js';
 import { listFriends, sendFriendRequest, friendSubject } from '../api/friends.js';
 import { tr, onLanguageChange } from '../core/language.js';
 import { copyJamHandle } from './friend-clipboard.js';
 import './friends.css';
 import { mountJamConfiguration } from './jam-config.js';
 import { captureTrustedLabels } from './language-ui.js';
+// Jam reusa los estilos de .session-action-dialog y compañía — antes
+// dependía implícitamente de que session-actions.js los importara primero
+// en el mismo bundle; si ese módulo alguna vez se separa, Jam se queda sin
+// estilos sin ningún error visible.
+import './session-actions.css';
 
 const jams = '/api/v1/jams';
 
-export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy, notify }) {
+export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy, notify, listSaved, loadSaved }) {
   const button = document.getElementById('session-jam-btn');
   if (!button) return { active: () => false, toggle: () => {} };
 
@@ -33,6 +40,9 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
       <button type="submit" class="cuenta-btn cuenta-btn-ghost">Guardar límite</button>
     </form>
     <p data-capacity role="status" hidden></p>
+    <label class="session-dialog-description" data-saved-session-wrap hidden>Sesión a compartir
+      <select data-saved-session><option value="">La que estás escuchando ahora</option></select>
+    </label>
     <button type="button" class="cuenta-btn" data-create hidden>Iniciar Jam con esta sesión</button>
     <ul class="session-jam-list" data-invitations aria-label="Invitaciones"></ul>
     <form class="cuenta-form" data-invite hidden>
@@ -62,7 +72,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     <ul class="session-jam-list" data-guests aria-label="Invitados"></ul>
     <button type="button" class="cuenta-btn" data-play hidden>Reproducir Jam</button>
     <button type="button" class="cuenta-btn cuenta-btn-ghost" data-leave hidden>Desconectar este dispositivo</button>
-    <button type="button" class="cuenta-btn cuenta-btn-ghost" data-end hidden>Finalizar Jam para todos</button>
+    <button type="button" class="cuenta-btn cuenta-btn-danger" data-end hidden>Finalizar Jam para todos</button>
     </div>`;
   document.body.append(dialog);
   captureTrustedLabels(dialog);
@@ -128,6 +138,19 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
   const occupancy = find('[data-capacity]');
   const error = find('[role="alert"]');
   const create = find('[data-create]');
+  const savedSessionWrap = find('[data-saved-session-wrap]');
+  const savedSessionSelect = find('[data-saved-session]');
+  function renderSavedSessions() {
+    if (!listSaved) return;
+    const list = listSaved() || [];
+    const current = savedSessionSelect.value;
+    savedSessionWrap.hidden = !list.length;
+    savedSessionSelect.replaceChildren(...[
+      { value: '', text: tr('La que estás escuchando ahora', 'The one you are currently listening to') },
+      ...list.map((f) => ({ value: f.id, text: `${f.name || tr('Sin nombre', 'Untitled')} · ${Math.round(f.carrier_frequency)} Hz` })),
+    ].map(({ value, text }) => Object.assign(document.createElement('option'), { value, textContent: text })));
+    if (list.some((f) => f.id === current)) savedSessionSelect.value = current;
+  }
   const play = find('[data-play]');
   const leave = find('[data-leave]');
   const end = find('[data-end]');
@@ -161,6 +184,10 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
   function report(err) {
     error.textContent = errorDetail(err, 'No pudimos conectar con la Jam. Reintenta.');
     error.classList.remove('hidden');
+    // El diálogo puede tener varios forms y listas largas — sin esto, un
+    // error de una acción al final (invitar, invitar amigo) aparecía fuera
+    // de la vista, arriba del scroll.
+    error.scrollIntoView({ block: 'nearest' });
   }
 
   function transportTarget() {
@@ -185,6 +212,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
       : invitations.length ? tr('Invitaciones a sesiones','Session invitations') : tr('Invita a alguien a escuchar esta sesión contigo.','Invite someone to listen to this session with you.');
     if (status.textContent !== description) status.textContent = description;
     create.hidden = Boolean(room);
+    savedSessionWrap.hidden = Boolean(room) || !(listSaved && (listSaved() || []).length);
     create.textContent = hosted ? tr('Abrir mi Jam','Open my Jam') : tr('Iniciar Jam con esta sesión','Start Jam with this session');
     settings.hidden = !host;
     if (host && document.activeElement !== capacity) capacity.value = state.capacity;
@@ -231,30 +259,53 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
       const row = document.createElement('li');
       row.textContent = (guest.handle || 'Invitado') + (guest.joined ? ' · Se unió' : ' · Pendiente');
       if (host && guest.joined && guest.handle) {
+        // The fixed Premium tone keeps listening available to a non-Premium
+        // guest, but the backend (jams.py::transfer_host) rejects making them
+        // its controller — grey the button out here too, so the rejection
+        // isn't the first the host hears of it.
+        const toneLocked = isFixedToneSnapshot(active?.snapshot) && guest.is_premium === false;
         const transfer = document.createElement('button');
         transfer.type = 'button';
-        transfer.disabled = Boolean(active?.pending_config);
+        transfer.disabled = Boolean(active?.pending_config) || toneLocked;
+        if (toneLocked) transfer.title = tr('Este tono fijo solo puede controlarlo una cuenta Premium.', 'Only a Premium account can control this fixed tone.');
         transfer.className = 'cuenta-btn cuenta-btn-ghost';
         transfer.textContent = 'Pasar control a ' + guest.handle;
         transfer.onclick = () => run(async current => {
-          const { host_handle: newHost } = await request(jams + '/' + room.id + '/host', {
-            method: 'POST', body: { handle: guest.handle },
-          });
-          if (current !== revision) return;
-          notify(newHost + ' ahora controla la Jam.');
-          await refresh();
+          transfer.disabled = true;
+          try {
+            const { host_handle: newHost } = await request(jams + '/' + room.id + '/host', {
+              method: 'POST', body: { handle: guest.handle },
+            });
+            if (current !== revision) return;
+            notify(newHost + ' ahora controla la Jam.');
+            await refresh();
+          } finally { transfer.disabled = Boolean(active?.pending_config) || toneLocked; }
         });
         row.append(transfer);
       }
       if (host && !guest.owner) {
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'cuenta-btn cuenta-btn-ghost';
-        remove.textContent = (guest.joined ? 'Expulsar a ' : 'Retirar invitación de ') + (guest.handle || 'invitado');
-        remove.onclick = () => run(async current => {
-          await request(jams + '/' + room.id + '/guests/' + guest.id, { method: 'DELETE' });
-          if (current === revision) await refresh();
-        });
+        remove.className = 'cuenta-btn cuenta-btn-danger';
+        const removeLabel = (guest.joined ? 'Expulsar a ' : 'Retirar invitación de ') + (guest.handle || 'invitado');
+        remove.textContent = removeLabel;
+        remove.onclick = async () => {
+          const ok = await confirmModal({
+            title: guest.joined ? tr('¿Expulsar de la Jam?', 'Remove from the Jam?') : tr('¿Retirar la invitación?', 'Withdraw the invitation?'),
+            text: guest.joined
+              ? tr(`${guest.handle} perderá acceso a esta Jam de inmediato.`, `${guest.handle} will lose access to this Jam immediately.`)
+              : tr(`${guest.handle} ya no podrá unirse con esta invitación.`, `${guest.handle} will no longer be able to join with this invitation.`),
+            confirmLabel: removeLabel, danger: true,
+          });
+          if (!ok) return;
+          run(async current => {
+            remove.disabled = true;
+            try {
+              await request(jams + '/' + room.id + '/guests/' + guest.id, { method: 'DELETE' });
+              if (current === revision) await refresh();
+            } finally { remove.disabled = false; }
+          });
+        };
         row.append(remove);
       }
       return row;
@@ -379,36 +430,50 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     });
   }
 
-  create.onclick = () => {
+  create.onclick = async () => {
     if (!hosted && canInvite === false) {
       dialog.close();
       openPremiumRequired('Inicia una Jam e invita a otras personas con Vyneural Premium.');
       return;
     }
-    connect(hosted, true);
+    // Elegir una sesión guardada carga su configuración en el reproductor
+    // ANTES de capturar/crear la Jam — capture() siempre toma el estado vivo
+    // (ver wiring en main.js), nunca lee el <select> directamente.
+    const savedId = hosted ? '' : savedSessionSelect.value;
+    if (savedId && loadSaved && !(await loadSaved(savedId))) return;
+    create.disabled = true;
+    try { await connect(hosted, true); } finally { create.disabled = false; }
   };
   settings.onsubmit = event => {
     event.preventDefault();
     const value = capacity.valueAsNumber;
+    const button = settings.querySelector('[type="submit"]');
     run(async current => {
-      await request(jams + '/' + room.id + '/settings', {
-        method: 'PATCH', body: { capacity: value },
-      });
-      if (current !== revision) return;
-      await refresh();
-      notify('Límite de la Jam actualizado.');
+      button.disabled = true;
+      try {
+        await request(jams + '/' + room.id + '/settings', {
+          method: 'PATCH', body: { capacity: value },
+        });
+        if (current !== revision) return;
+        await refresh();
+        notify('Límite de la Jam actualizado.');
+      } finally { button.disabled = false; }
     });
   };
   form.onsubmit = event => {
     event.preventDefault();
+    const button = form.querySelector('[type="submit"]');
     run(async current => {
-      const result = await request(jams + '/' + room.id + '/invite', {
-        method: 'POST', body: { handle: form.elements.handle.value.trim() },
-      });
-      if (current !== revision) return;
-      form.reset();
-      notify('Invitación enviada a ' + result.handle);
-      await refresh();
+      button.disabled = true;
+      try {
+        const result = await request(jams + '/' + room.id + '/invite', {
+          method: 'POST', body: { handle: form.elements.handle.value.trim() },
+        });
+        if (current !== revision) return;
+        form.reset();
+        notify('Invitación enviada a ' + result.handle);
+        await refresh();
+      } finally { button.disabled = false; }
     });
   };
   find('[data-jam-copy]').onclick = async () => {
@@ -421,24 +486,32 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     if (!/^[^#\r\n]{1,128}#[0-9]{4}$/.test(value)) {
       friendStatus.textContent = tr('Escribe un nombre y código completos.','Enter a full name and code.'); return;
     }
+    const button = addFriend.querySelector('[type="submit"]');
     run(async current => {
-      await sendFriendRequest(value, subject);
-      if (current !== revision || friendSubject() !== subject) return;
-      addFriend.reset(); notify(tr('Solicitud enviada.','Request sent.'));
-      await refreshFriends();
+      button.disabled = true;
+      try {
+        await sendFriendRequest(value, subject);
+        if (current !== revision || friendSubject() !== subject) return;
+        addFriend.reset(); notify(tr('Solicitud enviada.','Request sent.'));
+        await refreshFriends();
+      } finally { button.disabled = false; }
     });
   };
   inviteFriend.onsubmit = event => {
     event.preventDefault();
     const subject = friendSubject(), friendshipId = friendSelect.value, roomId = room?.id;
     if (!subject || !friendshipId || !roomId || !state?.can_invite) return;
+    const button = inviteFriend.querySelector('[type="submit"]');
     run(async current => {
-      const result = await request(jams + '/' + roomId + '/invite-friend', {
-        method: 'POST', body: { friendship_id: friendshipId }, expectedSubject: subject,
-      });
-      if (current !== revision || friendSubject() !== subject) return;
-      notify(tr('Invitación enviada a ','Invitation sent to ') + result.handle);
-      await refresh();
+      button.disabled = true;
+      try {
+        const result = await request(jams + '/' + roomId + '/invite-friend', {
+          method: 'POST', body: { friendship_id: friendshipId }, expectedSubject: subject,
+        });
+        if (current !== revision || friendSubject() !== subject) return;
+        notify(tr('Invitación enviada a ','Invitation sent to ') + result.handle);
+        await refresh();
+      } finally { button.disabled = !friendChoices.length; }
     });
   };
   function toggle() {
@@ -451,8 +524,11 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     }
     try { unlock(); } catch (err) { report(err); return; }
     run(async current => {
-      await request(jams + '/' + room.id, { method: 'PATCH', body: { playing: !transportTarget() } });
-      if (current === revision) await refresh();
+      play.disabled = true;
+      try {
+        await request(jams + '/' + room.id, { method: 'PATCH', body: { playing: !transportTarget() } });
+        if (current === revision) await refresh();
+      } finally { if (current === revision) render(); }
     });
   }
   play.onclick = toggle;
@@ -462,16 +538,31 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     render();
     run(refresh);
   };
-  end.onclick = () => run(async current => {
-    await request(jams + '/' + room.id, { method: 'DELETE' });
-    if (current !== revision) return;
-    disconnect();
-    render();
-    await refresh();
-  });
+  end.onclick = async () => {
+    const guestCount = (state?.guests ?? []).filter(g => g.joined && !g.owner).length;
+    const ok = await confirmModal({
+      title: tr('¿Finalizar la Jam para todos?', 'End the Jam for everyone?'),
+      text: guestCount
+        ? tr(`Se desconectará a ${guestCount} ${guestCount === 1 ? 'invitado' : 'invitados'}.`, `${guestCount} ${guestCount === 1 ? 'guest' : 'guests'} will be disconnected.`)
+        : tr('Esta acción no se puede deshacer.', 'This action cannot be undone.'),
+      confirmLabel: tr('Finalizar Jam', 'End Jam'), danger: true,
+    });
+    if (!ok) return;
+    run(async current => {
+      end.disabled = true;
+      try {
+        await request(jams + '/' + room.id, { method: 'DELETE' });
+        if (current !== revision) return;
+        disconnect();
+        render();
+        await refresh();
+      } finally { end.disabled = false; }
+    });
+  };
   find('[data-close]').onclick = () => dialog.close();
   button.onclick = () => {
     if (!getAccessToken()) { window.__vyneuralAuth?.open('login'); return; }
+    renderSavedSessions();
     render();
     dialog.showModal();
     refreshFriends();

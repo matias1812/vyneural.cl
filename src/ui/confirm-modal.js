@@ -7,14 +7,14 @@
 
 function modalHTML() {
   return `
-  <div class="auth-modal hidden" id="confirm-modal" role="dialog" aria-modal="true">
+  <dialog class="auth-modal" id="confirm-modal">
     <div class="auth-card">
       <button type="button" class="auth-close" id="confirm-modal-close" aria-label="Cerrar">✕</button>
       <h3 id="confirm-modal-title"></h3>
       <p id="confirm-modal-text" class="rutina-hint"></p>
       <button type="button" class="auth-submit" id="confirm-modal-ok"></button>
     </div>
-  </div>`;
+  </dialog>`;
 }
 
 let injected = false;
@@ -27,21 +27,30 @@ function inject() {
   wrap.innerHTML = modalHTML();
   document.body.appendChild(wrap.firstElementChild);
   const modal = document.getElementById('confirm-modal');
+  // A real <dialog> (not a plain positioned div) is required so this stacks
+  // correctly in the browser's top layer above another already-open native
+  // <dialog> — e.g. Jam's own <dialog> (session-jam.js). A styled div here
+  // would render BEHIND that dialog regardless of z-index and be completely
+  // unclickable, confirmed live: elementFromPoint at the button's own
+  // coordinates resolved to content inside the Jam dialog, not this modal.
   const finish = (result) => {
-    modal.classList.add('hidden');
     if (resolveCurrent) {
       const resolve = resolveCurrent;
       resolveCurrent = null;
       resolve(result);
     }
+    if (modal.open) modal.close();
   };
   modal.querySelector('#confirm-modal-close').addEventListener('click', () => finish(false));
   modal.querySelector('#confirm-modal-ok').addEventListener('click', () => finish(true));
   modal.addEventListener('click', (e) => {
     if (e.target === modal) finish(false);
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('hidden')) finish(false);
+  // Native Escape/backdrop-cancel on <dialog> fires 'close' without going
+  // through finish() first — resolve false there too so the promise never
+  // hangs, without double-resolving when finish() already handled it.
+  modal.addEventListener('close', () => {
+    if (resolveCurrent) finish(false);
   });
 }
 
@@ -61,7 +70,7 @@ function show({ title, text, confirmLabel, danger }) {
   const ok = document.getElementById('confirm-modal-ok');
   ok.textContent = confirmLabel;
   ok.classList.toggle('cuenta-btn-danger', !!danger);
-  modal.classList.remove('hidden');
+  if (!modal.open) modal.showModal();
   return new Promise((resolve) => {
     resolveCurrent = resolve;
   });

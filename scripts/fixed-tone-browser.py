@@ -137,7 +137,11 @@ with sync_playwright() as p:
     page.locator('.card[data-id="especial-3737"]').click()
     page.wait_for_function('window.__vyneural.state().base===3737&&window.__vyneural.state().beat===4')
     assert 'Diferencia estéreo: 4 Hz' in page.locator('#status-freqs').inner_text()
-    assert page.locator('#session-save-btn').is_disabled() and page.locator('#session-jam-btn').is_disabled()
+    # Guardar y Jam ahora SÍ soportan el tono fijo (gate Premium reforzado en
+    # el flujo de guardado; Jam solo puede crearse si capture() ya ve
+    # fixedToneAuthorized=true, ver T3/T4). Alarma sigue fuera de alcance.
+    assert not page.locator('#session-save-btn').is_disabled()
+    assert not page.locator('#session-jam-btn').is_disabled()
     assert page.locator('#alarm-btn').is_disabled()
     assert page.locator('#carrier-options [data-carrier="solfeggio"]').is_disabled()
     page.wait_for_function("window.__audioProbe().stats?.condition==='binaural'&&window.__audioProbe().stats?.oscillatorCount===2")

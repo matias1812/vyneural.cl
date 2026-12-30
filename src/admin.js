@@ -1809,7 +1809,12 @@ function wireMonthlyAccounting() {
   document.addEventListener('click', async (e) => {
     if (e.target.classList.contains('admin-consulting-invoice-delete-btn')) {
       const invoiceId = e.target.getAttribute('data-id');
-      if (!invoiceId || !confirm('¿Estás seguro de que querés borrar esta factura?')) return;
+      if (!invoiceId) return;
+      const ok = await confirmModal({
+        title: '¿Borrar factura?', text: 'Esta acción no se puede deshacer.',
+        confirmLabel: 'Borrar', danger: true,
+      });
+      if (!ok) return;
       if (invoiceError) invoiceError.classList.add('hidden');
       e.target.disabled = true;
       try {

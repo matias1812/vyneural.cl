@@ -1240,8 +1240,13 @@ function selectState(state, { restoreNative = false } = {}) {
       if (fixedTonePrevious && !fixedTonePrevious.changedVolume) setVolume(fixedTonePrevious.volume);
       fixedTonePrevious = null;
     }
-    // Existing preset controls are not applicable to the fixed tone.
-    for (const id of ['session-save-btn', 'session-jam-btn', 'alarm-btn']) {
+    // Alarma todavía no soporta el tono fijo (fuera de alcance por ahora).
+    // Guardar y Jam sí lo soportan: Guardar verifica Premium reforzado
+    // (requireVerified) en session-actions.js; Jam solo puede CREARSE con
+    // este tono si capture() ya ve fixedToneAuthorized=true (mismo gate),
+    // y el backend (jams.py) impide reconfigurar o transferir el control a
+    // un invitado sin Premium — ver T4 del plan de ampliación.
+    for (const id of ['alarm-btn']) {
       const button = document.getElementById(id);
       if (button) {
         button.disabled = Boolean(state.fixedTone);
@@ -2674,78 +2679,102 @@ async function loadSavedFrequencies() {
   renderSavedFrequencyOptions();
 }
 
+// Carga una frecuencia guardada de la cuenta en el estado VIVO del
+// reproductor. Reusado por el picker del panel Personalizado (abajo) y por
+// el selector de sesión guardada dentro de Jam (ver wireSessionJam más
+// abajo) — antes esta lógica vivía solo dentro del listener de
+// customLoadSelect; extraída para no duplicarla. Devuelve una Promise<bool>:
+// el llamador de Jam necesita saber si quedó autorizada ANTES de capturar y
+// crear la sala (capture() exige fixedToneAuthorized para el tono fijo).
+async function applySavedFrequency(f) {
+  const snapshot = snapshotFromFrequency(f);
+  if (snapshot && f.config?.source === 'session') {
+    if (isFixedToneSnapshot(snapshot)) {
+      // El tono fijo guardado no es una "config portable": recargarlo
+      // reusa la MISMA puerta de entrada que la tarjeta del catálogo
+      // (requestStateSelection), con su propio gate Premium reforzado —
+      // nunca el atajo sin gate de prepareSessionSnapshot (compartir/
+      // repetir), reservado a configuraciones libres.
+      const fixedState = STATES.find((s) => s.id === FIXED_TONE_ID);
+      if (!fixedState) return false;
+      const ok = await requestStateSelection(fixedState);
+      if (ok) showToast(`Sesión preparada: ${f.name}`);
+      return Boolean(ok);
+    }
+    const ok = prepareSessionSnapshot(snapshot);
+    if (ok) showToast(`Sesión preparada: ${f.name}`);
+    return ok;
+  }
+  // selectState() PRIMERO: si `selected` no era ya Personalizado, entrar a
+  // él resetea `carrier` a 'personalizado' (ver su declaración) — setear
+  // carrier/loadedCustomBase ANTES, ese reset los pisaba en silencio.
+  const customState = STATES.find((s) => s.custom);
+  if (customState) selectState(customState);
+  // Confirmado con el usuario: una guardada "963 afinada a Solfeggio 963"
+  // quedó guardada como 2146,7 Hz efectivos — MÁS que el tope del slider
+  // (1000). Asignarle esto a customBase.value lo recortaría a 1000 (el
+  // navegador clampea range inputs fuera de [min,max]) y además el pedido
+  // explícito es que elegir una guardada NO mueva el slider. Por eso NO se
+  // toca customBase acá: loadedCustomBase guarda el Hz exacto y
+  // currentParams() lo usa en vez de leer el slider (ver su declaración).
+  //
+  // Si la guardada trae "receta" (carrier + ownBase, ver el guardado más
+  // arriba) se usa esa: currentParams() recalcula la escala en vivo Y el
+  // chip de portadora correcto queda encendido (syncCarrierChips más
+  // abajo), por si el usuario quiere cambiarla desde ahí. Las guardadas
+  // viejas sin receta caen al comportamiento anterior: 'personalizado' con
+  // el resultado final congelado, sin chip que encender (nunca se supo cuál).
+  const recipe = f.config && f.config.carrier in CARRIER_BASE && isFinite(f.config.ownBase);
+  if (recipe) {
+    carrier = f.config.carrier;
+    loadedCustomBase = f.config.ownBase;
+  } else {
+    setCarrierFamily('personalizado');
+    loadedCustomBase = f.carrier_frequency || 220;
+  }
+  setCustomBeat(f.beat_frequency);
+  selectedWave = ['sine', 'triangle', 'sawtooth', 'square'].includes(f.waveform) ? f.waveform : 'sine';
+  breathingGuide.set(snapshot?.breathing ?? null, { restart: true });
+  if (snapshot && !playing && !sessionStartTime && !nativeServiceRunning()) applySnapshotSettings(snapshot);
+  // Simétrico al guardado: reproducir una guardada restaura TODA su
+  // config, no solo base/ritmo/onda — la condición experimental y el
+  // ambiente que tenía al guardarla, no lo que hubiera quedado puesto acá.
+  if (f.condition && Object.prototype.hasOwnProperty.call(EXP_CONDITION_TO_SESSION, f.condition)) {
+    setExpCondition(f.condition);
+  }
+  const savedAmbient = f.config && Array.isArray(f.config.ambient) ? f.config.ambient : [];
+  ambientTypes = new Set(savedAmbient.filter((id) => AMBIENT_IDS.includes(id)));
+  updateAmbientButtons();
+  updateCustomLabels();
+  syncWaveButtons();
+  updateCustomPanel();
+  syncCarrierChips();
+  updateCarrierWarning();
+  // selectState() ya llama a updateStatus() interno, pero se reafirma acá
+  // explícito: es la prueba visible de que el reproductor (Izquierda/
+  // Derecha/Latido, debajo) reflejó la config cargada, no solo el panel.
+  updateStatus();
+  if (playing) {
+    simulation.audio.retune(currentParams());
+    syncNativeAudioRetune();
+    applyAmbient();
+  }
+  saveSession();
+  updateUrl();
+  // Confirmación explícita, mostrando lo que currentParams() calculó
+  // DE VERDAD (no el valor crudo guardado): si hay una diferencia entre
+  // ambos, el toast mismo la muestra en vez de esconderla.
+  showToast(`Cargada: ${f.name || 'frecuencia'} — ${currentParams().base} Hz`);
+  // El select se queda mostrando la elegida (no vuelve al placeholder): así
+  // se ve cuál está activa. Resetearlo daba la falsa impresión de que la
+  // selección "no tomó".
+  return true;
+}
+
 if (customLoadSelect) {
   customLoadSelect.addEventListener('change', () => {
     const f = savedFrequencies.find((sf) => sf.id === customLoadSelect.value);
-    if (!f) return;
-    const snapshot = snapshotFromFrequency(f);
-    if (snapshot && f.config?.source === 'session') {
-      if (prepareSessionSnapshot(snapshot)) showToast(`Sesión preparada: ${f.name}`);
-      return;
-    }
-    // selectState() PRIMERO: si `selected` no era ya Personalizado, entrar a
-    // él resetea `carrier` a 'personalizado' (ver su declaración) — setear
-    // carrier/loadedCustomBase ANTES, ese reset los pisaba en silencio.
-    const customState = STATES.find((s) => s.custom);
-    if (customState) selectState(customState);
-    // Confirmado con el usuario: una guardada "963 afinada a Solfeggio 963"
-    // quedó guardada como 2146,7 Hz efectivos — MÁS que el tope del slider
-    // (1000). Asignarle esto a customBase.value lo recortaría a 1000 (el
-    // navegador clampea range inputs fuera de [min,max]) y además el pedido
-    // explícito es que elegir una guardada NO mueva el slider. Por eso NO se
-    // toca customBase acá: loadedCustomBase guarda el Hz exacto y
-    // currentParams() lo usa en vez de leer el slider (ver su declaración).
-    //
-    // Si la guardada trae "receta" (carrier + ownBase, ver el guardado más
-    // arriba) se usa esa: currentParams() recalcula la escala en vivo Y el
-    // chip de portadora correcto queda encendido (syncCarrierChips más
-    // abajo), por si el usuario quiere cambiarla desde ahí. Las guardadas
-    // viejas sin receta caen al comportamiento anterior: 'personalizado' con
-    // el resultado final congelado, sin chip que encender (nunca se supo cuál).
-    const recipe = f.config && f.config.carrier in CARRIER_BASE && isFinite(f.config.ownBase);
-    if (recipe) {
-      carrier = f.config.carrier;
-      loadedCustomBase = f.config.ownBase;
-    } else {
-      setCarrierFamily('personalizado');
-      loadedCustomBase = f.carrier_frequency || 220;
-    }
-    setCustomBeat(f.beat_frequency);
-    selectedWave = ['sine', 'triangle', 'sawtooth', 'square'].includes(f.waveform) ? f.waveform : 'sine';
-    breathingGuide.set(snapshot?.breathing ?? null, { restart: true });
-    if (snapshot && !playing && !sessionStartTime && !nativeServiceRunning()) applySnapshotSettings(snapshot);
-    // Simétrico al guardado: reproducir una guardada restaura TODA su
-    // config, no solo base/ritmo/onda — la condición experimental y el
-    // ambiente que tenía al guardarla, no lo que hubiera quedado puesto acá.
-    if (f.condition && Object.prototype.hasOwnProperty.call(EXP_CONDITION_TO_SESSION, f.condition)) {
-      setExpCondition(f.condition);
-    }
-    const savedAmbient = f.config && Array.isArray(f.config.ambient) ? f.config.ambient : [];
-    ambientTypes = new Set(savedAmbient.filter((id) => AMBIENT_IDS.includes(id)));
-    updateAmbientButtons();
-    updateCustomLabels();
-    syncWaveButtons();
-    updateCustomPanel();
-    syncCarrierChips();
-    updateCarrierWarning();
-    // selectState() ya llama a updateStatus() interno, pero se reafirma acá
-    // explícito: es la prueba visible de que el reproductor (Izquierda/
-    // Derecha/Latido, debajo) reflejó la config cargada, no solo el panel.
-    updateStatus();
-    if (playing) {
-      simulation.audio.retune(currentParams());
-      syncNativeAudioRetune();
-      applyAmbient();
-    }
-    saveSession();
-    updateUrl();
-    // Confirmación explícita, mostrando lo que currentParams() calculó
-    // DE VERDAD (no el valor crudo guardado): si hay una diferencia entre
-    // ambos, el toast mismo la muestra en vez de esconderla.
-    showToast(`Cargada: ${f.name || 'frecuencia'} — ${currentParams().base} Hz`);
-    // El select se queda mostrando la elegida (no vuelve al placeholder): así
-    // se ve cuál está activa. Resetearlo daba la falsa impresión de que la
-    // selección "no tomó".
+    if (f) applySavedFrequency(f);
   });
 }
 loadSavedFrequencies();
@@ -2775,13 +2804,18 @@ loadSavedFrequencies();
 // su propio toast, y showToast reusa un único nodo (el segundo pisaría al
 // primero), así que desde ahí se silencia este aviso.
 function resetIfNotEligible(isPremium, { announceSeq = true } = {}) {
-  if (!isPremium) {
+  // A Jam guest listening to the fixed tone is intentionally not Premium
+  // (see prepareJamFixedTone/T4 plan) — the periodic re-check below must not
+  // revoke that Jam-scoped authorization or kick them out mid-Jam. Only the
+  // Jam's own lifecycle (leave/end/disconnect, sessionJam.stop) should.
+  const jamFixedToneListener = inJam() && selected.fixedTone;
+  if (!isPremium && !jamFixedToneListener) {
     fixedToneAuthorized = false;
     // On logout/expiry the native service may still hold 3737 while paused
     // or while this newly opened WebView still shows another preset.
     if (nativeFixedToneSession() && !(playing && needsPremiumState(selected))) syncNativeAudioStop();
   }
-  if ((selected.custom || selected.premiumOnly) && !isPremium) {
+  if ((selected.custom || selected.premiumOnly) && !isPremium && !jamFixedToneListener) {
     if (playing) stop(false);
     const hadSeq = Boolean(seq);
     const hadPendingReminder = pendingModal && !pendingModal.classList.contains('hidden');
@@ -2806,7 +2840,11 @@ async function verifyPremiumSession() {
   const premium = await isPremiumUser({ requireVerified: checkFixed });
   if (revision !== premiumAuthRevision) return false;
   premiumCheckPending = false;
-  fixedToneAuthorized = checkFixed && premium && Boolean(getAccessToken());
+  // Do not overwrite a Jam guest's Jam-scoped listening authorization with
+  // this client's own (non-Premium) verification — see prepareJamFixedTone
+  // and resetIfNotEligible's matching exception.
+  const jamFixedToneListener = inJam() && selected.fixedTone;
+  fixedToneAuthorized = jamFixedToneListener || (checkFixed && premium && Boolean(getAccessToken()));
   resetIfNotEligible(premium);
   return premium;
 }
@@ -3081,10 +3119,61 @@ function prepareSessionSnapshot(value, origin = null) {
   return true;
 }
 
+// Jam-only counterpart to prepareSessionSnapshot, for the one snapshot that
+// function always rejects: the fixed Premium tone shared through a Jam the
+// SERVER already verified a Premium host started (jams.py::create requires
+// is_premium, and update_configuration/transfer_host reject anything that
+// would let this travel or be controlled without it). This client never
+// re-derives that authorization — it grants a Jam-scoped, listen-only
+// fixedToneAuthorized for the duration of this Jam (see sessionJam.stop,
+// which revokes it on disconnect, and resetIfNotEligible's `inJam()`
+// exception, which stops the periodic Premium re-check from kicking a
+// non-Premium guest out mid-Jam). A guest never gets Premium-gated features
+// (Guardar, starting their OWN Jam) from this — those check isPremiumUser()
+// independently.
+function prepareJamFixedTone(snapshot) {
+  if (playing || sessionStartTime || nativeServiceRunning()) {
+    showToast('Termina o reanuda tu sesión actual antes de preparar otra.');
+    return false;
+  }
+  const fixedState = STATES.find((s) => s.id === FIXED_TONE_ID);
+  if (!fixedState) return false;
+  clearSeq();
+  pausedRemainingMs = null;
+  fixedToneAuthorized = true;
+  selectState(fixedState);
+  setCarrierFamily('estandar');
+  activeSnapshot = snapshot;
+  snapshotOrigin = { kind: 'jam' };
+  applySnapshotSettings(snapshot);
+  updateStatus();
+  simulation.setProfile(fixedState, snapshot.base, snapshot.beat);
+  saveSession();
+  updateUrl();
+  return true;
+}
+
 const sessionJam = wireSessionJam({
+  // Reusa la misma lista/carga que el picker "Mis sesiones guardadas" del
+  // panel Personalizado (arriba) — una sola fuente de verdad, sin segunda
+  // llamada a la API. listSaved() se lee en cada render de Jam, así que ve
+  // actualizaciones de loadSavedFrequencies() sin wiring adicional.
+  listSaved: () => savedFrequencies,
+  loadSaved: (id) => {
+    const f = savedFrequencies.find((sf) => sf.id === id);
+    return f ? applySavedFrequency(f) : Promise.resolve(false);
+  },
   capture: () => {
     const snapshot = captureSessionSnapshot();
-    if (isFixedToneSnapshot(snapshot)) return null;
+    // Starting a Jam with the fixed tone requires the SAME reinforced
+    // authorization already active for this host (selectState/
+    // requestStateSelection already set fixedToneAuthorized=true through the
+    // normal catalog gate before this code can even run, since the button is
+    // disabled otherwise — see the selectState loop). A guest later joining
+    // this Jam never calls capture(); they only receive this snapshot
+    // through `prepare`, which grants a Jam-scoped listening authorization,
+    // never fixedToneAuthorized for their own account outside this Jam.
+    if (isFixedToneSnapshot(snapshot) && !fixedToneAuthorized) return null;
     const remainingMs = playing && timerEnd ? timerEnd - Date.now() : pausedRemainingMs;
     return {
       ...snapshot,
@@ -3100,7 +3189,13 @@ const sessionJam = wireSessionJam({
     if (adopted && wasNative) stop(false);
     // Each participant owns their own output level. The shared snapshot
     // controls the sound settings, never the listener's master volume.
-    if ((!adopted || wasNative) && !prepareSessionSnapshot({ ...snapshot, volume: volumeLevel })) return false;
+    if (!adopted || wasNative) {
+      const withVolume = { ...snapshot, volume: volumeLevel };
+      const prepared = isFixedToneSnapshot(withVolume)
+        ? prepareJamFixedTone(withVolume)
+        : prepareSessionSnapshot(withVolume);
+      if (!prepared) return false;
+    }
     jamUsesWebAudio = true;
     unlockJamSettings();
     unlockJamSettings = lockJamSettings();
@@ -3153,6 +3248,10 @@ const sessionJam = wireSessionJam({
   stop: () => {
     stop(false);
     jamUsesWebAudio = false;
+    // Revoke the Jam-scoped listening authorization granted in
+    // prepareJamFixedTone: it never outlives the Jam it came from. A truly
+    // Premium host simply gets it back from the normal catalog gate.
+    if (selected.fixedTone) fixedToneAuthorized = false;
     unlockJamSettings();
     unlockJamSettings = () => {};
     applyPlatformMutePolicy();
