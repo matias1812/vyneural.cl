@@ -117,6 +117,23 @@ def assert_visible_control(page,sel,outer, min_target=40):
     assert page.locator(sel).evaluate("el => { const r=el.getBoundingClientRect(); const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return top===el||el.contains(top); }"),sel
     return b
 
+def wait_for_stable_hit(page, selector):
+    # Smooth scrolling can start well after a fixed wall-clock sleep when
+    # software WebGL is rendering under load. Require several rendered
+    # frames with a stable position AND a genuine pointer hit, then perform
+    # the normal unforced click. Do not weaken the occlusion assertion.
+    page.evaluate("window.__testStableControlHit={prior:null,frames:0}")
+    page.wait_for_function("""selector=>{
+      const el=document.querySelector(selector),r=el.getBoundingClientRect(),
+        hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),
+        current=[scrollY,r.x,r.y,r.width,r.height],s=window.__testStableControlHit;
+      const stable=s.prior && current.every((v,i)=>Math.abs(v-s.prior[i])<.5);
+      s.frames=stable && el.contains(hit) ? s.frames+1 : 0;
+      s.prior=current;
+      return s.frames>=4;
+    }""",arg=selector,timeout=20000)
+    assert page.locator(selector).evaluate("el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"),selector
+
 def wait_idle(page):
     page.wait_for_timeout(250)
 
@@ -299,8 +316,8 @@ with sync_playwright() as p:
     # Scroll to the player with the actual sticky-header offset, not just the
     # geometric viewport (which does not account for hit-test occlusion).
     page.locator('.visualizer-wrap').evaluate("(el)=>el.scrollIntoView({block:'start'})")
-    page.wait_for_timeout(900); assert_row()
-    assert page.locator('#fullscreen-btn').evaluate("(el)=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
+    wait_for_stable_hit(page,'#fullscreen-btn')
+    assert_row()
     if shots: page.locator('.visualizer-wrap').screenshot(path=str(shots/'desktop-star-row.png'))
     page.locator('#fullscreen-btn').click()
     page.wait_for_function('document.body.classList.contains("immersive") && document.querySelector("#breathing-guide").dataset.layout==="row"')
@@ -377,7 +394,7 @@ with sync_playwright() as p:
     # Re-enter in the rotated regular layout. Scroll the real control into
     # the unobstructed center between the sticky header and bottom toolbar.
     page.locator('#fullscreen-btn').evaluate("(el)=>el.scrollIntoView({block:'center'})")
-    page.wait_for_function("()=>{const el=document.getElementById('fullscreen-btn'),r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
+    wait_for_stable_hit(page,'#fullscreen-btn')
     page.locator('#fullscreen-btn').click(); page.locator('#fullscreen-btn').click()
     page.wait_for_function("!document.body.classList.contains('immersive')")
     assert page.evaluate("window.__testCommands.filter(x=>x.command==='SET_FULLSCREEN').map(x=>x.payload.enabled)")==[True,True,False]
