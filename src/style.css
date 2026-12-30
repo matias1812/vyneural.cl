@@ -1157,6 +1157,8 @@ body {
 
 .visualizer-wrap {
   position: relative;
+  /* Keep the player controls below the sticky navigation when brought into view. */
+  scroll-margin-top: calc(76px + max(var(--safe-top), env(safe-area-inset-top, 0px)));
 }
 
 #visualizer {

@@ -296,8 +296,11 @@ with sync_playwright() as p:
         assert inside(guide,box(page,'#visualizer')) and overlap(guide,vol)==0 and overlap(guide,play)==0
         assert box(page,'.breathing-gesture')['x']<box(page,'.breathing-chart')['x']
         assert_visible_control(page,'#breathing-pause',guide,40)
-    page.locator('.visualizer-wrap').scroll_into_view_if_needed()
+    # Scroll to the player with the actual sticky-header offset, not just the
+    # geometric viewport (which does not account for hit-test occlusion).
+    page.locator('.visualizer-wrap').evaluate("(el)=>el.scrollIntoView({block:'start'})")
     page.wait_for_timeout(900); assert_row()
+    assert page.locator('#fullscreen-btn').evaluate("(el)=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
     if shots: page.locator('.visualizer-wrap').screenshot(path=str(shots/'desktop-star-row.png'))
     page.locator('#fullscreen-btn').click()
     page.wait_for_function('document.body.classList.contains("immersive") && document.querySelector("#breathing-guide").dataset.layout==="row"')
