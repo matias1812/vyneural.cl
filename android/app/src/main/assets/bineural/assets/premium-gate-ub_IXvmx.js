@@ -1,4 +1,4 @@
-import{getAccessToken as f}from"./client-BqnjU3_8.js";import{h as A,J as g,W as P,t as m,X as C,T as S}from"./auth-Bm9Jh-Hx.js";import{s as L}from"./site-DiD1DEQS.js";function E(t){const r={alpha:!1,antialias:!1},n=t.getContext("webgl2",r),e=n||t.getContext("webgl",r);if(!e)return null;const o=e.createProgram(),a=n?`#version 300 es
+import{getAccessToken as f}from"./client-BiDdZgXw.js";import{h as A,J as g,W as P,t as m,X as C,T as S}from"./auth-C7xddq24.js";import{s as L}from"./site-BbKfMauX.js";function E(t){const r={alpha:!1,antialias:!1},n=t.getContext("webgl2",r),e=n||t.getContext("webgl",r);if(!e)return null;const o=e.createProgram(),a=n?`#version 300 es
 `:"",i=n?"in":"attribute",l=n?"orbitColor":"gl_FragColor",s=[[e.VERTEX_SHADER,`${a}${i} vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`],[e.FRAGMENT_SHADER,`${a}
       precision mediump float;
       ${n?"out vec4 orbitColor;":""}
