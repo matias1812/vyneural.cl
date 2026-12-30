@@ -25,6 +25,7 @@ import { mergePlatformCapabilities } from '../platform/platform-capabilities.js'
 import { createNativeBridgeAdapter } from '../platform/native-bridge.js';
 import { notificationSupported, iosNeedsInstall } from '../notifications.js';
 import { getCachedPushStatus, pushStatus } from '../api/push.js';
+import { installStatisticsPermission } from './statistics-permissions.js';
 
 // MISMA clave que main.js (src/main.js::LS_PERM_DISABLED) — el interruptor
 // es global: desactivarlo en una página lo desactiva en todas.
@@ -377,6 +378,7 @@ async function refreshPushStatusWithRetry() {
 export function openPermissions() {
   ensureModal();
   wireModal();
+  installStatisticsPermission(document.getElementById('permissions-modal'));
   renderPermissionState();
   document.getElementById('permissions-modal').classList.remove('hidden');
   // Igual criterio que main.js: si aún no se decidió y no están

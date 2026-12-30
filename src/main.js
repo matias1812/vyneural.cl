@@ -98,6 +98,7 @@ import { createFrequency, listFrequencies } from './api/frequencies.js';
 // generador y en /cuenta, ver src/ui/premium-gate.js.
 import { createMeter } from './core/listening.js';
 import { sessionSignal, playbackStartFailed } from './engagement.js';
+import { installStatisticsPermission } from './ui/statistics-permissions.js';
 import { secureUuid } from './core/secure-uuid.js';
 import { canRollbackNewStart, createPlaybackStartFailureReporter, nativePlayRefused } from './core/playback-start-reliability.js';
 import { showProgress, showIdleOffer } from './progress.js';
@@ -4072,6 +4073,7 @@ async function refreshPushStatusWithRetry() {
 }
 
 function openPermissions() {
+  installStatisticsPermission(permissionsModal);
   renderPermissionState();
   if (permissionsModal) permissionsModal.classList.remove('hidden');
   // Permisos reales: si aún no se decidió y no están desactivados, se piden

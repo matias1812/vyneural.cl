@@ -53,6 +53,7 @@ function mark(change) {
       lastStatus: change.status ?? old.lastStatus ?? null,
       lastAttempt: change.status == null ? old.lastAttempt ?? null : new Date().toISOString()};
     localStorage.setItem(DIAGNOSTIC_KEY, JSON.stringify(next));
+    document.dispatchEvent(new Event('vyneural:statistics-delivery'));
   } catch { /* Stats must never block audio. */ }
 }
 // Preserve any unexpired pre-upgrade queue conservatively as anonymous. The old
@@ -221,6 +222,7 @@ export function signal(kind,source,plan='',session=null,seconds=0) {
     const queue=read(device);
     if(queue.length>=MAX_QUEUE)mark({overflow:queue.length-MAX_QUEUE+1});
     localStorage.setItem(key(device),JSON.stringify([...queue.slice(-(MAX_QUEUE-1)),{owner:owner(),event}]));
+    document.dispatchEvent(new Event('vyneural:statistics-delivery'));
     void flush();
     return true; // actually enqueued; all other callers can still ignore the result
   }catch{/* Measurement must never block playback or payment. */}

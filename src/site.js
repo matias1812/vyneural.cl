@@ -374,8 +374,7 @@ if (cookieBanner) {
   }
   // A choice in another tab closes an already-visible or scheduled banner
   // on this tab. Never overwrite the new decision by prompting stale state.
-  window.addEventListener('storage',event=>{
-    if(event.key!==STATISTICS_CONSENT_KEY && event.key!==null)return;
+  const syncCookieBannerChoice=()=>{
     try {
       const state=statisticsPromptState(localStorage,sessionStorage);
       if(state.choice!==null||state.noReminder){
@@ -383,7 +382,11 @@ if (cookieBanner) {
         cookieBanner.classList.add('hidden');
       }
     } catch {}
+  };
+  window.addEventListener('storage',event=>{
+    if(event.key===STATISTICS_CONSENT_KEY || event.key===null)syncCookieBannerChoice();
   });
+  document.addEventListener('vyneural:cookie-consent-changed',syncCookieBannerChoice);
   const cookieAccept = document.getElementById('cookie-accept');
   const cookieReject = document.getElementById('cookie-reject');
   const cookieNoReminder = document.getElementById('cookie-no-reminder');
