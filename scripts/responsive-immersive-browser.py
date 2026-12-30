@@ -195,9 +195,15 @@ def check_immersive(page,width,height,side=0,top=0,bottom=0):
     screenshot(page,f'immersive-{width}x{height}'+('-safe-area' if side else ''))
     print(f'{width}x{height}: canvas {canvas["width"]:.0f}×{canvas["height"]:.0f}; no overlap; controls reachable',flush=True)
 
+def scroll_control(page, selector):
+    control=page.locator(selector)
+    control.evaluate("el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+    wait_for_stable_hit(page,selector)
+    return control
+
 def configure_play(page):
-    if page.locator('#settings-toggle').get_attribute('aria-expanded')!='true': page.locator('#settings-toggle').click()
-    page.locator('#breathing-toggle').check()
+    if page.locator('#settings-toggle').get_attribute('aria-expanded')!='true': scroll_control(page,'#settings-toggle').click()
+    scroll_control(page,'#breathing-toggle').check()
     page.locator('#breathing-protocol').select_option('brief-hold')
     panel=page.locator('#breathing-settings')
     assert panel.locator('#breathing-toggle').get_attribute('role')=='switch'
@@ -211,9 +217,9 @@ def configure_play(page):
         panel.evaluate("el=>el.scrollIntoView({block:'center'})")
         page.wait_for_timeout(350)
         screenshot(page,'settings-'+str(page.viewport_size['width']))
-    page.locator('#timer-options [data-minutes="15"]').click()
-    page.locator('#settings-toggle').click()
-    page.locator('#play-btn').click()
+    scroll_control(page,'#timer-options [data-minutes="15"]').click()
+    scroll_control(page,'#settings-toggle').click()
+    scroll_control(page,'#play-btn').click()
     page.wait_for_function('window.__vyneural.state().playing && document.querySelector("#breathing-guide").dataset.running==="true"')
     state=page.evaluate('window.__vyneural.state()')
     assert state['timeLeft']>870
@@ -374,7 +380,7 @@ with sync_playwright() as p:
     assert page.locator('.app-menu-action').all_text_contents()==['Permisos','FAQ']
     page.keyboard.press('Escape')
     initial=configure_play(page)
-    page.locator('#fullscreen-btn').click()
+    scroll_control(page,'#fullscreen-btn').click()
     assert not page.locator('.app-bottom-nav').is_visible()
     page.set_viewport_size({'width':844,'height':390})
     page.evaluate("""() => { document.documentElement.style.setProperty('--safe-left','24px');document.documentElement.style.setProperty('--safe-right','24px');document.documentElement.style.setProperty('--safe-top','12px');document.documentElement.style.setProperty('--safe-bottom','10px');window.dispatchEvent(new Event('orientationchange')) }""")
