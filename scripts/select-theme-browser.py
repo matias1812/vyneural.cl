@@ -144,8 +144,11 @@ with sync_playwright() as p:
     itinerary=page.locator('#itinerary-day')
     option=itinerary.locator('option').nth(1).get_attribute('value')
     open_pick(page,itinerary,option,'routine-itinerary-open')
+    assert page.locator('#itinerary-modal').is_visible(), 'First Escape must dismiss only the picker'
     assert not [x for x in writes if 'itinerar' in x[1]],writes
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    page.keyboard.press('Escape')
+    assert not page.locator('#itinerary-modal').is_visible(), 'Second Escape must close the modal'
     ctx.close()
     print('Routine itinerary select: checked value, keyboard escape and no submission',flush=True)
     ctx,page,errors,writes=context(b,1280,900,signed=True,path='admin.html')
@@ -157,4 +160,3 @@ with sync_playwright() as p:
     print('Admin reporting window select: verified value with synthetic API',flush=True)
     b.close()
 srv.shutdown()
-

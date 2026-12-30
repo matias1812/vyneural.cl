@@ -2,6 +2,7 @@ import { getLanguage, getLanguagePreference, setLanguage, onLanguageChange, tr, 
 import { knownTranslation } from '../core/language-catalog.js';
 import './language-ui.css';
 import './select-theme.css';
+import './select-theme.js';
 
 // Each entry is a reference to initial, authored markup (or an explicitly
 // passed trusted UI template). No MutationObserver, no scanning of user

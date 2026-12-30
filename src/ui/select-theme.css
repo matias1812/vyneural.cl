@@ -61,6 +61,7 @@
   font-size: 12px;
   font-weight: 650;
   color: #e0d7ff;
+  white-space: nowrap;
 }
 :root .apk-time-picker select {
   padding: 7px 20px 7px 7px;
@@ -71,7 +72,7 @@
 :root .apk-time-picker select.apk-time-minute { width: 4.5em; }
 :root .apk-time-picker select.apk-time-ampm { width: 5em; }
 @media(max-width:360px) {
-  :root select.vy-language-toggle { width: 94px; max-width: 94px; }
+  :root select.vy-language-toggle { width: 94px; max-width: 94px; font-size: 11.5px; padding-inline-start: 7px; }
 }
 /* Progressive enhancement: supported browsers customize the open native
    picker too. No JS listbox or widget replacement. Older browsers keep
@@ -162,4 +163,3 @@
     }
   }
 }
-
