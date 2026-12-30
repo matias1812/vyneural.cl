@@ -35,7 +35,7 @@ with sync_playwright() as p:
         ctx.route('**/*',route)
         init="localStorage.setItem('ob-quickstart-v1','true'); localStorage.setItem('vyneural-welcome-premium-v1','1');"
         if accepted:init+="for (const v of [2,3,4,5]) localStorage.setItem('vyneural-cookie-consent-v'+v,'accepted');"
-        if suppress_banner:init+="sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');"
+        if suppress_banner:init+="localStorage.setItem('vyneural-cookie-consent-v5','rejected');sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');"
         if hidden:init+="Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});"
         if not observer:init+="delete window.IntersectionObserver;"
         if registered:init+=f"localStorage.setItem('vyneural_access_token',{json.dumps(token)});"

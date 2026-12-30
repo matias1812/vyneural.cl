@@ -339,7 +339,7 @@ function showCookieBanner(manual=false) {
   manualCookieChoice=manual;
   try {shownChoice=localStorage.getItem(STATISTICS_CONSENT_KEY);} catch {shownChoice=null;}
   cookieBanner.classList.remove('hidden');
-  try { sessionStorage.setItem(STATISTICS_VISIT_KEY,'1'); } catch {}
+  // The visit marker belongs to a saved choice, not to merely seeing the notice.
 }
 function hideCookieBanner(choice, noReminder = false) {
   if (!cookieBanner) return;

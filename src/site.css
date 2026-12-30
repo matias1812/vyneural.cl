@@ -5357,6 +5357,15 @@ label.it-step-notify-sub {
   animation: modalIn 0.2s ease;
 }
 
+/* Permission controls remain the active dialog. The older-WebView fallback
+   keeps the notice below it; modern browsers hide it from input and accessibility
+   while the dialog is open, then reveal it without changing consent. */
+#permissions-modal { z-index: 450; }
+body:has(#permissions-modal:not(.hidden)) #cookie-banner {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .cookie-text {
   margin: 0;
   font-size: 12.5px;

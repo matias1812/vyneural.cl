@@ -28,7 +28,11 @@ export function statisticsPromptState(storage, visitStorage) {
   const legacyChoice=current===null ? STATISTICS_CONSENT_KEYS.slice(1).map(k=>storage.getItem(k)).find(v=>v!==null) : null;
   const sameLegacyRefusal=current===null && legacyChoice==='rejected' &&
     ['vyneural-cookie-prompt-visit-v4','vyneural-cookie-prompt-visit-v3'].some(k=>visitStorage.getItem(k)==='1');
-  return {choice,noReminder,shownInVisit:visitStorage.getItem(STATISTICS_VISIT_KEY)==='1'||sameLegacyRefusal};
+  // Older builds marked the notice as shown before the visitor chose. An
+  // unanswered notice must not silently suppress renewal after a navigation.
+  // A visit marker only suppresses a confirmed temporary rejection.
+  const sameCurrentRefusal=choice==='rejected'&&visitStorage.getItem(STATISTICS_VISIT_KEY)==='1';
+  return {choice,noReminder,shownInVisit:sameCurrentRefusal||sameLegacyRefusal};
 }
 export function writeStatisticsChoice(storage, choice, noReminder=false) {
   if(choice!=='accepted' && choice!=='rejected')return;

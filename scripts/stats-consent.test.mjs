@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {shouldPromptStatistics,hasStatisticsConsent,statisticsPromptState,writeStatisticsChoice,STATISTICS_CONSENT_KEY,STATISTICS_VISIT_KEY} from '../src/core/stats-consent.js';
-test('new visitors see a choice; the same visit never repeats it',()=>{
+test('new visitors see a choice; an explicit same-visit refusal suppresses it',()=>{
  assert.equal(shouldPromptStatistics({choice:null,noReminder:false,shownInVisit:false}),true);
  assert.equal(shouldPromptStatistics({choice:null,noReminder:false,shownInVisit:true}),false);
  assert.equal(shouldPromptStatistics({choice:'rejected',noReminder:false,shownInVisit:true}),false);
@@ -21,6 +21,8 @@ test('renewal requires a new explicit v5 choice; durable refusal survives',()=>{
    const old=storage({[key]:'accepted'});
    assert.equal(hasStatisticsConsent(old),false);
    assert.equal(shouldPromptStatistics(statisticsPromptState(old,visit)),true);
+   assert.equal(shouldPromptStatistics(statisticsPromptState(old,storage({[STATISTICS_VISIT_KEY]:'1'}))),true);
+   assert.equal(hasStatisticsConsent(old),false);
    const temporary=storage({[key]:'rejected'});
    assert.equal(shouldPromptStatistics(statisticsPromptState(temporary,visit)),false);
    assert.equal(shouldPromptStatistics(statisticsPromptState(temporary,storage({}))),true);
@@ -28,6 +30,7 @@ test('renewal requires a new explicit v5 choice; durable refusal survives',()=>{
    assert.equal(shouldPromptStatistics(statisticsPromptState(durable,visit)),false);
  }
  assert.equal(shouldPromptStatistics(statisticsPromptState(storage({[v4]:'accepted',[v3]:'rejected',[flag]:'1'}),visit)),false);
+ assert.equal(shouldPromptStatistics(statisticsPromptState(storage({}),storage({[STATISTICS_VISIT_KEY]:'1'}))),true);
  const current=storage({[v4]:'accepted'});writeStatisticsChoice(current,'accepted');
  assert.equal(hasStatisticsConsent(current),true);assert.equal(shouldPromptStatistics(statisticsPromptState(current,visit)),false);
  current.setItem(v3,'rejected');current.setItem(v4,'rejected');assert.equal(hasStatisticsConsent(current),true);
