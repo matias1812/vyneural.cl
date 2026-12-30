@@ -220,7 +220,7 @@ export class BinauralEngine {
     const ctx = this.ensure();
     const fixed = isFixedTone(base, beat);
     if (fixed) wave = 'sine';
-    const cond = fixed ? 'pure-tone' : condition || this._condition;
+    const cond = fixed ? 'binaural' : condition || this._condition;
     const paused = this._pausedSession;
     if (paused) {
       clearTimeout(this._pauseTimer);
@@ -324,15 +324,13 @@ export class BinauralEngine {
     // La envolvente AM (seno) llega a su cresta un cuarto de ciclo después.
     this.clock.resetBeatCycles(sourceTime, beat, this._condition === 'amplitude-modulation' ? -0.25 : 0);
     const fixed = isFixedTone(base, beat);
-    switch (fixed ? 'pure-tone' : this._condition) {
+    switch (fixed ? 'binaural' : this._condition) {
       case 'pure-tone': {
         const osc = ctx.createOscillator();
-        osc.type = fixed ? 'sine' : wave;
+        osc.type = wave;
         osc.frequency.value = base;
         const g = ctx.createGain();
-        // Hard source-level ceiling, independent of master/restore/slider.
-        g.gain.value = fixed ? 0 : 0.5;
-        if (fixed) g.gain.linearRampToValueAtTime(FIXED_TONE_SOURCE_GAIN, sourceTime + 0.35);
+        g.gain.value = 0.5;
         osc.connect(g).connect(this.masterGain);
         osc.start();
         this.leftOsc = this._tag(osc);
@@ -393,14 +391,20 @@ export class BinauralEngine {
         // binaural (comportamiento original)
         const left = ctx.createOscillator();
         const right = ctx.createOscillator();
-        left.type = wave;
-        right.type = wave;
+        left.type = fixed ? 'sine' : wave;
+        right.type = fixed ? 'sine' : wave;
         left.frequency.value = base;
         right.frequency.value = base + beat;
         const leftGain = ctx.createGain();
-        leftGain.gain.value = 0.5;
+        leftGain.gain.value = fixed ? 0 : 0.5;
         const rightGain = ctx.createGain();
-        rightGain.gain.value = 0.5;
+        rightGain.gain.value = fixed ? 0 : 0.5;
+        // Hard ceiling per fixed-preset source, independent of the master slider.
+        if (fixed) {
+          leftGain.gain.setValueAtTime(0, sourceTime); rightGain.gain.setValueAtTime(0, sourceTime);
+          leftGain.gain.linearRampToValueAtTime(FIXED_TONE_SOURCE_GAIN, sourceTime + 0.35);
+          rightGain.gain.linearRampToValueAtTime(FIXED_TONE_SOURCE_GAIN, sourceTime + 0.35);
+        }
         const leftPanner = ctx.createStereoPanner();
         leftPanner.pan.value = -1;
         const rightPanner = ctx.createStereoPanner();
@@ -420,7 +424,7 @@ export class BinauralEngine {
   // sube suave al volumen de la sesión. Con la sesión detenida solo queda
   // almacenada para el próximo start().
   setCondition(cond, force = false) {
-    const c = isFixedTone(this._base, this.beat) ? 'pure-tone' : cond || 'binaural';
+    const c = isFixedTone(this._base, this.beat) ? 'binaural' : cond || 'binaural';
     if (!force && c === this._condition) return;
     this._condition = c;
     if (!this.ctx || !this._playing) return;
@@ -568,10 +572,10 @@ export class BinauralEngine {
   retune({ base, beat }) {
     if (!this.ctx || !this._playing || (base === this._base && beat === this.beat)) return;
     if (isFixedTone(base, beat) !== isFixedTone(this._base, this.beat)) {
-      // Fixed source changes topology (one diotic oscillator), not a sweep.
+      // Fixed source changes gain topology; never sweep an ordinary loud tone into the high pair.
       this._base = base; this.beat = beat;
       if (isFixedTone(base, beat)) this._wave = 'sine';
-      this.setCondition(isFixedTone(base, beat) ? 'pure-tone' : this._condition, true);
+      this.setCondition(isFixedTone(base, beat) ? 'binaural' : this._condition, true);
       return;
     }
     const now = this.ctx.currentTime;

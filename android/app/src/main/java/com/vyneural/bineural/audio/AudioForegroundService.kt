@@ -201,6 +201,7 @@ class AudioForegroundService : Service() {
             ACTION_START -> {
                 val base = intent.getDoubleExtra(EXTRA_BASE, 220.0)
                 val beat = intent.getDoubleExtra(EXTRA_BEAT, 6.0)
+                if (FixedTone3737.isLegacy(base, beat)) { handleSystemStop(); return START_NOT_STICKY }
                 val title = intent.getStringExtra(EXTRA_TITLE)
                 val level = intent.getDoubleExtra(EXTRA_LEVEL, -1.0)
                 if (!title.isNullOrEmpty()) sessionTitle = title
@@ -249,6 +250,7 @@ class AudioForegroundService : Service() {
                 persistSession()
             }
             ACTION_RESUME, ACTION_PLAY -> {
+                if (FixedTone3737.isLegacy(lastBase, lastBeat)) { handleSystemStop(); return START_NOT_STICKY }
                 shouldPlay = true
                 focus?.request()
                 // P5.2 — RESUME sobre un motor DETENIDO no puede dejar un motor
@@ -269,6 +271,7 @@ class AudioForegroundService : Service() {
             ACTION_FREQ -> {
                 val base = intent.getDoubleExtra(EXTRA_BASE, 0.0)
                 val beat = intent.getDoubleExtra(EXTRA_BEAT, 0.0)
+                if (FixedTone3737.isLegacy(base, beat)) return START_NOT_STICKY
                 if (base > 0.0) engine.retune(base, beat)
                 val wave = intent.getStringExtra(EXTRA_WAVE)
                 val fixed = FixedTone3737.isFixed(if (base > 0.0) base else lastBase, if (base > 0.0) beat else lastBeat)
@@ -329,6 +332,7 @@ class AudioForegroundService : Service() {
     // handlers; siempre actúan sobre el MISMO motor (nunca crean otro) y
     // actualizan la notificación para reflejar el estado real.
     private fun handleSystemPlay() {
+        if (FixedTone3737.isLegacy(lastBase, lastBeat)) { handleSystemStop(); return }
         Diagnostics.trace("media", "MEDIA_PLAY before{running=$running}")
         shouldPlay = true
         if (!running || !engine.isPlaying()) {
@@ -519,6 +523,7 @@ class AudioForegroundService : Service() {
             val p = prefs()
             lastBase = p.getFloat("base", 220f).toDouble()
             lastBeat = p.getFloat("beat", 6f).toDouble()
+            if (FixedTone3737.isLegacy(lastBase, lastBeat)) { clearSession(); lastBase = 220.0; lastBeat = 6.0 }
             lastWave = p.getString("wave", "") ?: ""
             lastVolume = p.getFloat("volume", 0.6f).toDouble()
             sessionTitle = p.getString("title", "Sesión Vyneural") ?: "Sesión Vyneural"

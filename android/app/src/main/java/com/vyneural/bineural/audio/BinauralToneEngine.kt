@@ -273,7 +273,7 @@ class BinauralToneEngine {
         var phaseL = 0.0
         var phaseR = 0.0
         var (f1, bt) = targetFrequencies.get()
-        var fixedMode = FixedTone3737.isFixed(f1, bt)
+        var fixedMode = FixedTone3737.isProtected(f1, bt)
         var currentGain = 0.0
         var previousWave = if (fixedMode) 0 else wave.get()
         try {
@@ -281,7 +281,7 @@ class BinauralToneEngine {
             tr.play()
             while (track === tr) {
                 val (targetBase, targetBeat) = targetFrequencies.get()
-                val wantFixed = FixedTone3737.isFixed(targetBase, targetBeat)
+                val wantFixed = FixedTone3737.isProtected(targetBase, targetBeat)
                 val switchingFixed = fixedMode != wantFixed
                 // A fixed-tone topology change fades the previous signal to
                 // silence first. Never sweep a loud ordinary tone into 3737 Hz.
@@ -323,12 +323,17 @@ class BinauralToneEngine {
                     phaseR += stepR
                     if (phaseL >= 1.0) phaseL -= 1.0
                     if (phaseR >= 1.0) phaseR -= 1.0
-                    val left = waveform(phaseL, stepL, wv)
-                    val right = waveform(phaseR, stepR, wv)
-                    val leftSample = if (previousWave == wv) left else waveform(phaseL, stepL, previousWave) * (1 - blend) + left * blend
-                    val rightSample = if (fixedMode) leftSample else if (previousWave == wv) right else waveform(phaseR, stepR, previousWave) * (1 - blend) + right * blend
-                    samples[i] = (leftSample * amp).toInt().toShort()
-                    samples[i + 1] = (rightSample * amp).toInt().toShort()
+                    if (fixedMode) {
+                        samples[i] = FixedTone3737.pcmSample(phaseL, amp)
+                        samples[i + 1] = FixedTone3737.pcmSample(phaseR, amp)
+                    } else {
+                        val left = waveform(phaseL, stepL, wv)
+                        val right = waveform(phaseR, stepR, wv)
+                        val leftSample = if (previousWave == wv) left else waveform(phaseL, stepL, previousWave) * (1 - blend) + left * blend
+                        val rightSample = if (previousWave == wv) right else waveform(phaseR, stepR, previousWave) * (1 - blend) + right * blend
+                        samples[i] = (leftSample * amp).toInt().toShort()
+                        samples[i + 1] = (rightSample * amp).toInt().toShort()
+                    }
                 }
                 previousWave = wv
                 var off = 0

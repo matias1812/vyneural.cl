@@ -253,6 +253,8 @@ Condición experimental|Experimental condition
 la misma del modo experimental|same as experimental mode
 Binaural|Binaural
 Tono puro|Pure tone
+Estéreo · 4 Hz|Stereo · 4 Hz
+Diferencia estéreo|Stereo difference
 Ruido|Noise
 Sin estímulo|No stimulus
 Recordatorios programados|Scheduled reminders

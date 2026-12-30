@@ -81,7 +81,7 @@ import { wireAccountInvites } from './ui/account-invite.js';
 import { wireAppReview } from './ui/app-review.js';
 import './ui/app-review.css';
 import { nativeUpdatePromptLanguage } from './core/native-update-gate.js';
-import { FIXED_TONE_ID, FIXED_TONE_HZ, FIXED_TONE_INITIAL_LEVEL, isFixedTone, isFixedToneSnapshot } from './core/fixed-tone.js';
+import { FIXED_TONE_ID, FIXED_TONE_HZ, FIXED_TONE_BEAT, FIXED_TONE_INITIAL_LEVEL, isFixedTone, isLegacyFixedTone, isProtectedFixedTone, isFixedToneSnapshot } from './core/fixed-tone.js';
 import { keepNativePlayerReachable } from './platform/native-player-return.js';
 import { getLanguage as getUpdateLanguage } from './core/language.js';
 import { wireSessionJam } from './ui/session-jam.js';
@@ -334,12 +334,14 @@ function nativeServiceRunning() {
   const d = parseBridgeResponse(b.getAudioState());
   return !!(d && d.serviceRunning);
 }
-function nativeFixedToneSession() {
+function nativeFixedToneState() {
   const b = nativeAudio();
   if (!b || typeof b.getAudioState !== 'function') return false;
   const d = parseBridgeResponse(b.getAudioState());
-  return Boolean(d?.serviceRunning && isFixedTone(d.base, d.beat));
+  return d?.serviceRunning && isProtectedFixedTone(d.base, d.beat) ? d : null;
 }
+function nativeFixedToneSession() { return Boolean(nativeFixedToneState()); }
+function nativeLegacyFixedToneSession() { const d = nativeFixedToneState(); return Boolean(d && isLegacyFixedTone(d.base, d.beat)); }
 function syncNativeAudioRetune() {
   const b = nativeAudio();
   if (!b) return;
@@ -354,6 +356,7 @@ function syncNativeAudioRetune() {
     const nb = nativeAudio();
     if (!nb) return;
     const p = currentParams();
+    if (isLegacyFixedTone(p.base, p.beat)) return;
     if (isFixedTone(p.base, p.beat) && (!fixedToneAuthorized || premiumCheckPending || !getAccessToken())) return;
     if (premiumCheckPending && nativeFixedToneSession()) return;
     if (nb.retuneBackgroundAudio) nb.retuneBackgroundAudio({ base: p.base, beat: p.beat, wave: p.wave });
@@ -406,6 +409,7 @@ function syncUiWithNativeSession() {
   if (!b || typeof b.getAudioState !== 'function') return false;
   const data = parseBridgeResponse(b.getAudioState());
   if (!data || !data.serviceRunning) return false;
+  if (isLegacyFixedTone(data.base, data.beat)) { syncNativeAudioStop(); return false; }
   const fixed = isFixedTone(data.base, data.beat);
   if (fixed && (!fixedToneAuthorized || premiumCheckPending || !getAccessToken())) return false;
   if (data.playbackState !== 'playing' && !(fixed && data.playbackState === 'paused')) return false;
@@ -1021,7 +1025,7 @@ function hydrateCard(card, s) {
     <span class="card-star${fav ? ' fav' : ''}" role="button" tabindex="0" aria-label="${tUI('Marcar '+s.name+' como favorito','Mark '+profileTitle(s)+' as favorite')}" aria-pressed="${fav}">${ICONS.star}</span>
     <span class="card-icon" style="color:${s.color}">${s.icon}</span>
     <span class="card-name">${profileTitle(s)}</span>
-    <span class="card-band">${s.fixedTone ? tUI("Tono puro", "Pure tone") : s.band}</span>
+    <span class="card-band">${s.fixedTone ? tUI("Estéreo · 4 Hz", "Stereo · 4 Hz") : s.band}</span>
     <span class="card-freqs">${f1} Hz · ${f2} Hz</span>
     <span class="card-desc">${profileDescription(s)}</span>
   `;
@@ -1229,7 +1233,7 @@ function selectState(state, { restoreNative = false } = {}) {
   const { base, beat } = currentParams();
   simulation.setProfile(state, base, beat);
   if (enteringFixed || leavingFixed) {
-    setExpCondition(enteringFixed ? 'pure-tone' : fixedTonePrevious?.condition || 'binaural');
+    setExpCondition(enteringFixed ? 'binaural' : fixedTonePrevious?.condition || 'binaural');
     if (playing) simulation.audio.setWave(selectedWave);
     syncCarrierChips(); syncWaveButtons();
     if (leavingFixed) {
@@ -1296,7 +1300,7 @@ function setCarrierFamily(family) {
 
 // ---------------------------------------------------------------- Audio
 function currentParams() {
-  if (selected.fixedTone) return { base: FIXED_TONE_HZ, beat: 0, wave: 'sine', volume: volumeLevel };
+  if (selected.fixedTone) return { base: FIXED_TONE_HZ, beat: FIXED_TONE_BEAT, wave: 'sine', volume: volumeLevel };
   if (activeSnapshot) return { base: activeSnapshot.base, beat: activeSnapshot.beat, wave: selectedWave, volume: volumeLevel };
   // El estado Personalizado también pasa por carrierBaseFor (core/carrier.js):
   // la propia base dialada es su "base propia" a escalar, así que elegir una
@@ -1385,6 +1389,12 @@ function start({ resume = false, source = 'ui-play' } = {}) {
   // Si el SO ya posee una sesión nativa, no romper su resincronización.
   // A running or paused native fixed tone is not proof of entitlement.
   // Block new START/RESUME until this account's gate resolves.
+  if (nativeLegacyFixedToneSession()) { syncNativeAudioStop(); return false; }
+  const fixedParams = currentParams();
+  if (!selected.fixedTone && isProtectedFixedTone(fixedParams.base, fixedParams.beat)) {
+    showToast(tUI('Selecciona 3737 Hz desde Especiales Premium.', 'Select 3737 Hz from Premium Specials.'));
+    return false;
+  }
   if ((selected.fixedTone || nativeFixedToneSession()) &&
       (!fixedToneAuthorized || premiumCheckPending || !getAccessToken())) {
     if (!premiumCheckPending) resetIfNotEligible(false);
@@ -1938,7 +1948,7 @@ function captureSessionSummary() {
   const amb = sessionAmbient.map((t) => AMBIENT_NAMES[t] || t);
   return {
     elapsed,
-    freq: `${activeSnapshot?.name || selected.name} · ${p.base} / ${+(p.base + p.beat).toFixed(1)} Hz · latido ${p.beat} Hz`,
+    freq: `${activeSnapshot?.name || selected.name} · ${p.base} / ${+(p.base + p.beat).toFixed(1)} Hz · ${selected.fixedTone ? 'diferencia estéreo' : 'latido'} ${p.beat} Hz`,
     ambient: amb.length ? amb.join(' + ') : 'Ninguno',
     // Honestidad experimental (P20): si el SO interrumpió el audio, el
     // resumen lo dice en vez de fingir una sesión continua.
@@ -3710,11 +3720,12 @@ function updateStatus() {
   const p = currentParams();
   if (activeSnapshot) statusName.textContent = activeSnapshot.name;
   else statusName.innerHTML = `${selected.icon} ${profileTitle(selected)}`;
-  statusFreqs.textContent = selected.fixedTone ? tUI('Tono puro: 3737 Hz en ambos canales · Sin batido binaural', 'Pure tone: 3737 Hz in both channels · No binaural beat') : `${tUI("Izquierda","Left")}: ${p.base} Hz · ${tUI("Derecha","Right")}: ${(p.base + p.beat).toFixed(1)} Hz · ${tUI("Latido percibido","Perceived beat")}: ${p.beat} Hz`;
+  statusFreqs.textContent = selected.fixedTone ? tUI('Izquierda: 3737 Hz · Derecha: 3741 Hz · Diferencia estéreo: 4 Hz', 'Left: 3737 Hz · Right: 3741 Hz · Stereo difference: 4 Hz') : `${tUI("Izquierda","Left")}: ${p.base} Hz · ${tUI("Derecha","Right")}: ${(p.base + p.beat).toFixed(1)} Hz · ${tUI("Latido percibido","Perceived beat")}: ${p.beat} Hz`;
   legendLeft.textContent = `${p.base} Hz`;
   legendRight.textContent = `${(p.base + p.beat).toFixed(1)} Hz`;
   legendBeat.textContent = `${p.beat} Hz`;
-  legendBeat.closest('.legend-item')?.classList.toggle('hidden', Boolean(selected.fixedTone));
+  const legendBeatLabel = document.getElementById('legend-beat-label');
+  if (legendBeatLabel) legendBeatLabel.textContent = selected.fixedTone ? tUI('Diferencia estéreo', 'Stereo difference') : tUI('Cerebro · latido', 'Brain · beat');
   const dotL = document.getElementById('legend-dot-left');
   const dotR = document.getElementById('legend-dot-right');
   if (dotL) dotL.style.setProperty('--c', LANE_LEFT_COLOR);
@@ -3844,7 +3855,7 @@ const EXP_CONDITION_TO_SESSION = {
 };
 
 function setExpCondition(cond) {
-  if (selected.fixedTone) cond = 'pure-tone';
+  if (selected.fixedTone) cond = 'binaural';
   expCondition = cond;
   [expConditions, expConditionsSettings].forEach((group) => {
     if (!group) return;
@@ -5608,7 +5619,9 @@ let wantId = deepState || (savedSession && savedSession.state);
 if (isFinite(deepFreq) && deepFreq > 0) {
   wantId = customState ? customState.id : wantId;
 }
-const initial = STATES.find((s) => s.id === wantId) || STATES[0];
+const legacyNativeAtBoot = nativeLegacyFixedToneSession();
+if (legacyNativeAtBoot) syncNativeAudioStop();
+const initial = legacyNativeAtBoot ? STATES[0] : STATES.find((s) => s.id === wantId) || STATES[0];
 restoreSession(savedSession);
 // Ambiente del deep link: DESPUÉS de restoreSession (que si no, lo pisa con
 // lo guardado localmente — un array vacío en la sesión guardada es igual de
@@ -5949,7 +5962,7 @@ if (deepAutostart && isFinite(deepFreq) && deepFreq > 0 && !playing) {
 // dentro de la APK recarga el JS sin detener el audio. Si el servicio nativo
 // sigue sonando, la UI se alinea (nunca inventa estado ni re-arranca la
 // sesión). Se omite con autostart (start() configura la sesión de la alarma).
-if (!deepAutostart) {
+if (!deepAutostart && !legacyNativeAtBoot) {
   if (nativeFixedToneSession()) {
     if (!getAccessToken()) resetIfNotEligible(false);
     else {

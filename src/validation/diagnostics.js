@@ -1611,8 +1611,8 @@ export async function runBineuralDiagnostics() {
     for (const p of PROFILES) {
       assertPhysicalFrequency(p.stimulus.carrierBase, `Profile "${p.id}" carrier`);
       if (p.fixedTone) {
-        if (p.id !== 'especial-3737' || p.stimulus.carrierBase !== 3737 || p.stimulus.beat !== 0 || p.stimulus.modulation !== 'sine') {
-          throw new Error('Fixed tone must be exactly 3737 Hz diotic sine with zero beat');
+        if (p.id !== 'especial-3737' || p.stimulus.carrierBase !== 3737 || p.stimulus.beat !== 4 || p.stimulus.modulation !== 'sine') {
+          throw new Error('Fixed tone must be exactly 3737/3741 Hz stereo sine with 4 Hz difference');
         }
       } else assertPhysicalFrequency(p.stimulus.beat, `Profile "${p.id}" beat`);
       if (p.modelParams) {

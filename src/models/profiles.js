@@ -1,6 +1,6 @@
 // src/models/profiles.js
 // Multidimensional scientific profiles replacing the old hardcoded STATES array.
-import { FIXED_TONE_ID, FIXED_TONE_HZ } from '../core/fixed-tone.js';
+import { FIXED_TONE_ID, FIXED_TONE_HZ, FIXED_TONE_BEAT } from '../core/fixed-tone.js';
 // UI-compatibility fields (base, beat, band, icon) are derived automatically
 // from the scientific fields so the rest of main.js doesn't need re-writing yet.
 
@@ -290,13 +290,13 @@ const _RAW_PROFILES = [
   {
     id: FIXED_TONE_ID,
     name: '3737 Hz · Quietud',
-    desc: 'Tono senoidal agudo de 3737 Hz en ambos canales, sin batido binaural. Nivel reducido; escucha a un volumen cómodo. Sin efectos específicos demostrados.',
+    desc: 'Tonos senoidales estéreo: 3737 Hz izquierda, 3741 Hz derecha, diferencia de 4 Hz. Nivel reducido; escucha a un volumen cómodo. No se garantiza percibir un batido ni efectos específicos.',
     color: '#a78bfa',
     iconKey: 'solfeggio963',
     featured: false,
     premiumOnly: true,
     fixedTone: true,
-    stimulus: { carrierBase: FIXED_TONE_HZ, beat: 0, modulation: 'sine' },
+    stimulus: { carrierBase: FIXED_TONE_HZ, beat: FIXED_TONE_BEAT, modulation: 'sine' },
     neuralHypothesis: { targetBands: [], expectedEffects: ['Sin efecto específico demostrado'], evidenceLevel: 'No concluyente' },
     modelParams: { targetArousal: 0.5, targetAttention: 0.5, targetRelaxation: 0.5, fatigueRate: 0.05, habituationTau: 300 },
     visualMetaphor: { complexity: 0.45, coherence: 0.65, velocityScale: 0.4 }
@@ -318,7 +318,7 @@ const _RAW_PROFILES = [
 
 // Derive a human-readable band label from the first target band string
 function _bandLabel(profile) {
-  if (profile.fixedTone) return 'Tono puro';
+  if (profile.fixedTone) return 'Estéreo · 4 Hz';
   const b = profile.neuralHypothesis?.targetBands?.[0] || 'Custom';
   const beat = profile.stimulus.beat;
   return `${b.split(' ')[0]} · ${beat} Hz`;

@@ -120,6 +120,14 @@ with sync_playwright() as p:
         assert not errors,errors
         ctx.close()
     print('Guest/free card and shared catalog link gated, no autoplay',flush=True)
+    ctx,page,_,errors=open_page('premium','?freq=3737&beat=4')
+    page.wait_for_function("window.__vyneural.state().base===3737&&window.__vyneural.state().beat===4")
+    page.locator('#play-btn').click()
+    assert not page.evaluate('window.__vyneural.state().playing')
+    assert 'Especiales Premium' in page.locator('#toast').inner_text()
+    assert not errors,errors
+    ctx.close()
+    print('Raw exact 3737/4 custom URL does not bypass the fixed preset selection',flush=True)
     ctx,page,_,errors=open_page('premium')
     page.locator('[data-goal="especiales"].band-chip').click()
     page.locator('.card[data-id="especial-432"]').click()
@@ -127,15 +135,15 @@ with sync_playwright() as p:
     page.locator('#play-btn').click()
     page.wait_for_function('window.__vyneural.state().playing')
     page.locator('.card[data-id="especial-3737"]').click()
-    page.wait_for_function('window.__vyneural.state().base===3737&&window.__vyneural.state().beat===0')
-    assert 'Sin batido binaural' in page.locator('#status-freqs').inner_text()
+    page.wait_for_function('window.__vyneural.state().base===3737&&window.__vyneural.state().beat===4')
+    assert 'Diferencia estéreo: 4 Hz' in page.locator('#status-freqs').inner_text()
     assert page.locator('#session-save-btn').is_disabled() and page.locator('#session-jam-btn').is_disabled()
     assert page.locator('#alarm-btn').is_disabled()
     assert page.locator('#carrier-options [data-carrier="solfeggio"]').is_disabled()
-    page.wait_for_function("window.__audioProbe().stats?.condition==='pure-tone'&&window.__audioProbe().stats?.oscillatorCount===1")
+    page.wait_for_function("window.__audioProbe().stats?.condition==='binaural'&&window.__audioProbe().stats?.oscillatorCount===2")
     page.wait_for_timeout(900)
-    report=page.evaluate("({stats:window.__audioProbe().stats,osc:window.__testOsc.at(-1)?.frequency.value,wave:window.__testOsc.at(-1)?.type})")
-    assert report['osc']==3737 and report['wave']=='sine',report
+    report=page.evaluate("({stats:window.__audioProbe().stats,osc:window.__testOsc.slice(-2).map(o=>o.frequency.value),wave:window.__testOsc.slice(-2).map(o=>o.type)})")
+    assert report['osc']==[3737,3741] and report['wave']==['sine','sine'],report
     assert 0<=report['stats']['rms']<=.06,report
     page.locator('#volume').evaluate("el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}))}")
     page.wait_for_timeout(900)
@@ -144,18 +152,22 @@ with sync_playwright() as p:
     measure="""async()=>{
       const ctx=window.__audioProbe().ctx,limiter=window.__testCompressors.at(-1);
       const splitter=ctx.createChannelSplitter(2),l=ctx.createAnalyser(),r=ctx.createAnalyser();
-      l.fftSize=r.fftSize=2048; limiter.connect(splitter);splitter.connect(l,0);splitter.connect(r,1);
-      await new Promise(resolve=>setTimeout(resolve,220));
-      const a=new Float32Array(2048),b=new Float32Array(2048);l.getFloatTimeDomainData(a);r.getFloatTimeDomainData(b);
-      let peak=0,sum=0,diff=0;for(let i=0;i<a.length;i++){peak=Math.max(peak,Math.abs(a[i]),Math.abs(b[i]));sum+=a[i]*a[i];diff=Math.max(diff,Math.abs(a[i]-b[i]));}
-      limiter.disconnect(splitter);splitter.disconnect();return {peak,rms:Math.sqrt(sum/a.length),diff};
+      l.fftSize=r.fftSize=32768; limiter.connect(splitter);splitter.connect(l,0);splitter.connect(r,1);
+      await new Promise(resolve=>setTimeout(resolve,850));
+      const a=new Float32Array(32768),b=new Float32Array(32768);l.getFloatTimeDomainData(a);r.getFloatTimeDomainData(b);
+      let peak=0,ls=0,rs=0;
+      for(let i=0;i<a.length;i++){peak=Math.max(peak,Math.abs(a[i]),Math.abs(b[i]));ls+=a[i]*a[i];rs+=b[i]*b[i];}
+      const energy=(buf,hz)=>{let re=0,im=0,wSum=0;for(let i=0;i<buf.length;i++){const w=0.5-0.5*Math.cos(2*Math.PI*i/(buf.length-1));const angle=2*Math.PI*hz*i/ctx.sampleRate;re+=buf[i]*w*Math.cos(angle);im+=buf[i]*w*Math.sin(angle);wSum+=w;}return 2*Math.hypot(re,im)/wSum;};
+      const correlation={left3737:energy(a,3737),left3741:energy(a,3741),right3737:energy(b,3737),right3741:energy(b,3741)};
+      limiter.disconnect(splitter);splitter.disconnect();return {peak,rms:Math.sqrt(ls/a.length),rightRms:Math.sqrt(rs/b.length),...correlation};
     }"""
     pcm=page.evaluate(measure);print('Max actual final limiter PCM:',pcm,flush=True)
-    assert .001<pcm['peak']<=.06 and .001<pcm['rms']<=.043 and pcm['diff']<.0001,pcm
+    assert .001<pcm['peak']<=.06 and .001<pcm['rms']<=.043 and .001<pcm['rightRms']<=.043,pcm
+    assert pcm['left3737']>0.02 and pcm['right3741']>0.02 and pcm['left3741']<pcm['left3737']*.08 and pcm['right3737']<pcm['right3741']*.08,pcm
     page.locator('#volume').evaluate("el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}))}")
     page.wait_for_timeout(900)
     muted=page.evaluate(measure);print('Muted final limiter PCM:',muted,flush=True)
-    assert muted['peak']<.001 and muted['rms']<.001,muted
+    assert muted['peak']<.001 and muted['rms']<.001 and muted['rightRms']<.001,muted
     page.locator('#play-btn').click()
     page.wait_for_function('!window.__vyneural.state().playing')
     page.locator('#session-share-btn').click()
@@ -168,15 +180,15 @@ with sync_playwright() as p:
     assert not page.locator('#session-save-btn').is_disabled() and not page.locator('#session-jam-btn').is_disabled()
     assert page.evaluate('window.__vyneural.state().volume')==0  # user mute persists on leaving
     assert not errors,errors
-    print('Web actual one oscillator 3737.0 Hz sine, low RMS, silence, pause, safe preset share and returning ordinary controls',report,flush=True)
+    print('Web actual two stereo oscillators 3737/3741 Hz sine, low RMS, silence, pause, safe preset share and returning ordinary controls',report,flush=True)
     ctx.close()
     ctx,page,_,errors=open_page('premium',native=True)
     page.locator('[data-goal="especiales"].band-chip').click();page.locator('.card[data-id="especial-432"]').click();check_config(page,432,2)
     page.locator('#play-btn').click();page.wait_for_function('window.__vyneural.state().playing')
     page.locator('.card[data-id="especial-3737"]').click()
-    page.wait_for_function("window.__nativeCommands.some(m=>m.command==='RETUNE_BACKGROUND_AUDIO'&&m.payload.base===3737&&m.payload.beat===0&&m.payload.wave==='sine')")
+    page.wait_for_function("window.__nativeCommands.some(m=>m.command==='RETUNE_BACKGROUND_AUDIO'&&m.payload.base===3737&&m.payload.beat===4&&m.payload.wave==='sine')")
     assert page.evaluate("window.__nativeCommands.filter(m=>m.command==='START_BACKGROUND_AUDIO').length") == 1
-    assert page.evaluate('window.__vyneural.state().base===3737&&window.__vyneural.state().beat===0')
+    assert page.evaluate('window.__vyneural.state().base===3737&&window.__vyneural.state().beat===4')
     page.locator('#play-btn').click();page.wait_for_function('!window.__vyneural.state().playing')
     page.locator('#play-btn').click();page.wait_for_function('window.__vyneural.state().playing')
     assert page.evaluate("window.__nativeCommands.filter(m=>m.command==='START_BACKGROUND_AUDIO').length") == 1
@@ -184,13 +196,13 @@ with sync_playwright() as p:
     page.wait_for_function("window.__nativeCommands.some(m=>m.command==='RETUNE_BACKGROUND_AUDIO'&&m.payload.base===432&&m.payload.beat===2)")
     assert page.evaluate('window.__vyneural.state().volume')==.6  # unchanged user volume restored
     assert not errors,errors
-    print('Native raw file bridge: exact 3737/0/sine retune, pause/resume no duplicated start, ordinary preset restored',flush=True)
+    print('Native raw file bridge: exact 3737/4/sine retune, pause/resume no duplicated start, ordinary preset restored',flush=True)
     ctx.close()
     # Real re-entry path from a native service snapshot, not a JS select hack.
     for kind in ('guest','free','offline','premium'):
         for playback in ('playing','paused'):
             ctx,page,_,errors=open_page(kind,native=True,native_initial={
-                "serviceRunning":True,"playbackState":playback,"base":3737,"beat":0,"wave":"sine","volume":0.2})
+                "serviceRunning":True,"playbackState":playback,"base":3737,"beat":4,"wave":"sine","volume":0.2})
             if kind=='premium':
                 page.wait_for_function("window.__vyneural.state().base===3737")
                 assert page.evaluate("window.__vyneural.state().playing") == (playback=='playing')
@@ -204,4 +216,13 @@ with sync_playwright() as p:
             assert not errors,errors
             ctx.close()
     print('Native active/paused 3737 restore: guest/free/unverified network failure stopped, Premium same-account restored; expiry stops both active and paused',flush=True)
+    for kind in ('guest','premium'):
+        for playback in ('playing','paused'):
+            ctx,page,_,errors=open_page(kind,native=True,native_initial={"serviceRunning":True,"playbackState":playback,"base":3737,"beat":0,"wave":"sine","volume":.2})
+            page.wait_for_function("!window.__nativeFixtureState().serviceRunning&&window.__vyneural.state().base!==3737&&!window.__vyneural.state().playing")
+            assert page.evaluate("window.__nativeCommands.some(m=>m.command==='STOP_BACKGROUND_AUDIO')")
+            assert page.evaluate("!window.__nativeCommands.some(m=>['START_BACKGROUND_AUDIO','RESUME_BACKGROUND_AUDIO'].includes(m.command))")
+            assert not errors,errors
+            ctx.close()
+    print('Obsolete v110 3737/0 native sessions stopped, never silently relabeled/resumed',flush=True)
     browser.close()
