@@ -78,6 +78,7 @@ import { LAST_SESSION_KEY, normalizeSnapshot, encodeSnapshot, decodeSnapshot, sn
 import { wireSessionActions } from './ui/session-actions.js';
 import { wireBreathing } from './ui/breathing.js';
 import { wireAccountInvites } from './ui/account-invite.js';
+import { wireSessionJam } from './ui/session-jam.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
 import { initBackendIfConfigured } from './api/integration.js';
 import { getAccessToken } from './api/client.js';
@@ -184,6 +185,18 @@ window.__nativeCmdCoalescer = nativeCmdCoalescer;
 // comportamiento actual no cambia. La futura APK inyecta `window.AndroidBridge`
 // y la web usa sus capacidades nativas sin tocar el core.
 const nativeBridge = createNativeBridgeAdapter();
+let jamUsesWebAudio = false;
+let unlockJamSettings = () => {};
+
+function lockJamSettings() {
+  const settings = [
+    'states-grid', 'custom-panel', 'timer-options', 'ambient-options',
+    'ambient-mixer', 'carrier-options', 'wave-options', 'exp-conditions-settings',
+    'exp-conditions', 'breathing-settings',
+  ].map(id => document.getElementById(id)).filter(element => element && !element.inert);
+  settings.forEach(element => { element.inert = true; });
+  return () => settings.forEach(element => { element.inert = false; });
+}
 // P5.6 — frontera APK: el motor web nace inaudible si hay bridge nativo.
 applyPlatformMutePolicy();
 window.__nativeBridge = nativeBridge;
@@ -231,6 +244,7 @@ function updatePlatformUI() {
 // y nivel, y él sostiene el sonido aunque la app navegue o la pantalla se
 // bloquee. En la web (sin bridge) no se hace nada.
 function nativeAudio() {
+  if (jamUsesWebAudio) return null;
   // Consulta en vivo: el wrapper window.AndroidBridge se inyecta en
   // onPageFinished, después de que main.js corre. La detección estática
   // (capturada al crear el adaptador) puede ser stale.
@@ -544,6 +558,7 @@ window.addEventListener('vyneural:audiofocus', (e) => {
 // (lock screen, notificación, Bluetooth). La UI de la WebView NUNCA inventa
 // estado: se sincroniza con lo que el servicio nativo realmente hizo.
 window.addEventListener('vyneural:audioplayback', (e) => {
+  if (jamUsesWebAudio) return;
   const state = e.detail && e.detail.state ? e.detail.state : 'event';
   ilog('playback', state);
   traceCausal('NATIVE_PLAYBACK_EVENT', state);
@@ -561,6 +576,7 @@ window.addEventListener('vyneural:audioplayback', (e) => {
 // del SO (skip/seek de la MediaSession). El motor NATIVO ya retuneó; la UI de
 // la WebView se re-sincroniza (nunca inventa estado, nunca re-arranca audio).
 window.addEventListener('vyneural:audiofreq', (e) => {
+  if (jamUsesWebAudio) return;
   const d = (e.detail || {});
   const base = typeof d.base === 'number' && d.base >= 60 && d.base <= 400 ? d.base : null;
   const beat = typeof d.beat === 'number' && d.beat >= 0 && d.beat <= 499 ? d.beat : null;
@@ -773,6 +789,8 @@ let activeSnapshot = null;
 let snapshotOrigin = null;
 let playbackGrowth = null;
 let sessionActions = null;
+let inJam = () => false;
+let toggleJam = () => {};
 let playing = false;
 let volumeLevel = 0.6;
 let timerMinutes = 0;
@@ -1549,6 +1567,10 @@ setInterval(async () => {
 // se sincroniza la UI y el visualizador web (mudo), sin reenviar STOP al
 // servicio, así un play posterior retoma la MISMA sesión nativa.
 function pauseSession(source = 'lock-screen') {
+  if (inJam() && source !== 'jam' && source !== 'lock-screen') {
+    showToast('Controla la reproducción desde Jam.');
+    return;
+  }
   clearTimeout(firstMeasureTimer);
   meter.pause();
   if (!playing) return;
@@ -1595,6 +1617,10 @@ function pauseUiOnly() {
 // Reanuda la sesión pausada donde quedó (misma sesión, mismo temporizador).
 // Si no había una pausa activa (p. ej. sesión detenida), arranca una nueva.
 function resumeSession(source = 'lock-screen') {
+  if (inJam() && source !== 'jam') {
+    showToast('Controla la reproducción desde Jam.');
+    return;
+  }
   if (playing) return;
   const rem = pausedRemainingMs;
   pausedRemainingMs = null;
@@ -1878,6 +1904,7 @@ if (summaryModal) {
 }
 
 playBtn.addEventListener('click', () => {
+  if (inJam()) { toggleJam(); return; }
   if (playing) pauseSession('ui');
   else resumeSession('ui');
 });
@@ -2952,6 +2979,51 @@ function prepareSessionSnapshot(value, origin = null) {
   updateUrl();
   return true;
 }
+
+const sessionJam = wireSessionJam({
+  capture: () => {
+    const snapshot = captureSessionSnapshot();
+    const remainingMs = playing && timerEnd ? timerEnd - Date.now() : pausedRemainingMs;
+    return {
+      ...snapshot,
+      playing,
+      elapsed: snapshot?.duration && remainingMs != null
+        ? Math.max(0, snapshot.duration - remainingMs / 1000) : 0,
+    };
+  },
+  prepare: (snapshot, { adopted }) => {
+    // The native tone engine doesn't implement the web conditions or
+    // ambient mixer. Use one engine for the entire Jam on every device.
+    const wasNative = !!nativeAudio();
+    if (adopted && wasNative) stop(false);
+    if ((!adopted || wasNative) && !prepareSessionSnapshot(snapshot)) return false;
+    jamUsesWebAudio = true;
+    unlockJamSettings();
+    unlockJamSettings = lockJamSettings();
+    applyPlatformMutePolicy();
+    return true;
+  },
+  unlock: () => simulation.audio.ensure(),
+  playback: ({ playing: shouldPlay, snapshot, elapsed }) => {
+    if (shouldPlay && !playing) resumeSession('jam');
+    if (shouldPlay && snapshot.duration) {
+      const deadline = Date.now() + Math.max(0, (snapshot.duration - elapsed) * 1000);
+      if (Math.abs(timerEnd - deadline) > 100) timerEnd = deadline;
+    }
+    if (!shouldPlay && playing) pauseSession('jam');
+  },
+  stop: () => {
+    stop(false);
+    jamUsesWebAudio = false;
+    unlockJamSettings();
+    unlockJamSettings = () => {};
+    applyPlatformMutePolicy();
+  },
+  busy: () => Boolean(playing || sessionStartTime || nativeServiceRunning()),
+  notify: showToast,
+});
+inJam = sessionJam.active;
+toggleJam = sessionJam.toggle;
 
 sessionActions = wireSessionActions({
   capture: captureSessionSnapshot,

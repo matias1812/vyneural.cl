@@ -1,6 +1,6 @@
 .session-action-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin: 12px 0 0;
 }
@@ -54,7 +54,10 @@
 .session-dialog-whatsapp:hover { color: #13281b; }
 .session-action-dialog small { display: block; color: #a9b3d1; line-height: 1.45; font-size: .78rem; }
 .session-action-dialog [hidden] { display: none; }
+.session-jam-list { padding-inline-start: 1.2rem; margin-block: .65rem; }
+.session-jam-list:empty { display: none; }
 @media (max-width: 380px) {
+  .session-action-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .session-action-strip button { gap: .25rem; font-size: .73rem; }
   .session-action-strip button > span:first-child { font-size: 1rem; }
 }

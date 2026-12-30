@@ -97,6 +97,11 @@ function renderProfile(p) {
   const name = p?.display_name || p?.username || (p?.email || '').split('@')[0] || 'Usuario';
   $('cuenta-name').textContent = name;
   $('cuenta-email').textContent = p?.email || '';
+  const jamHandle = $('cuenta-jam-handle');
+  if (jamHandle) {
+    jamHandle.hidden = !p?.jam_handle;
+    jamHandle.querySelector('strong').textContent = p?.jam_handle || '';
+  }
   $('cuenta-avatar').textContent = (name[0] || '?').toUpperCase();
   const since = $('cuenta-since');
   if (p?.created_at) {
