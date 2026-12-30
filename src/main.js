@@ -1000,10 +1000,19 @@ const groups = GOALS.map((goal) => {
   return { goal, section, sub };
 });
 
+// The current filter exposes only a subset of presets. Keep every stable card
+// identity and ordering, but construct the richer DOM only when it is actually
+// displayed by that filter. No timer, idle callback, or viewport-dependent catalog.
 const cards = STATES.map((s) => {
   const card = document.createElement('button');
-  card.className = 'card';
+  card.className = 'card filtered-out';
   card.dataset.id = s.id;
+  groups.find((g) => g.goal.id === goalOf(s).id).sub.appendChild(card);
+  return card;
+});
+const hydratedCards = new WeakSet();
+function hydrateCard(card, s) {
+  if (hydratedCards.has(card)) return;
   const fav = favorites.has(s.id);
   // Las dos frecuencias del estado: una por oído (base y base + latido).
   const f1 = Math.round(s.base * 10) / 10;
@@ -1029,9 +1038,8 @@ const cards = STATES.map((s) => {
       toggleFav(s, star);
     }
   });
-  groups.find((g) => g.goal.id === goalOf(s).id).sub.appendChild(card);
-  return card;
-});
+  hydratedCards.add(card);
+}
 
 // Marca o desmarca un estado como favorito (persistente en localStorage).
 function toggleFav(state, starEl) {
@@ -6184,7 +6192,7 @@ setTimeout(hideLoader,2500); // seguridad: nunca quedarse colgado
 // elements that start offscreen enter the same opacity/transform cascade.
 const revealables = [
   ...document.querySelectorAll(
-    '.panel, .controls, .info, .card, .legend-item, .status, .timer-btn, .ambient-btn, .mixer-btn, .volume-row'
+    '.panel, .controls, .info, .state-group, .legend-item, .status, .timer-btn, .ambient-btn, .mixer-btn, .volume-row'
   ),
 ];
 if(typeof IntersectionObserver==='function'){
@@ -6223,12 +6231,13 @@ function bandKeyOf(state) {
 }
 // Filtro por objetivo (dormir, meditar, concentrarse…) o por favoritos.
 function applyGoalFilter(goal) {
-  cards.forEach((card) => {
-    const s = STATES.find((st) => st.id === card.dataset.id);
+  cards.forEach((card, index) => {
+    const s = STATES[index];
     let show;
     if (goal === 'favs') show = favorites.has(s.id);
     else if (goal === 'destacados') show = !!s.featured;
     else show = goalOf(s).id === goal;
+    if (show) hydrateCard(card, s);
     card.classList.toggle('filtered-out', !show);
   });
   // Ocultar los grupos que se quedaron sin estados visibles.
@@ -6312,6 +6321,7 @@ onLanguageChange(() => {
   }
   for (const [i,state] of STATES.entries()) {
     const card=cards[i];
+    if (!hydratedCards.has(card)) continue;
     card.querySelector('.card-name').textContent=profileTitle(state);
     card.querySelector('.card-desc').textContent=profileDescription(state);
     card.querySelector('.card-star').setAttribute('aria-label',tUI('Marcar '+state.name+' como favorito','Mark '+profileTitle(state)+' as favorite'));
