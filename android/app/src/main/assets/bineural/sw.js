@@ -2,7 +2,8 @@
 // v5: la navegación y las respuestas privadas/dinámicas nunca se guardan
 // como si fueran index.html. Solo el shell público puede actualizar su
 // fallback offline. Bundles con hash siguen disponibles al cambiar versión.
-const CACHE = 'vyneural-v5';
+// v6 refreshes the offline shell when the v5 statistics notice changes.
+const CACHE = 'vyneural-v6';
 const CORE = [
   '/', '/manifest.webmanifest', '/favicon.ico', '/icon.svg', '/icon.svg?v=2',
   '/icons/vyneural-favicon-32.png', '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
