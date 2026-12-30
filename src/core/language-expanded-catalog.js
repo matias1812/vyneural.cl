@@ -323,4 +323,3 @@ export function additionalTranslation(english, locale) {
   if (!result) return undefined;
   return english.match(/^\s*/)[0] + result + english.match(/\s*$/)[0];
 }
-
