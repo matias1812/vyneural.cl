@@ -66,7 +66,7 @@ with sync_playwright() as p:
         localStorage.setItem('vyneural-welcome-premium-v1','1');
         localStorage.setItem('ob-quickstart-v1','true');
         sessionStorage.setItem('vyneural-cookie-prompt-visit-v3','1');
-        sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');
+        sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');
         """
         if logged:
             script += "localStorage.setItem('vyneural_access_token',"+json.dumps(token)+");"

@@ -37,10 +37,10 @@ with sync_playwright() as p:
         init="""
         localStorage.setItem('ob-quickstart-v1','true');
         localStorage.setItem('vyneural-welcome-premium-v1','1');
-        localStorage.setItem('vyneural-cookie-consent-v5','rejected');
+        localStorage.setItem('vyneural-cookie-consent-v5','rejected_durable');
         localStorage.setItem('vyneural-cookie-consent-v3','rejected');
         localStorage.setItem('vyneural-cookie-no-reminder-v3','1');
-        sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');
+        sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');
         window.__mediaHandlers={};
         if(navigator.mediaSession) {
           const original=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);

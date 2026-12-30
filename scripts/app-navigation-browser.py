@@ -40,7 +40,7 @@ def context(b,kind='native',role='guest',file=False,width=390):
    r.abort()
  ctx.route('**/*',route)
  init = """try { localStorage.setItem('ob-quickstart-v1','true'); localStorage.setItem('vyneural-welcome-premium-v1','1');
- localStorage.setItem('vyneural-cookie-consent-v5','rejected');localStorage.setItem('vyneural-cookie-consent-v3','rejected');
+ localStorage.setItem('vyneural-cookie-consent-v5','rejected_durable');localStorage.setItem('vyneural-cookie-consent-v3','rejected');
  localStorage.setItem('vyneural-cookie-no-reminder-v3','1'); } catch {}"""
  if role!='guest':
   init += "localStorage.setItem('vyneural_access_token','synthetic-access-token');"
