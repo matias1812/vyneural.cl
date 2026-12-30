@@ -282,7 +282,7 @@ class BinauralToneEngine {
             while (track === tr) {
                 val (targetBase, targetBeat) = targetFrequencies.get()
                 val wantFixed = FixedTone3737.isProtected(targetBase, targetBeat)
-                val switchingFixed = fixedMode != wantFixed
+                val switchingFixed = fixedMode != wantFixed || (fixedMode && wantFixed && (f1 != targetBase || bt != targetBeat))
                 // A fixed-tone topology change fades the previous signal to
                 // silence first. Never sweep a loud ordinary tone into 3737 Hz.
                 if (!switchingFixed && !fixedMode) {
