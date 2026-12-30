@@ -21,7 +21,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"),headless=True,args=["--no-sandbox","--mute-audio","--disable-dev-shm-usage","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
     for choice in ("accepted","rejected","legacy"):
         mobile = choice != "accepted"
-        ctx = browser.new_context(viewport={"width":390 if mobile else 1280,"height":844 if mobile else 900},is_mobile=mobile,has_touch=mobile,service_workers="block")
+        ctx = browser.new_context(locale="es-CL",viewport={"width":390 if mobile else 1280,"height":844 if mobile else 900},is_mobile=mobile,has_touch=mobile,service_workers="block")
         sent = []
         auth_calls = []
         errors = []

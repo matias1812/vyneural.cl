@@ -19,7 +19,7 @@ token='fixture.'+base64.urlsafe_b64encode(json.dumps({'sub':account}).encode()).
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     def fresh(accepted=False, hidden=False, observer=True, registered=False, mobile=False, path='', suppress_banner=False):
-        ctx=b.new_context(viewport={'width':390 if mobile else 1280,'height':844 if mobile else 900},is_mobile=mobile,has_touch=mobile,service_workers='block')
+        ctx=b.new_context(locale="es-CL",viewport={'width':390 if mobile else 1280,'height':844 if mobile else 900},is_mobile=mobile,has_touch=mobile,service_workers='block')
         events=[];errors=[]
         def route(r):
             req=r.request

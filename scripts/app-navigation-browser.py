@@ -25,7 +25,7 @@ def fixtures(path):
  return []
 
 def context(b,kind='native',role='guest',file=False,width=390):
- ctx=b.new_context(viewport={'width':width,'height':844},service_workers='block',
+ ctx=b.new_context(locale="es-CL",viewport={'width':width,'height':844},service_workers='block',
     user_agent='Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36')
  role_profile = {'email':'synthetic@example.invalid','display_name':'Synthetic','is_admin':role=='admin','email_verified':True}
  requests=[]

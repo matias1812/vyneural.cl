@@ -39,7 +39,7 @@ Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox'])
-    ctx=browser.new_context(service_workers='allow')
+    ctx=browser.new_context(locale="es-CL",service_workers='allow')
     page=ctx.new_page();page.goto(url)
     # Simulate a v4 cache whose /index.html was contaminated by a previous
     # navigation, and an already-open chunk from the prior release.

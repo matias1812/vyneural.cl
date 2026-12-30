@@ -21,7 +21,7 @@ if screens: Path(screens).mkdir(parents=True,exist_ok=True)
 
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--allow-file-access-from-files','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
- def context(pagepath='index.html',lang=None,native=False,signed=False,width=390,experienced=False,locale="es-CL"):
+ def context(pagepath='index.html',lang=None,native=False,signed=False,width=390,experienced=False,locale="es-CL",cookies=False):
   ctx=b.new_context(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',locale=locale)
   writes=[];errors=[]
   def route(r):
@@ -48,6 +48,7 @@ with sync_playwright() as p:
      return JSON.stringify({status:'ACCEPTED'});}
     return JSON.stringify({status:'OK',data:{}});
   }};"""
+  if cookies:js+="for(const v of [2,3,4]) localStorage.removeItem('vyneural-cookie-consent-v'+v);localStorage.removeItem('vyneural-cookie-no-reminder-v3');sessionStorage.removeItem('vyneural-cookie-prompt-visit-v4');"
   ctx.add_init_script(js)
   page=ctx.new_page()
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -218,5 +219,21 @@ with sync_playwright() as p:
   assert not errors,errors
   ctx.close()
  print('Auto language: real pt-BR, fr-CA, de-DE, it-IT, ja-JP and manual override passed',flush=True)
+ ctx,page,writes,errors=context(native=True,locale='pt-BR')
+ assert page.locator('html').get_attribute('lang')=='pt'
+ assert page.locator('.app-bottom-tab[data-app-tab=home]').get_attribute('aria-label')=='Início'
+ assert page.locator('.app-bottom-tab[data-app-tab=routine]').get_attribute('aria-label')=='Rotina'
+ ctx.close()
+ for locale,lang,accept in [('es-CL','es','Aceptar estadísticas'),('en-US','en','Accept statistics'),('pt-BR','pt','Aceitar estatísticas'),('fr-FR','fr','Accepter les statistiques'),('de-DE','de','Statistiken akzeptieren'),('it-IT','it','Accetta statistiche')]:
+  ctx,page,writes,errors=context('beneficios.html',locale=locale,cookies=True)
+  assert page.locator('#cookie-banner').is_visible()
+  assert page.locator('#cookie-accept').inner_text()==accept
+  assert page.locator('.cookie-text').inner_text().count('.')<=2
+  assert page.locator('#cookie-banner .cookie-link').count()==1
+  assert page.locator('#cookie-reject').is_visible() and page.locator('#cookie-no-reminder').is_visible()
+  page.locator('#cookie-reject').click()
+  assert not [x for x in writes if 'engagement' in x],writes
+  ctx.close()
+ print('Native pt-BR and concise cookie notice in all six languages, no analytics on decline passed',flush=True)
  b.close()
 srv.shutdown()

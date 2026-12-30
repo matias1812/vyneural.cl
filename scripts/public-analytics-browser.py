@@ -17,7 +17,7 @@ url='http://127.0.0.1:'+str(server.server_port)
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio'])
     def open_page(path='/beneficios.html',values=None):
-        ctx=browser.new_context(is_mobile=True,has_touch=True,viewport={'width':390,'height':844},service_workers='block')
+        ctx=browser.new_context(locale="es-CL",is_mobile=True,has_touch=True,viewport={'width':390,'height':844},service_workers='block')
         scripts=[]
         if values:
             ctx.add_init_script("for (const [k,v] of Object.entries("+json.dumps(values)+")) if(localStorage.getItem(k)===null)localStorage.setItem(k,v)")

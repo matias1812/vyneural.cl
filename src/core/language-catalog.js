@@ -2,7 +2,18 @@
 // static markup and trusted UI-renderer strings may use staticText().
 import { tr } from './language.js';
 import { PUBLIC_TRANSLATIONS } from './language-public-catalog.js';
-const rows = `Generador|Generator
+const rows = `Cerrar|Close
+Límite de participantes (incluido el anfitrión)|Participant limit (including host)
+Guardar límite|Save limit
+Iniciar Jam con esta sesión|Start Jam with this session
+Invitaciones|Invitations
+Nombre y código|Name and code
+Invitados|Guests
+Reproducir Jam|Play Jam
+Desconectar este dispositivo|Disconnect this device
+Finalizar Jam para todos|End Jam for everyone
+Usamos almacenamiento esencial y, si aceptas, estadísticas de uso para mejorar Vyneural.|We use essential storage and, if you accept, usage statistics to improve Vyneural.
+Generador|Generator
 Beneficios|Benefits
 Sobre nosotros|About us
 Privacidad|Privacy

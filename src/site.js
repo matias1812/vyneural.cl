@@ -308,10 +308,8 @@ function ensureCookieBanner() {
   el.setAttribute('aria-live', 'polite');
   el.innerHTML = `
     <p class="cookie-text">
-      🍪 Guardamos tus preferencias y sesiones en tu navegador. Si aceptas, también enviamos
-      <strong>estadísticas de uso</strong> (actividad, plataforma, banda de frecuencia, duración de las reproducciones, fallos técnicos de inicio, invitaciones de registro visibles y uso del registro/acceso)
-      para mejorar la app. Sin cuenta se agrupan por un identificador aleatorio; con cuenta, la actividad se vincula a esa cuenta. También medimos visitas a páginas públicas y rendimiento con Vercel. No enviamos audio, datos del formulario ni contenidos privados. Puedes usar la app sin aceptar.
-      <a href="/privacidad" class="cookie-link">Política de privacidad</a>
+        Usamos almacenamiento esencial y, si aceptas, estadísticas de uso para mejorar Vyneural.
+        <a href="/privacidad" class="cookie-link">Política de privacidad</a>
     </p>
     <div class="cookie-actions">
       <button id="cookie-accept" class="cookie-btn">Aceptar estadísticas</button>

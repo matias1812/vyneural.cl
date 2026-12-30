@@ -24,7 +24,7 @@ with sync_playwright() as p:
             "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"])
 
     def open_page(kind, path=""):
-        ctx = browser.new_context(viewport={"width": 1280,"height": 900}, service_workers="block",
+        ctx = browser.new_context(locale="es-CL",viewport={"width": 1280,"height": 900}, service_workers="block",
             reduced_motion="reduce")
         saved = []
         errors = []

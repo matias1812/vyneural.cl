@@ -7,6 +7,7 @@ import { tr, onLanguageChange } from '../core/language.js';
 import { copyJamHandle } from './friend-clipboard.js';
 import './friends.css';
 import { mountJamConfiguration } from './jam-config.js';
+import { captureTrustedLabels } from './language-ui.js';
 
 const jams = '/api/v1/jams';
 
@@ -62,6 +63,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     <button type="button" class="cuenta-btn cuenta-btn-ghost" data-leave hidden>Desconectar este dispositivo</button>
     <button type="button" class="cuenta-btn cuenta-btn-ghost" data-end hidden>Finalizar Jam para todos</button>`;
   document.body.append(dialog);
+  captureTrustedLabels(dialog);
   const find = selector => dialog.querySelector(selector);
   const form = find('[data-invite]');
   const social = find('[data-jam-social]');
@@ -118,7 +120,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     }
   }
   paintFriendLanguage();
-  onLanguageChange(paintFriendLanguage);
+  onLanguageChange(()=>{paintFriendLanguage(); if(dialog.open) render();});
   const settings = find('[data-settings]');
   const capacity = settings.elements.capacity;
   const occupancy = find('[data-capacity]');
@@ -178,10 +180,10 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     const status = find('[data-status]');
     const description = room
       ? (active.snapshot.name + (host ? ' · Eres anfitrión' : ' · Anfitrión: ' + (state.host_handle || 'Participante')))
-      : invitations.length ? 'Invitaciones a sesiones' : 'Invita a alguien a escuchar esta sesión contigo.';
+      : invitations.length ? tr('Invitaciones a sesiones','Session invitations') : tr('Invita a alguien a escuchar esta sesión contigo.','Invite someone to listen to this session with you.');
     if (status.textContent !== description) status.textContent = description;
     create.hidden = Boolean(room);
-    create.textContent = hosted ? 'Abrir mi Jam' : 'Iniciar Jam con esta sesión';
+    create.textContent = hosted ? tr('Abrir mi Jam','Open my Jam') : tr('Iniciar Jam con esta sesión','Start Jam with this session');
     settings.hidden = !host;
     if (host && document.activeElement !== capacity) capacity.value = state.capacity;
     occupancy.hidden = !room;
@@ -202,7 +204,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     if (!social.hidden && dialog.open && !friendsLoaded && !friendLoadRevision) refreshFriends();
     play.hidden = !host;
     play.disabled = Boolean(active?.pending_config || (room && !connected));
-    play.textContent = transportTarget() ? 'Pausar Jam' : 'Reproducir Jam';
+    play.textContent = transportTarget() ? tr('Pausar Jam','Pause Jam') : tr('Reproducir Jam','Play Jam');
     leave.hidden = !room;
     end.hidden = !host;
 

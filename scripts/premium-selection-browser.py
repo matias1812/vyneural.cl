@@ -18,7 +18,7 @@ history=[{'id':special,'name':'Fixture especial','band':'Theta','min':1,'ts':178
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     def fresh(kind='guest',delay=False,query='',saved=None):
-        ctx=browser.new_context(viewport={'width':1280,'height':900},service_workers='block',reduced_motion='reduce')
+        ctx=browser.new_context(locale="es-CL",viewport={'width':1280,'height':900},service_workers='block',reduced_motion='reduce')
         delayed=[]; errors=[]; requests=[]; enabled={'delay':delay}
         def mock(route):
             path=route.request.url.split('?')[0]

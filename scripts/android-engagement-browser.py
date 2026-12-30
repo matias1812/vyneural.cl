@@ -86,7 +86,7 @@ def check_headers(rows,token=None):
         assert headers.get('Authorization')==('Bearer '+token if token else None)
         assert set(event)=={'event_id','session','at','kind','source','platform','plan','seconds'}
 def fresh(browser, random_mode='modern'):
-    ctx=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block')
+    ctx=browser.new_context(locale="es-CL",viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block')
     # External network forbidden: only local assets are requested by Chromium.
     ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith('file:') else route.abort())
     init=INIT+'\nwindow.__fixtureToken='+json.dumps(TOKEN)+';window.__fixtureAccount='+json.dumps(ACCOUNT)+';'

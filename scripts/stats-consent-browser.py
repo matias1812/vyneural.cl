@@ -11,7 +11,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage'])
  events=[]
  def new(storage=None):
-  ctx=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,storage_state=storage,service_workers='block')
+  ctx=b.new_context(locale="es-CL",viewport={'width':390,'height':844},is_mobile=True,has_touch=True,storage_state=storage,service_workers='block')
   def mock(route):
    req=route.request
    if '/api/v1/engagement' in req.url:

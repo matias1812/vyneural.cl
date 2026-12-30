@@ -54,7 +54,7 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), headless=True,
                                     args=["--no-sandbox", "--mute-audio"])
-        context = browser.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+        context = browser.new_context(locale="es-CL",viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
         context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
         page=context.new_page()
         errors=[]
@@ -120,7 +120,7 @@ try:
         page.evaluate("review.showSummary(500)")
         expect(card).to_be_hidden()
         # Independent desktop browser fixture (no Android bridge).
-        desktop=browser.new_context(viewport={"width":1280,"height":800})
+        desktop=browser.new_context(locale="es-CL",viewport={"width":1280,"height":800})
         desktop.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
         web=desktop.new_page()
         web.on("pageerror",lambda error:errors.append(str(error)))

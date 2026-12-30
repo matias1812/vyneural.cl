@@ -10,7 +10,7 @@ s=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
  for choice in ['Aceptar estadísticas','Solo lo esencial en esta visita','No volver a preguntar']:
-  ctx=b.new_context(viewport={'width':1280,'height':900},service_workers='block')
+  ctx=b.new_context(locale="es-CL",viewport={'width':1280,'height':900},service_workers='block')
   events=[];requests=[];errors=[]
   def intercept(route):
    req=route.request

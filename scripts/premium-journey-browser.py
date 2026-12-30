@@ -29,7 +29,7 @@ with sync_playwright() as p:
     for mode in (os.environ.get('OFFER_TEST_MODES') or 'accepted,rejected,later,android_mock,unavailable,active').split(','):
         mobile = mode in ('rejected','android_mock')
         logged = mode in ('accepted','android_mock','active')
-        ctx = browser.new_context(viewport={'width':390 if mobile else 1280,'height':844 if mobile else 900},
+        ctx = browser.new_context(locale="es-CL",viewport={'width':390 if mobile else 1280,'height':844 if mobile else 900},
             is_mobile=mobile,has_touch=mobile,service_workers='block',reduced_motion='reduce')
         events=[]; writes=[]; errors=[]
         def mock(route):

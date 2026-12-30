@@ -213,7 +213,7 @@ def test_funnel_overview(page,growth,full=False,out=None):
 
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
- ctx=b.new_context(viewport={'width':1440,'height':900},service_workers='block',accept_downloads=True)
+ ctx=b.new_context(locale="es-CL",viewport={'width':1440,'height':900},service_workers='block',accept_downloads=True)
  actual_data=[data]; admin_access=[True]; admin_requests=[]
  def intercept(route):
   req=route.request
@@ -307,7 +307,7 @@ with sync_playwright() as p:
   assert page.locator(f'a[data-admin-view="{view}"]').get_attribute('aria-current')=='location'
  assert not page_errors,page_errors
  # New admin context with narrow viewport and reduced motion.
- mobile=b.new_context(viewport={'width':360,'height':800},service_workers='block',reduced_motion='reduce')
+ mobile=b.new_context(locale="es-CL",viewport={'width':360,'height':800},service_workers='block',reduced_motion='reduce')
  mobile.route('**/*',intercept);phone=mobile.new_page();phone.goto(url+'/admin.html')
  test_new_dashboard(phone,phone.locator('#growth-report'),str(Path(out)/'admin-mobile.png') if out else None)
  test_funnel_overview(phone,phone.locator('#growth-report'),full=True,out=str(Path(out)/'admin-funnel-mobile.png') if out else None)
@@ -322,7 +322,7 @@ with sync_playwright() as p:
   assert phone.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),view
  mobile.close()
  # A blocked/unsupported GPU must not affect metrics or login gate.
- unsupported=b.new_context(service_workers='block')
+ unsupported=b.new_context(locale="es-CL",service_workers='block')
  unsupported.add_init_script("const original=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(type,...args){return type.startsWith('webgl')?null:original.call(this,type,...args)};")
  unsupported.route('**/*',intercept)
  fallback=unsupported.new_page();fallback.goto(url+'/admin.html')
@@ -331,7 +331,7 @@ with sync_playwright() as p:
  unsupported.close()
  # Non-admin must not render report or animate, and must not request admin growth.
  admin_access[0]=False;before=len(admin_requests)
- denied=b.new_context(service_workers='block');denied.route('**/*',intercept)
+ denied=b.new_context(locale="es-CL",service_workers='block');denied.route('**/*',intercept)
  no=denied.new_page();no.goto(url+'/admin.html');no.locator('#admin-unauthorized:not(.hidden)').wait_for()
  assert not no.locator('#admin-content').is_visible() and not no.locator('.admin-ambient-active').count()
  assert len(admin_requests)==before

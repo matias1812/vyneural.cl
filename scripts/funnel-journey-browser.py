@@ -24,7 +24,7 @@ plans={'monthly':{'amount':2990,'days':30},'annual':{'amount':19990,'days':365},
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
  for width,lang in [(1280,'es'),(390,'en')]:
-  ctx=browser.new_context(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',is_mobile=width<500,has_touch=width<500)
+  ctx=browser.new_context(locale="es-CL",viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',is_mobile=width<500,has_touch=width<500)
   writes=[];errors=[]
   def route(r):
    req=r.request; path=urlsplit(req.url).path

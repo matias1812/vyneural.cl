@@ -18,7 +18,7 @@ Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
-    ctx=browser.new_context(service_workers='allow',viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    ctx=browser.new_context(locale="es-CL",service_workers='allow',viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     ctx.route('https://**/*',lambda r:r.abort())
     ctx.add_init_script("""for (const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
     localStorage.setItem('vyneural-cookie-no-reminder-v3','1');

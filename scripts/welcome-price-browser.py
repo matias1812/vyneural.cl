@@ -25,7 +25,7 @@ try:
             args=['--no-sandbox', '--mute-audio', '--disable-dev-shm-usage',
                   '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'])
         def visit(lang, plans, amount=None, days=None, daily=None, experienced=True, first_quickstart=False, native=False):
-            ctx = b.new_context(viewport={'width': 390, 'height': 844},
+            ctx = b.new_context(locale="es-CL",viewport={'width': 390, 'height': 844},
                                 service_workers='block', reduced_motion='reduce')
             requests, writes, errors = [], [], []
             def route(r):

@@ -19,7 +19,7 @@ RAW_ERROR='synthetic constructor detail never sent'
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     def fresh(choice='accepted',mode='normal',registered=False):
-        ctx=b.new_context(viewport={'width':1280,'height':900},service_workers='block')
+        ctx=b.new_context(locale="es-CL",viewport={'width':1280,'height':900},service_workers='block')
         events=[];errors=[]
         def route(r):
             req=r.request

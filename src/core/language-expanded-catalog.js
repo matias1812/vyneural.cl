@@ -245,6 +245,65 @@ Share only this name and code; you do not need to share your email.|Compartilhe 
 Frequency 1 ·|Frequência 1 ·|Fréquence 1 ·|Frequenz 1 ·|Frequenza 1 ·
 Frequency 2 ·|Frequência 2 ·|Fréquence 2 ·|Frequenz 2 ·|Frequenza 2 ·
 Brain · beat|Cérebro · batimento|Cerveau · battement|Gehirn · Schwebung|Cervello · battimento
+We use essential storage and, if you accept, usage statistics to improve Vyneural.|Usamos armazenamento essencial e, se você aceitar, estatísticas de uso para melhorar o Vyneural.|Nous utilisons un stockage essentiel et, si vous acceptez, des statistiques d’usage pour améliorer Vyneural.|Wir nutzen notwendigen Speicher und mit deiner Zustimmung Nutzungsstatistiken, um Vyneural zu verbessern.|Usiamo la memorizzazione essenziale e, se accetti, statistiche d’uso per migliorare Vyneural.
+Privacy and cookies notice|Aviso de privacidade e cookies|Avis de confidentialité et cookies|Datenschutz- und Cookie-Hinweis|Informativa sulla privacy e sui cookie
+Privacy policy|Política de privacidade|Politique de confidentialité|Datenschutzerklärung|Informativa sulla privacy
+Accept statistics|Aceitar estatísticas|Accepter les statistiques|Statistiken akzeptieren|Accetta statistiche
+Essential only for this visit|Só o essencial nesta visita|L’essentiel pour cette visite|Nur notwendige für diesen Besuch|Solo essenziali per questa visita
+Do not ask again|Não perguntar novamente|Ne plus demander|Nicht mehr fragen|Non chiedere più
+Manage cookies|Gerenciar cookies|Gérer les cookies|Cookies verwalten|Gestisci cookie
+How has your experience with Vyneural been?|Como tem sido sua experiência com o Vyneural?|Comment se passe votre expérience avec Vyneural ?|Wie war deine Erfahrung mit Vyneural?|Com’è stata la tua esperienza con Vyneural?
+Your feedback, positive or critical, helps us improve. It is completely optional.|Sua opinião, positiva ou crítica, nos ajuda a melhorar. É totalmente opcional.|Votre avis, positif ou critique, nous aide à nous améliorer. Il est entièrement facultatif.|Dein Feedback, positiv oder kritisch, hilft uns, besser zu werden. Es ist vollkommen freiwillig.|La tua opinione, positiva o critica, ci aiuta a migliorare. È del tutto facoltativa.
+Write a review on Vyneural|Escrever uma avaliação no Vyneural|Écrire un avis sur Vyneural|Bewertung auf Vyneural schreiben|Scrivi una recensione su Vyneural
+Review on Google Play ↗|Avaliar no Google Play ↗|Donner un avis sur Google Play ↗|Auf Google Play bewerten ↗|Recensisci su Google Play ↗
+Not now|Agora não|Pas maintenant|Jetzt nicht|Non ora
+Your rating|Sua avaliação|Votre note|Deine Bewertung|La tua valutazione
+Review for the website|Avaliação para o site|Avis pour le site|Bewertung für die Website|Recensione per il sito
+I agree to publish my rating and review on Vyneural with my public account name (if I have no display name or username, the part of my email before @).|Concordo em publicar minha avaliação e comentário no Vyneural com o nome público da minha conta (se não tiver nome de perfil nem nome de usuário, a parte do meu e-mail antes de @).|J’accepte la publication de ma note et de mon avis sur Vyneural avec le nom public de mon compte (si je n’ai ni nom de profil ni nom d’utilisateur, la partie de mon e-mail avant @).|Ich stimme zu, meine Bewertung und Rezension auf Vyneural zusammen mit meinem öffentlichen Kontonamen zu veröffentlichen (falls kein Profil- oder Benutzername vorhanden ist, der Teil meiner E-Mail-Adresse vor @).|Acconsento a pubblicare la mia valutazione e recensione su Vyneural con il nome pubblico del mio account (se non ho né nome del profilo né nome utente, la parte della mia email prima di @).
+Publish on Vyneural|Publicar no Vyneural|Publier sur Vyneural|Auf Vyneural veröffentlichen|Pubblica su Vyneural
+Publishing on the website requires an account with a verified email. You can review on Google Play without using this form.|Publicar no site exige uma conta com e-mail verificado. Você pode avaliar no Google Play sem usar este formulário.|La publication sur le site nécessite un compte avec un e-mail vérifié. Vous pouvez donner un avis sur Google Play sans utiliser ce formulaire.|Zum Veröffentlichen auf der Website ist ein Konto mit bestätigter E-Mail erforderlich. Du kannst Google Play ohne dieses Formular bewerten.|Per pubblicare sul sito serve un account con email verificata. Puoi recensire su Google Play senza usare questo modulo.
+This review is used only if you choose to publish it on Vyneural. Google Play opens its own listing and you decide what to share there.|Este comentário só é utilizado se você optar por publicá-lo no Vyneural. O Google Play abre sua própria página e você decide o que compartilhar lá.|Cet avis est utilisé uniquement si vous choisissez de le publier sur Vyneural. Google Play ouvre sa propre fiche et vous décidez quoi y partager.|Die Rezension wird nur verwendet, wenn du sie auf Vyneural veröffentlichen möchtest. Google Play öffnet seinen eigenen Eintrag; du entscheidest, was du dort teilst.|Questa recensione viene utilizzata solo se scegli di pubblicarla su Vyneural. Google Play apre la propria scheda e decidi tu cosa condividere lì.
+Thank you for your feedback. It has been published on Vyneural.|Obrigado pela sua opinião. Ela foi publicada no Vyneural.|Merci pour votre avis. Il a été publié sur Vyneural.|Danke für dein Feedback. Es wurde auf Vyneural veröffentlicht.|Grazie per la tua opinione. È stata pubblicata su Vyneural.
+We could not confirm publication. Check the reviews before trying again.|Não foi possível confirmar a publicação. Verifique as avaliações antes de tentar novamente.|Nous n’avons pas pu confirmer la publication. Vérifiez les avis avant de réessayer.|Die Veröffentlichung konnte nicht bestätigt werden. Prüfe die Rezensionen vor einem weiteren Versuch.|Non abbiamo potuto confermare la pubblicazione. Controlla le recensioni prima di riprovare.
+Choose 1 to 5 stars, write 3 to 1000 characters and confirm public publication.|Escolha de 1 a 5 estrelas, escreva de 3 a 1000 caracteres e confirme a publicação pública.|Choisissez de 1 à 5 étoiles, écrivez de 3 à 1000 caractères et confirmez la publication publique.|Wähle 1 bis 5 Sterne, schreibe 3 bis 1000 Zeichen und bestätige die öffentliche Veröffentlichung.|Scegli da 1 a 5 stelle, scrivi da 3 a 1000 caratteri e conferma la pubblicazione pubblica.
+Select a friend|Selecione um amigo|Sélectionner un ami|Freund auswählen|Seleziona un amico
+Your ID:|Seu ID:|Votre identifiant :|Deine ID:|Il tuo ID:
+Invite friend|Convidar amigo|Inviter un ami|Freund einladen|Invita amico
+Refresh|Atualizar|Actualiser|Aktualisieren|Aggiorna
+Add by name and code|Adicionar por nome e código|Ajouter par nom et code|Mit Namen und Code hinzufügen|Aggiungi con nome e codice
+Manage requests in Profile. Only accepted friends appear in this list.|Gerencie solicitações no Perfil. Só amigos aceitos aparecem nesta lista.|Gérez les demandes dans le profil. Seuls les amis acceptés figurent dans cette liste.|Verwalte Anfragen im Profil. Nur bestätigte Freunde erscheinen in dieser Liste.|Gestisci le richieste nel profilo. Solo gli amici accettati appaiono in questo elenco.
+Loading friends…|Carregando amigos…|Chargement des amis…|Freunde werden geladen…|Caricamento amici…
+You have no accepted friends yet.|Você ainda não tem amigos aceitos.|Vous n’avez pas encore d’amis acceptés.|Du hast noch keine bestätigten Freunde.|Non hai ancora amici accettati.
+Could not load friends. Refresh to retry.|Não foi possível carregar os amigos. Atualize para tentar novamente.|Impossible de charger les amis. Actualisez pour réessayer.|Freunde konnten nicht geladen werden. Aktualisiere, um es erneut zu versuchen.|Impossibile caricare gli amici. Aggiorna per riprovare.
+Could not copy.|Não foi possível copiar.|Impossible de copier.|Kopieren nicht möglich.|Impossibile copiare.
+Enter a full name and code.|Insira nome e código completos.|Saisissez un nom et un code complets.|Gib den vollständigen Namen und Code ein.|Inserisci nome e codice completi.
+Invitation sent to|Convite enviado para|Invitation envoyée à|Einladung gesendet an|Invito inviato a
+Combined frequency must not exceed 20000 Hz.|A frequência combinada não pode exceder 20000 Hz.|La fréquence combinée ne doit pas dépasser 20000 Hz.|Die kombinierte Frequenz darf 20000 Hz nicht überschreiten.|La frequenza combinata non deve superare 20000 Hz.
+Binaural|Binaural|Binaural|Binaural|Binaurale
+Pure tone|Tom puro|Son pur|Reinton|Tono puro
+Noise|Ruído|Bruit|Rauschen|Rumore
+Amplitude modulation|Modulação de amplitude|Modulation d’amplitude|Amplitudenmodulation|Modulazione di ampiezza
+No stimulus|Sem estímulo|Sans stimulus|Kein Reiz|Nessuno stimolo
+River|Rio|Rivière|Fluss|Fiume
+Birds|Pássaros|Oiseaux|Vögel|Uccelli
+Fire|Fogo|Feu|Feuer|Fuoco
+Participant limit (including host)|Limite de participantes (incluindo anfitrião)|Limite de participants (hôte compris)|Teilnehmerlimit (einschließlich Host)|Limite partecipanti (host incluso)
+Save limit|Salvar limite|Enregistrer la limite|Limit speichern|Salva limite
+Start Jam with this session|Iniciar Jam com esta sessão|Démarrer un Jam avec cette séance|Jam mit dieser Sitzung starten|Avvia Jam con questa sessione
+Invitations|Convites|Invitations|Einladungen|Inviti
+Name and code|Nome e código|Nom et code|Name und Code|Nome e codice
+Guests|Convidados|Invités|Gäste|Ospiti
+Play Jam|Reproduzir Jam|Lire le Jam|Jam abspielen|Riproduci Jam
+Pause Jam|Pausar Jam|Mettre le Jam en pause|Jam pausieren|Metti in pausa Jam
+Disconnect this device|Desconectar este dispositivo|Déconnecter cet appareil|Dieses Gerät trennen|Disconnetti questo dispositivo
+End Jam for everyone|Encerrar Jam para todos|Terminer le Jam pour tous|Jam für alle beenden|Termina Jam per tutti
+Open my Jam|Abrir meu Jam|Ouvrir mon Jam|Mein Jam öffnen|Apri il mio Jam
+Session invitations|Convites de sessão|Invitations aux séances|Sitzungseinladungen|Inviti alle sessioni
+Invite someone to listen to this session with you.|Convide alguém para ouvir esta sessão com você.|Invitez quelqu’un à écouter cette séance avec vous.|Lade jemanden ein, diese Sitzung mit dir anzuhören.|Invita qualcuno ad ascoltare questa sessione con te.
+You are the host|Você é o anfitrião|Vous êtes l’hôte|Du bist Host|Sei l’host
+Host:|Anfitrião:|Hôte :|Host:|Host:
+Participant|Participante|Participant|Teilnehmer|Partecipante
+Essential only this visit|Só o essencial nesta visita|L’essentiel pour cette visite|Nur notwendige für diesen Besuch|Solo essenziali per questa visita
 `;
 const normalize = value => String(value ?? '').replace(/\s+/g,' ').trim();
 const table = new Map(rows.split('\n').map(line=>line.trim()).filter(Boolean).map(row=>{

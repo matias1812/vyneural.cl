@@ -31,7 +31,7 @@ def intercept(route):
 
 with TemporaryDirectory() as out, sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
-    ctx = browser.new_context(viewport={'width':1440,'height':900},service_workers='block',accept_downloads=True)
+    ctx = browser.new_context(locale="es-CL",viewport={'width':1440,'height':900},service_workers='block',accept_downloads=True)
     ctx.route('**/*',intercept)
     page = ctx.new_page(); errors = []; page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url+'/admin.html')
