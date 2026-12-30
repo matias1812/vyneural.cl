@@ -19,7 +19,7 @@ const legacy = [
 ];
 
 test('Specials preserve existing Premium statuses and default frequencies', () => {
-  assert.deepEqual(PROFILES.filter(p => p.premiumOnly).map(p => p.id), [...legacy, ...additions].map(x => x[0]));
+  assert.deepEqual(PROFILES.filter(p => p.premiumOnly).map(p => p.id), [...legacy, ...additions, ['especial-3737']].map(x => x[0]));
   for (const [id, base, beat] of [...legacy, ...additions]) {
     const p = getProfileById(id);
     assert.equal(p.id, id);

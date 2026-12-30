@@ -1,3 +1,4 @@
+import { isFixedToneSnapshot } from '../core/fixed-tone.js';
 import { getAccessToken } from '../api/client.js';
 import { sessionSignal } from '../engagement.js';
 import { createFrequency } from '../api/frequencies.js';
@@ -35,7 +36,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
   function share() {
     const snapshot = capture();
     if (!snapshot) return;
-    const shareId = globalThis.crypto?.randomUUID?.();
+    const shareId = isFixedToneSnapshot(snapshot) ? null : globalThis.crypto?.randomUUID?.();
     const url = snapshotHref(snapshot, { absolute: true, shareId });
     const measure = sessionSignal();
     const recordShare = method => { if (shareId) measure('session_shared', method, '', shareId); };
@@ -49,6 +50,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
         <button type="button" class="cuenta-btn cuenta-btn-ghost" data-system-share hidden>Más opciones</button>
         <small>Quien reciba el enlace puede abrir la configuración y empezar cuando quiera.</small>`);
     }
+    shareDialog.querySelector('small').textContent = isFixedToneSnapshot(snapshot) ? tr('Este preset fijo solo está disponible en Especiales Premium.', 'This fixed preset is available in Premium Specials only.') : tr('Quien reciba el enlace puede abrir la configuración y empezar cuando quiera.', 'Anyone receiving the link can open the settings and start whenever they want.');
     shareDialog.querySelector('.session-dialog-description').textContent = `${snapshot.name} · ${durationText(snapshot.duration)} · ${snapshot.base} Hz / ${snapshot.beat} Hz · ${snapshot.ambient.length ? `${snapshot.ambient.length} ${tr('ambientes','ambient sounds')}` : tr('Sin ambientes','No ambient sounds')}${breathing}`;
     const whatsapp = shareDialog.querySelector('.session-dialog-whatsapp');
     whatsapp.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
@@ -78,6 +80,7 @@ export function wireSessionActions({ capture, repeat, onSaved, notify }) {
   async function save() {
     const snapshot = capture();
     if (!snapshot) return;
+    if (isFixedToneSnapshot(snapshot)) { notify(tr('Este preset fijo solo está disponible en Especiales Premium.', 'This fixed preset is available in Premium Specials only.')); return; }
     const accountToken = getAccessToken();
     if (!accountToken) { window.__vyneuralAuth?.open('login'); return; }
     const revision = authRevision;

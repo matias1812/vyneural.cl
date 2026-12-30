@@ -504,6 +504,7 @@ function populateStepFreqs() {
   // el value un usuario que ya venía eligiendo algo lo perdía sin avisar.
   const prevValue = sel.value;
   const predefined = PROFILES
+    .filter(p => !p.fixedTone)
     .map((p) => `<option value="p:${escapeHtml(p.id)}">${escapeHtml(profileTitle(p))} · ${formatHzShort(p.stimulus.carrierBase)}</option>`)
     .join('');
   const frequencies = [...savedFreqsMap.values()];
@@ -537,7 +538,7 @@ async function resolveStepFrequency(value) {
   }
   if (value.startsWith('p:')) {
     const profile = PROFILES.find((p) => p.id === value.slice(2));
-    if (!profile) return null;
+    if (!profile || profile.fixedTone) return null;
     const existing = findMatchingSavedFreq(profile);
     if (existing) return existing;
     const created = await createFrequency({
@@ -1291,7 +1292,7 @@ function populateReminderPresets() {
   const sel = document.getElementById('reminder-state');
   if (!sel) return;
   sel.innerHTML = '';
-  PROFILES.forEach((p) => {
+  PROFILES.filter(p => !p.fixedTone).forEach((p) => {
     const opt = document.createElement('option');
     opt.value = p.id;
     opt.textContent = p.custom ? tr('Personalizado (a tu medida)','Custom (your way)') : `${profileTitle(p)} · ${p.band}`;

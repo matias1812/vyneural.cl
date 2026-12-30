@@ -205,6 +205,7 @@ class AudioForegroundService : Service() {
                 val level = intent.getDoubleExtra(EXTRA_LEVEL, -1.0)
                 if (!title.isNullOrEmpty()) sessionTitle = title
                 engine.retune(base, beat)
+                if (FixedTone3737.isFixed(base, beat)) { engine.setWave("sine"); lastWave = "sine" }
                 // P4-D — el motor arranca con el nivel del USUARIO (no el
                 // default 0.6): aplicar el volumen ANTES de engine.start().
                 // Si el SET_AUDIO_LEVEL llega después, el fade-in arranca al
@@ -270,9 +271,11 @@ class AudioForegroundService : Service() {
                 val beat = intent.getDoubleExtra(EXTRA_BEAT, 0.0)
                 if (base > 0.0) engine.retune(base, beat)
                 val wave = intent.getStringExtra(EXTRA_WAVE)
-                if (!wave.isNullOrEmpty()) {
-                    engine.setWave(wave)
-                    lastWave = wave
+                val fixed = FixedTone3737.isFixed(if (base > 0.0) base else lastBase, if (base > 0.0) beat else lastBeat)
+                if (!wave.isNullOrEmpty() || fixed) {
+                    val effective = FixedTone3737.wave(wave ?: lastWave, fixed)
+                    engine.setWave(effective)
+                    lastWave = effective
                 }
                 if (base > 0.0) {
                     lastBase = base
@@ -284,8 +287,9 @@ class AudioForegroundService : Service() {
             ACTION_WAVE -> {
                 val wave = intent.getStringExtra(EXTRA_WAVE)
                 if (!wave.isNullOrEmpty()) {
-                    engine.setWave(wave)
-                    lastWave = wave
+                    val effective = FixedTone3737.wave(wave, FixedTone3737.isFixed(lastBase, lastBeat))
+                    engine.setWave(effective)
+                    lastWave = effective
                     persistSession()
                 }
             }
@@ -377,7 +381,7 @@ class AudioForegroundService : Service() {
     // el MISMO motor, actualiza metadata/notificación y avisa al JS para que la
     // UI de la WebView quede sincronizada (evento 'vyneural:audiofreq').
     private fun stepFrequency(deltaHz: Double) {
-        if (deltaHz == 0.0) return
+        if (deltaHz == 0.0 || !FixedTone3737.canStep(lastBase, lastBeat)) return
         Diagnostics.trace("media", "FREQ_STEP $deltaHz before{base=$lastBase beat=$lastBeat}")
         val nextBase = (lastBase + deltaHz).coerceIn(60.0, 400.0)
         if (nextBase == lastBase) return

@@ -79,7 +79,7 @@ with sync_playwright() as p:
  assert page.locator('.hero h1').inner_text().startswith('Duerme')
  switch(page,'en')
  assert page.locator('.hero h1').inner_text()=='Sleep, meditate and focus with sound'
- assert page.get_by_text('42 frequency states',exact=True).is_visible()
+ assert page.get_by_text('43 frequency states',exact=True).is_visible()
  assert page.get_by_text('26 free presets',exact=True).is_visible()
  assert page.get_by_text('On your device',exact=True).is_visible()
  page.locator('#idle-premium:visible').wait_for()
@@ -113,7 +113,7 @@ with sync_playwright() as p:
  page.locator('.session-action-dialog[open] [data-close]').click()
  assert not errors,errors
  assert not [x for x in writes if 'engagement' in x],writes
- print('Live generator ES↔EN, 42/26 catalog, breathing clock, share settings and no tracking passed',flush=True)
+ print('Live generator ES↔EN, 43/26 catalog, breathing clock, share settings and no tracking passed',flush=True)
  # New navigation reads saved preference. User-supplied snapshot name matching
  # a translation key is never changed.
  page.goto(url+'/?'+urlencode({'session':json.dumps(snapshot)}),wait_until='domcontentloaded');ready(page)

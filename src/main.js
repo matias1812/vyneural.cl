@@ -81,6 +81,7 @@ import { wireAccountInvites } from './ui/account-invite.js';
 import { wireAppReview } from './ui/app-review.js';
 import './ui/app-review.css';
 import { nativeUpdatePromptLanguage } from './core/native-update-gate.js';
+import { FIXED_TONE_ID, FIXED_TONE_HZ, FIXED_TONE_INITIAL_LEVEL, isFixedTone, isFixedToneSnapshot } from './core/fixed-tone.js';
 import { keepNativePlayerReachable } from './platform/native-player-return.js';
 import { getLanguage as getUpdateLanguage } from './core/language.js';
 import { wireSessionJam } from './ui/session-jam.js';
@@ -400,9 +401,12 @@ function syncUiWithNativeSession() {
   const base = typeof data.base === 'number' && data.base > 0 ? data.base : null;
   const beat = Number.isFinite(data.beat) && data.beat >= 0 ? data.beat : null;
   const wave = typeof data.wave === 'string' && data.wave ? data.wave : null;
-  const vol = typeof data.volume === 'number' && data.volume > 0 && data.volume <= 1 ? data.volume : null;
+  const vol = typeof data.volume === 'number' && data.volume >= 0 && data.volume <= 1 ? data.volume : null;
   const customState = STATES.find((s) => s.custom);
-  if (base && customState) {
+  if (isFixedTone(base, beat)) {
+    const fixedState = STATES.find(s => s.id === FIXED_TONE_ID);
+    if (fixedState) selectState(fixedState, { restoreNative: true });
+  } else if (base && customState) {
     selectState(customState);
     customBase.value = String(Math.round(base * 10) / 10);
     if (beat != null) setCustomBeat(beat);
@@ -783,6 +787,7 @@ const ctx2d = canvas.getContext('2d');
 
 // ---------------------------------------------------------------- Estado de la app
 let selected = STATES[0];
+let fixedTonePrevious = null;
 // Una respuesta Premium tardía no debe sustituir una selección más reciente,
 // ni dar acceso después de un cambio de cuenta.
 let selectionRevision = 0;
@@ -922,7 +927,7 @@ function captureSessionSnapshot() {
 
 function rememberLastSession() {
   const snapshot = captureSessionSnapshot();
-  if (!snapshot) return;
+  if (!snapshot || isFixedToneSnapshot(snapshot)) return;
   lastSessionSnapshot = snapshot;
   lsSet(LAST_SESSION_KEY, snapshot);
 }
@@ -965,7 +970,7 @@ const GOALS = [
   { id: 'relajarse', label: 'Relajarse', emoji: '🌿', stateIds: ['relajacion', 'calma', 'armonia', 'despertar'], tagline: 'Suelta el estrés' },
   { id: 'concentrarse', label: 'Concentrarse', emoji: '🧠', stateIds: ['concentracion', 'energia', 'creatividad', 'lucidez', 'alerta', 'foco', 'vitalidad', 'estudio'], tagline: 'Foco y productividad' },
   { id: 'aprender', label: 'Aprender', emoji: '📚', stateIds: ['aprendizaje', 'memoria', 'vision', 'gamma-60', 'gamma-100'], tagline: 'Memoria y retención' },
-  { id: 'especiales', label: 'Especiales', emoji: '✨', stateIds: ['schumann', 'schumann-armonico', 'gateway', 'hemisync', 'solfeggio396', 'solfeggio417', 'solfeggio528', 'solfeggio639', 'solfeggio741', 'solfeggio852', 'solfeggio963', 'especial-432', 'especial-111', 'especial-174', 'especial-285', 'personalizado'], tagline: 'Resonancias únicas y a tu medida' },
+  { id: 'especiales', label: 'Especiales', emoji: '✨', stateIds: ['schumann', 'schumann-armonico', 'gateway', 'hemisync', 'solfeggio396', 'solfeggio417', 'solfeggio528', 'solfeggio639', 'solfeggio741', 'solfeggio852', 'solfeggio963', 'especial-432', 'especial-111', 'especial-174', 'especial-285', 'especial-3737', 'personalizado'], tagline: 'Resonancias únicas y a tu medida' },
 ];
 const goalOf = (s) => GOALS.find((g) => g.stateIds.includes(s.id)) || GOALS[1];
 
@@ -994,7 +999,7 @@ const cards = STATES.map((s) => {
     <span class="card-star${fav ? ' fav' : ''}" role="button" tabindex="0" aria-label="${tUI('Marcar '+s.name+' como favorito','Mark '+profileTitle(s)+' as favorite')}" aria-pressed="${fav}">${ICONS.star}</span>
     <span class="card-icon" style="color:${s.color}">${s.icon}</span>
     <span class="card-name">${profileTitle(s)}</span>
-    <span class="card-band">${s.band}</span>
+    <span class="card-band">${s.fixedTone ? tUI("Tono puro", "Pure tone") : s.band}</span>
     <span class="card-freqs">${f1} Hz · ${f2} Hz</span>
     <span class="card-desc">${profileDescription(s)}</span>
   `;
@@ -1142,7 +1147,7 @@ function requestStateSelection(state) {
   });
 }
 
-function selectState(state) {
+function selectState(state, { restoreNative = false } = {}) {
   selectionRevision++;
   activeSnapshot = null;
   snapshotOrigin = null;
@@ -1155,7 +1160,16 @@ function selectState(state) {
   // Solfeggio, etc.) que el usuario ya había elegido para afinar el slider.
   const enteringCustom = state.custom && !selected.custom;
   const leavingCustom = selected.custom && !state.custom;
+  const enteringFixed = state.fixedTone && !selected.fixedTone;
+  const leavingFixed = selected.fixedTone && !state.fixedTone;
+  if (enteringFixed) fixedTonePrevious = { carrier, wave: selectedWave, condition: expCondition, volume: volumeLevel, changedVolume: restoreNative };
   selected = state;
+  if (enteringFixed) {
+    carrier = 'estandar'; selectedWave = 'sine';
+    if (!restoreNative) setVolume(Math.min(volumeLevel, FIXED_TONE_INITIAL_LEVEL), { fixedEntry: true });
+  } else if (leavingFixed && fixedTonePrevious) {
+    carrier = fixedTonePrevious.carrier; selectedWave = fixedTonePrevious.wave;
+  }
   if (enteringCustom && carrier !== 'personalizado') {
     carrier = 'personalizado';
     syncCarrierChips();
@@ -1192,6 +1206,24 @@ function selectState(state) {
   // Set the profile on the simulation engine
   const { base, beat } = currentParams();
   simulation.setProfile(state, base, beat);
+  if (enteringFixed || leavingFixed) {
+    setExpCondition(enteringFixed ? 'pure-tone' : fixedTonePrevious?.condition || 'binaural');
+    if (playing) simulation.audio.setWave(selectedWave);
+    syncCarrierChips(); syncWaveButtons();
+    if (leavingFixed) {
+      if (fixedTonePrevious && !fixedTonePrevious.changedVolume) setVolume(fixedTonePrevious.volume);
+      fixedTonePrevious = null;
+    }
+    // Existing preset controls are not applicable to the fixed tone.
+    for (const id of ['session-save-btn', 'session-jam-btn', 'alarm-btn']) {
+      const button = document.getElementById(id);
+      if (button) {
+        button.disabled = Boolean(state.fixedTone);
+        if (state.fixedTone) button.title = tUI('Este preset fijo solo está disponible en Especiales Premium.', 'This fixed preset is available in Premium Specials only.');
+        else button.removeAttribute('title');
+      }
+    }
+  }
 
   // P5.6 (H1) — en la APK el estado seleccionado también retunea el motor
   // NATIVO en vivo: antes solo cambiaba la UI y el sonido seguía en el estado
@@ -1204,7 +1236,7 @@ function selectState(state) {
   // syncNativeAudioRetune() ya es seguro sin reproducir (el lado nativo lo
   // descarta si el servicio no está vivo; retune() en BinauralToneEngine.kt
   // solo actualiza target base/beat, nunca toca gain/estado de reproducción).
-  if (playing || nativeServiceRunning()) syncNativeAudioRetune();
+  if (!restoreNative && (playing || nativeServiceRunning())) syncNativeAudioRetune();
 
   // Registro de eventos: el cambio de estímulo queda documentado (P19), solo
   // durante una sesión activa (seleccionar estados sin sesión es ruido).
@@ -1242,6 +1274,7 @@ function setCarrierFamily(family) {
 
 // ---------------------------------------------------------------- Audio
 function currentParams() {
+  if (selected.fixedTone) return { base: FIXED_TONE_HZ, beat: 0, wave: 'sine', volume: volumeLevel };
   if (activeSnapshot) return { base: activeSnapshot.base, beat: activeSnapshot.beat, wave: selectedWave, volume: volumeLevel };
   // El estado Personalizado también pasa por carrierBaseFor (core/carrier.js):
   // la propia base dialada es su "base propia" a escalar, así que elegir una
@@ -2083,7 +2116,8 @@ if (seqCancelBtn) {
 // ---------------------------------------------------------------- Volumen
 // Aplica un nivel de volumen compartido por el slider de las gotas y el del
 // modo girado.
-function setVolume(v) {
+function setVolume(v, { fixedEntry = false } = {}) {
+  if (selected.fixedTone && fixedTonePrevious && !fixedEntry) fixedTonePrevious.changedVolume = true;
   const muting = (volumeLevel > 0) !== (parseFloat(v) > 0);
   if (muting) meter.tick();
   volumeLevel = parseFloat(v);
@@ -2427,10 +2461,12 @@ function syncWaveButtons() {
     const on = btn.dataset.wave === selectedWave;
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-checked', String(on));
+    btn.disabled = Boolean(selected.fixedTone);
   });
 }
 
 function applyWave(wave) {
+  if (selected.fixedTone) return;
   if (!WAVES.some((w) => w.id === wave)) wave = 'sine';
   selectedWave = wave;
   syncWaveButtons();
@@ -2460,7 +2496,7 @@ function applyWave(wave) {
 // ---------------------------------------------------------------- Portadora
 // Cambia la portadora activa y reajusta todo (audio, estado, URL, sesión).
 function applyCarrier(c) {
-  if (!(c in CARRIER_BASE)) return;
+  if (selected.fixedTone || !(c in CARRIER_BASE)) return;
   activeSnapshot = null;
   snapshotOrigin = null;
   carrier = c;
@@ -2966,6 +3002,10 @@ function applySnapshotSettings(snapshot, includeDuration = true, options = {}) {
 function prepareSessionSnapshot(value, origin = null) {
   const snapshot = normalizeSnapshot(value);
   if (!snapshot) return false;
+  if (isFixedToneSnapshot(snapshot)) {
+    showToast(tUI('Este preset fijo solo está disponible en Especiales Premium.', 'This fixed preset is available in Premium Specials only.'));
+    return false;
+  }
   if (playing || sessionStartTime || nativeServiceRunning()) {
     showToast('Termina o reanuda tu sesión actual antes de preparar otra.');
     return false;
@@ -2991,6 +3031,7 @@ function prepareSessionSnapshot(value, origin = null) {
 const sessionJam = wireSessionJam({
   capture: () => {
     const snapshot = captureSessionSnapshot();
+    if (isFixedToneSnapshot(snapshot)) return null;
     const remainingMs = playing && timerEnd ? timerEnd - Date.now() : pausedRemainingMs;
     return {
       ...snapshot,
@@ -3085,9 +3126,10 @@ const fullscreenBtn = document.getElementById('fullscreen-btn');
 
 // Marca la portadora activa en la fila principal.
 function syncCarrierChips() {
-  carrierOptions.querySelectorAll('.carrier-btn').forEach((b) =>
-    b.classList.toggle('active', b.dataset.carrier === carrier),
-  );
+  carrierOptions.querySelectorAll('.carrier-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.carrier === carrier);
+    b.disabled = Boolean(selected.fixedTone);
+  });
 }
 
 function setFullscreenIcon(on) {
@@ -3625,10 +3667,11 @@ function updateStatus() {
   const p = currentParams();
   if (activeSnapshot) statusName.textContent = activeSnapshot.name;
   else statusName.innerHTML = `${selected.icon} ${profileTitle(selected)}`;
-  statusFreqs.textContent = `${tUI("Izquierda","Left")}: ${p.base} Hz · ${tUI("Derecha","Right")}: ${(p.base + p.beat).toFixed(1)} Hz · ${tUI("Latido percibido","Perceived beat")}: ${p.beat} Hz`;
+  statusFreqs.textContent = selected.fixedTone ? tUI('Tono puro: 3737 Hz en ambos canales · Sin batido binaural', 'Pure tone: 3737 Hz in both channels · No binaural beat') : `${tUI("Izquierda","Left")}: ${p.base} Hz · ${tUI("Derecha","Right")}: ${(p.base + p.beat).toFixed(1)} Hz · ${tUI("Latido percibido","Perceived beat")}: ${p.beat} Hz`;
   legendLeft.textContent = `${p.base} Hz`;
   legendRight.textContent = `${(p.base + p.beat).toFixed(1)} Hz`;
   legendBeat.textContent = `${p.beat} Hz`;
+  legendBeat.closest('.legend-item')?.classList.toggle('hidden', Boolean(selected.fixedTone));
   const dotL = document.getElementById('legend-dot-left');
   const dotR = document.getElementById('legend-dot-right');
   if (dotL) dotL.style.setProperty('--c', LANE_LEFT_COLOR);
@@ -3758,10 +3801,11 @@ const EXP_CONDITION_TO_SESSION = {
 };
 
 function setExpCondition(cond) {
+  if (selected.fixedTone) cond = 'pure-tone';
   expCondition = cond;
   [expConditions, expConditionsSettings].forEach((group) => {
     if (!group) return;
-    group.querySelectorAll('.exp-cond').forEach((c) => c.classList.toggle('active', c.dataset.cond === cond));
+    group.querySelectorAll('.exp-cond').forEach((c) => { c.classList.toggle('active', c.dataset.cond === cond); c.disabled = Boolean(selected.fixedTone); });
   });
   // La condición cambia el estímulo REAL: se reconstruye el audio en vivo con
   // crossfade (sin clics ni reinicio de sesión) y se registra el cambio.
@@ -4533,7 +4577,7 @@ if (alarmSoundPick) {
 }
 
 // Selector de estados: presets + personalizado.
-STATES.forEach((s) => {
+STATES.filter(s => !s.fixedTone).forEach((s) => {
   const opt = document.createElement('option');
   opt.value = s.id;
   opt.textContent = s.custom ? tUI('Personalizado (a tu medida)','Custom (your way)') : `${profileTitle(s)} · ${s.band}`;

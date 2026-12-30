@@ -161,7 +161,7 @@ Frecuencias especiales, personalización, guardar varias sesiones con su configu
 ¿Dudas antes de elegir un plan?|Questions before choosing a plan?
 26 presets gratis|26 free presets
 Sin cuenta|No account required
-42 estados de frecuencia|42 frequency states
+43 estados de frecuencia|43 frequency states
 En tu dispositivo|On your device
 Confianza|Trust
 ¿Quieres guardar tus próximos favoritos entre dispositivos?|Want to keep future favorites across devices?

@@ -20,7 +20,7 @@ test('local preference is allowlisted and translates only requested UI strings',
   assert.equal(tr('Inicio','Home'),'Home');
   assert.equal(staticText('  Generador\n'),'Generator');
   assert.equal(staticText('unknown user text'),'unknown user text');
-  assert.equal(knownTranslation('42 estados de frecuencia'),'42 frequency states');
+  assert.equal(knownTranslation('43 estados de frecuencia'),'43 frequency states');
   setLanguage('es');
   assert.equal(staticText('Generador'),'Generador');
   assert.deepEqual(seen,['en','es']);
@@ -29,7 +29,7 @@ test('local preference is allowlisted and translates only requested UI strings',
 test('all profile presentation keys are available, original data remains exact',()=>{
   const original=JSON.stringify(PROFILES);
   setLanguage('en');
-  assert.equal(PROFILES.length,42);
+  assert.equal(PROFILES.length,43);
   for(const p of PROFILES){
     assert.equal(typeof profileTitle(p),'string');
     assert.ok(profileDescription(p).length>0);

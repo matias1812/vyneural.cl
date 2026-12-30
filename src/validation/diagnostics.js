@@ -1610,7 +1610,11 @@ export async function runBineuralDiagnostics() {
   runTest('Audio Physics: all profiles carry physically valid carrier/beat', () => {
     for (const p of PROFILES) {
       assertPhysicalFrequency(p.stimulus.carrierBase, `Profile "${p.id}" carrier`);
-      assertPhysicalFrequency(p.stimulus.beat, `Profile "${p.id}" beat`);
+      if (p.fixedTone) {
+        if (p.id !== 'especial-3737' || p.stimulus.carrierBase !== 3737 || p.stimulus.beat !== 0 || p.stimulus.modulation !== 'sine') {
+          throw new Error('Fixed tone must be exactly 3737 Hz diotic sine with zero beat');
+        }
+      } else assertPhysicalFrequency(p.stimulus.beat, `Profile "${p.id}" beat`);
       if (p.modelParams) {
         for (const k of ['targetArousal', 'targetAttention', 'targetRelaxation']) {
           const v = p.modelParams[k];

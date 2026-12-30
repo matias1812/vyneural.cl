@@ -273,20 +273,27 @@ class BinauralToneEngine {
         var phaseL = 0.0
         var phaseR = 0.0
         var (f1, bt) = targetFrequencies.get()
+        var fixedMode = FixedTone3737.isFixed(f1, bt)
         var currentGain = 0.0
-        var previousWave = wave.get()
+        var previousWave = if (fixedMode) 0 else wave.get()
         try {
             if (track !== tr) return
             tr.play()
             while (track === tr) {
                 val (targetBase, targetBeat) = targetFrequencies.get()
-                f1 += (targetBase - f1) * 0.05
-                bt += (targetBeat - bt) * 0.05
+                val wantFixed = FixedTone3737.isFixed(targetBase, targetBeat)
+                val switchingFixed = fixedMode != wantFixed
+                // A fixed-tone topology change fades the previous signal to
+                // silence first. Never sweep a loud ordinary tone into 3737 Hz.
+                if (!switchingFixed && !fixedMode) {
+                    f1 += (targetBase - f1) * 0.05
+                    bt += (targetBeat - bt) * 0.05
+                }
                 val f2 = f1 + bt
                 val stepL = f1 * dt
                 val stepR = f2 * dt
                 val previousGain = currentGain
-                val target = targetGain.get()
+                val target = if (switchingFixed) 0.0 else FixedTone3737.gain(targetGain.get(), fixedMode)
                 // Fade de ganancia asimétrico. Medido en vivo con el harness
                 // JVM (2026-11-08): con el 0,05 por bloque que usaban AMBAS
                 // direcciones, pausar tardaba ~2,7 s en llegar a -20 dB y ~7,7 s
@@ -308,7 +315,7 @@ class BinauralToneEngine {
                 // SILENT_GAIN equivale a ~1 LSB de 16 bits al volumen máximo:
                 // pasar de 1 LSB a 0 es inaudible por definición.
                 if (target <= 0.0 && currentGain < SILENT_GAIN) currentGain = 0.0
-                val wv = wave.get()
+                val wv = if (fixedMode) 0 else wave.get()
                 for (i in samples.indices step 2) {
                     val blend = (i + 2).toDouble() / samples.size
                     val amp = (previousGain + (currentGain - previousGain) * blend) * 32767 * 0.6
@@ -319,7 +326,7 @@ class BinauralToneEngine {
                     val left = waveform(phaseL, stepL, wv)
                     val right = waveform(phaseR, stepR, wv)
                     val leftSample = if (previousWave == wv) left else waveform(phaseL, stepL, previousWave) * (1 - blend) + left * blend
-                    val rightSample = if (previousWave == wv) right else waveform(phaseR, stepR, previousWave) * (1 - blend) + right * blend
+                    val rightSample = if (fixedMode) leftSample else if (previousWave == wv) right else waveform(phaseR, stepR, previousWave) * (1 - blend) + right * blend
                     samples[i] = (leftSample * amp).toInt().toShort()
                     samples[i + 1] = (rightSample * amp).toInt().toShort()
                 }
@@ -333,6 +340,14 @@ class BinauralToneEngine {
                     off += w
                 }
                 if (track === tr) gain.set(currentGain)
+                if (switchingFixed && currentGain == 0.0) {
+                    fixedMode = wantFixed
+                    f1 = targetBase
+                    bt = targetBeat
+                    phaseR = phaseL
+                    previousWave = if (fixedMode) 0 else wave.get()
+                    // Next block ramps from true silence at the new frequency.
+                }
                 // Pausa prolongada: soltar el hardware (ver releaseIdleTrack).
                 val since = pausedSinceNs
                 if (since != 0L && currentGain == 0.0 &&

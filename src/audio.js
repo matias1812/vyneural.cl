@@ -1,3 +1,4 @@
+import { isFixedTone, FIXED_TONE_SOURCE_GAIN } from './core/fixed-tone.js';
 // Motor de ondas binaurales con Web Audio API.
 // Reproduce dos osciladores: uno en el oído izquierdo (frecuencia base)
 // y otro en el derecho (base + ritmo). El cerebro percibe la diferencia.
@@ -217,7 +218,9 @@ export class BinauralEngine {
 
   start({ base = 200, beat = 10, volume = 0.5, wave = 'sine', condition } = {}) {
     const ctx = this.ensure();
-    const cond = condition || this._condition;
+    const fixed = isFixedTone(base, beat);
+    if (fixed) wave = 'sine';
+    const cond = fixed ? 'pure-tone' : condition || this._condition;
     const paused = this._pausedSession;
     if (paused) {
       clearTimeout(this._pauseTimer);
@@ -264,7 +267,7 @@ export class BinauralEngine {
     //   3. recién después se crean las fuentes nuevas.
     this._teardownSources();
     this._flushPendingTeardown();
-    if (condition) this._condition = condition;
+    if (condition || fixed) this._condition = cond;
     this._base = base;
     this.beat = beat;
     this._wave = wave;
@@ -320,13 +323,16 @@ export class BinauralEngine {
     this._carrierRamp = null;
     // La envolvente AM (seno) llega a su cresta un cuarto de ciclo después.
     this.clock.resetBeatCycles(sourceTime, beat, this._condition === 'amplitude-modulation' ? -0.25 : 0);
-    switch (this._condition) {
+    const fixed = isFixedTone(base, beat);
+    switch (fixed ? 'pure-tone' : this._condition) {
       case 'pure-tone': {
         const osc = ctx.createOscillator();
-        osc.type = wave;
+        osc.type = fixed ? 'sine' : wave;
         osc.frequency.value = base;
         const g = ctx.createGain();
-        g.gain.value = 0.5;
+        // Hard source-level ceiling, independent of master/restore/slider.
+        g.gain.value = fixed ? 0 : 0.5;
+        if (fixed) g.gain.linearRampToValueAtTime(FIXED_TONE_SOURCE_GAIN, sourceTime + 0.35);
         osc.connect(g).connect(this.masterGain);
         osc.start();
         this.leftOsc = this._tag(osc);
@@ -413,9 +419,9 @@ export class BinauralEngine {
   // clics ni reinicio de sesión): baja al piso, reconstruye las fuentes y
   // sube suave al volumen de la sesión. Con la sesión detenida solo queda
   // almacenada para el próximo start().
-  setCondition(cond) {
-    const c = cond || 'binaural';
-    if (c === this._condition) return;
+  setCondition(cond, force = false) {
+    const c = isFixedTone(this._base, this.beat) ? 'pure-tone' : cond || 'binaural';
+    if (!force && c === this._condition) return;
     this._condition = c;
     if (!this.ctx || !this._playing) return;
     const now = this.ctx.currentTime;
@@ -434,7 +440,7 @@ export class BinauralEngine {
       this.masterGain.gain.setValueAtTime(0.0001, t1);
       // P5.6 — en APK el crossfade baja pero jamás sube: la web es inaudible
       // por frontera (el estímulo real lo cambia el servicio nativo con RETUNE).
-      if (this._platformMuted) {
+      if (this._platformMuted || (isFixedTone(this._base, this.beat) && vol === 0)) {
         this.masterGain.gain.setValueAtTime(0, t1);
       } else {
         this.masterGain.gain.linearRampToValueAtTime(Math.max(0.0001, vol), t1 + 0.3);
@@ -561,6 +567,13 @@ export class BinauralEngine {
   // la portadora y el latido se deslizan hasta los valores nuevos en 1.5s.
   retune({ base, beat }) {
     if (!this.ctx || !this._playing || (base === this._base && beat === this.beat)) return;
+    if (isFixedTone(base, beat) !== isFixedTone(this._base, this.beat)) {
+      // Fixed source changes topology (one diotic oscillator), not a sweep.
+      this._base = base; this.beat = beat;
+      if (isFixedTone(base, beat)) this._wave = 'sine';
+      this.setCondition(isFixedTone(base, beat) ? 'pure-tone' : this._condition, true);
+      return;
+    }
     const now = this.ctx.currentTime;
     let currentBase = this._base;
     if (this._carrierRamp) {
@@ -618,6 +631,7 @@ export class BinauralEngine {
   // Cambia la forma de onda en vivo: el tipo del oscilador es mutable, así
   // que se puede cambiar sobre la marcha sin cortar ni reiniciar el sonido.
   setWave(wave) {
+    if (isFixedTone(this._base, this.beat)) wave = 'sine';
     this._wave = wave;
     if (this.leftOsc && this.leftOsc.type !== undefined) this.leftOsc.type = wave;
     if (this.rightOsc && this.rightOsc.type !== undefined) this.rightOsc.type = wave;

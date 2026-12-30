@@ -361,8 +361,10 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     run(async current => {
       let adopted = false;
       if (!id || !host) {
+        const snapshot = id ? undefined : capture();
+        if (!id && !snapshot) return;
         const result = await request(id ? jams + '/' + id + '/join' : jams, {
-          method: 'POST', body: id ? undefined : capture(),
+          method: 'POST', body: snapshot,
         });
         id = result.id;
         adopted = host && result.created && busy();

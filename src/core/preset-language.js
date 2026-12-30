@@ -43,6 +43,7 @@ const labels = {
  'especial-174':['174 Hz · Tonal depth','Low 174 Hz carrier and 3 Hz beat for calm listening.'],
  'especial-285':['285 Hz · Sound immersion','285 Hz carrier and 10 Hz beat to explore a sustained sound texture.'],
  'especial-432':['432 Hz · Rest','432 Hz carrier and 2 Hz beat to accompany rest.'],
+ 'especial-3737':['3737 Hz · Stillness','High 3737 Hz sine tone in both channels, without a binaural beat. Reduced level; listen at a comfortable volume. No proven specific effects.'],
  'personalizado':['Custom','Design your own frequency'],
 };
 export const profileTitle = profile => tr(profile.name, labels[profile.id]?.[0] || profile.name);

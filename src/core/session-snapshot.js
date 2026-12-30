@@ -1,3 +1,4 @@
+import { FIXED_TONE_ID, isFixedToneSnapshot } from './fixed-tone.js';
 // Portable session settings. Links contain only playback choices, never
 // account identifiers, history, tokens or personal profile information.
 import { normalizeBreathing } from './breathing.js';
@@ -55,6 +56,9 @@ export function snapshotHref(snapshot, { local = false, absolute = false, shareI
   const encoded = encodeSnapshot(snapshot);
   const path = local ? './index.html' : absolute ? 'https://www.vyneural.cl/' : '/';
   if (!encoded) return path;
+  // The fixed Premium preset is shared only as its gated catalog entry,
+  // never as a free portable configuration. No autoplay.
+  if (isFixedToneSnapshot(snapshot)) return `${path}?state=${FIXED_TONE_ID}`;
   const params = new URLSearchParams({ session: encoded });
   if (shareIdentifier(shareId)) params.set('share_id', shareId);
   return `${path}?${params}`;

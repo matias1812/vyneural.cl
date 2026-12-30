@@ -111,7 +111,7 @@ Copy|Copiar|Copier|Kopieren|Copia
 Copied|Copiado|Copié|Kopiert|Copiato
 Generator|Gerador|Générateur|Generator|Generatore
 Sleep, meditate and focus with sound|Durma, medite e concentre-se com som|Dormez, méditez et concentrez-vous avec le son|Schlafen, meditieren und konzentrieren mit Klang|Dormi, medita e concentrati con il suono
-42 frequency states|42 estados de frequência|42 états de fréquence|42 Frequenzzustände|42 stati di frequenza
+43 frequency states|43 estados de frequência|43 états de fréquence|43 Frequenzzustände|43 stati di frequenza
 26 free presets|26 predefinições gratuitas|26 préréglages gratuits|26 kostenlose Voreinstellungen|26 preset gratuiti
 On your device|No seu dispositivo|Sur votre appareil|Auf deinem Gerät|Sul tuo dispositivo
 Keep listening for free|Continue ouvindo gratuitamente|Continuer à écouter gratuitement|Kostenlos weiterhören|Continua ad ascoltare gratis
@@ -166,6 +166,10 @@ Connection|Conexão|Connexion|Verbindung|Connessione
 Expression|Expressão|Expression|Ausdruck|Espressione
 Divine|Divino|Divin|Göttlich|Divino
 Presence|Presença|Présence|Präsenz|Presenza
+3737 Hz · Stillness|3737 Hz · Quietude|3737 Hz · Quiétude|3737 Hz · Stille|3737 Hz · Quiete
+High 3737 Hz sine tone in both channels, without a binaural beat. Reduced level; listen at a comfortable volume. No proven specific effects.|Tom senoidal agudo de 3737 Hz em ambos os canais, sem batimento binaural. Nível reduzido; ouça em volume confortável. Sem efeitos específicos comprovados.|Son sinusoïdal aigu de 3737 Hz dans les deux canaux, sans battement binaural. Niveau réduit ; écoutez à un volume confortable. Aucun effet spécifique démontré.|Hoher Sinuston mit 3737 Hz in beiden Kanälen, ohne binauralen Beat. Reduzierter Pegel; hören Sie in angenehmer Lautstärke. Keine spezifischen Wirkungen nachgewiesen.|Tono sinusoidale acuto di 3737 Hz in entrambi i canali, senza battimento binaurale. Livello ridotto; ascolta a un volume confortevole. Nessun effetto specifico dimostrato.
+Pure tone: 3737 Hz in both channels · No binaural beat|Tom puro: 3737 Hz em ambos os canais · Sem batimento binaural|Son pur : 3737 Hz dans les deux canaux · Aucun battement binaural|Reiner Ton: 3737 Hz in beiden Kanälen · Kein binauraler Beat|Tono puro: 3737 Hz in entrambi i canali · Nessun battimento binaurale
+This fixed preset is available in Premium Specials only.|Este preset fixo está disponível apenas em Especiais Premium.|Ce préréglage fixe est disponible uniquement dans Spéciaux Premium.|Dieses feste Preset ist nur in Premium-Spezial verfügbar.|Questo preset fisso è disponibile solo in Speciali Premium.
 Tonal depth|Profundidade tonal|Profondeur tonale|Klangtiefe|Profondità tonale
 Sound immersion|Imersão sonora|Immersion sonore|Klangimmersion|Immersione sonora
 Your routine, your way|Sua rotina, do seu jeito|Votre routine, à votre façon|Deine Routine, auf deine Art|La tua routine, a modo tuo
