@@ -92,8 +92,4 @@ dependencies {
     // BoM fija versiones compatibles entre sí de todas las libs de Firebase.
     implementation platform('com.google.firebase:firebase-bom:33.5.1')
     implementation 'com.google.firebase:firebase-messaging-ktx'
-    // Meta Android SDK: solo App Events (instalación/activación) para que
-    // Ads Manager pueda atribuir instalaciones a la campaña de Play Store.
-    // No se usa Facebook Login ni Graph API.
-    implementation 'com.facebook.android:facebook-android-sdk:17.0.2'
 }
