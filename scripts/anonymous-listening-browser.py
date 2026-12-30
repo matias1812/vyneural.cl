@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import json,os
+import json,os,time
 root=Path(__file__).resolve().parents[1]/'dist'
 s=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root)));Thread(target=s.serve_forever,daemon=True).start();url='http://127.0.0.1:'+str(s.server_port)
 with sync_playwright() as p:
@@ -20,14 +20,21 @@ with sync_playwright() as p:
    elif '/api/' in req.url:route.fulfill(status=404,content_type='application/json',body='{}')
    elif not req.url.startswith(url):route.abort()
    else:route.continue_()
-  ctx.route('**/*',intercept);page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+  ctx.route('**/*',intercept)
+  # This is a listening/consent gate, not an onboarding test. Complete only
+  # unrelated tours, and still make the actual current banner choice.
+  ctx.add_init_script("localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');")
+  page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(url,wait_until='domcontentloaded');page.wait_for_timeout(2600)
-  for pattern in ['Continuar gratis',choice,'Explorar']:
-   a=page.get_by_text(pattern,exact=True)
-   if a.count() and a.first.is_visible():a.first.click(timeout=8000)
+  page.get_by_role('button',name=choice,exact=True).click(timeout=15000)
   expected='accepted' if choice=='Aceptar estadísticas' else 'rejected'
   assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')")==('rejected_durable' if choice=='No volver a preguntar' else expected)
-  page.locator('#play-btn').click(timeout=8000);page.wait_for_timeout(6500);page.locator('#play-btn').click(timeout=8000);page.wait_for_timeout(1100)
+  page.locator('#play-btn').click(timeout=15000);page.wait_for_function('window.__vyneural.state().playing')
+  if expected=='accepted':
+   deadline=time.monotonic()+20
+   while not any(e['kind']=='heartbeat' and e['seconds']>=1 for e in events) and time.monotonic()<deadline:page.wait_for_timeout(200)
+  else:page.wait_for_timeout(6500)
+  page.locator('#play-btn').click(timeout=15000);page.wait_for_function('!window.__vyneural.state().playing');page.wait_for_timeout(1100)
   if choice=='Aceptar estadísticas':
    assert any(e['kind']=='activity_ping' and e['seconds']==0 for e in events),events
    assert any(e['kind']=='started' for e in events),events
