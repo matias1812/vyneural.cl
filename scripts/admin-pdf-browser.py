@@ -5,6 +5,7 @@ from functools import partial
 from threading import Thread
 from tempfile import TemporaryDirectory
 from subprocess import check_output
+from shutil import which
 from playwright.sync_api import sync_playwright
 import json, os
 
@@ -45,7 +46,11 @@ with TemporaryDirectory() as out, sync_playwright() as p:
         download.save_as(pdf)
         binary=pdf.read_bytes()
         assert binary.startswith(b'%PDF-') and len(binary)>2000
-        text=check_output(['pdftotext',str(pdf),'-'],text=True)
+        if which('pdftotext'):
+            text=check_output(['pdftotext',str(pdf),'-'],text=True)
+        else:
+            from pypdf import PdfReader
+            text='\n'.join(page.extract_text() or '' for page in PdfReader(pdf).pages)
         for term in terms: assert term in text, (term,text[:500])
         print(name, 'valid PDF,',len(binary),'bytes; required text present')
     page.locator('a[data-admin-view="sales"]').click()
