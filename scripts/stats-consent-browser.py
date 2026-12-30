@@ -21,20 +21,20 @@ with sync_playwright() as p:
    else:route.continue_()
   ctx.route('**/*',mock);page=ctx.new_page();page.goto(url+'/beneficios.html');page.wait_for_timeout(1500);return ctx,page
  ctx,page=new()
- assert page.locator('#cookie-banner').is_visible()
- page.get_by_role('button',name='Solo lo esencial en esta visita').click();assert not page.locator('#cookie-banner').is_visible()
- page.reload();page.wait_for_timeout(1500);assert not page.locator('#cookie-banner').is_visible()
+ assert page.locator('#vyn-consent-banner').is_visible()
+ page.get_by_role('button',name='Solo lo esencial en esta visita').click();assert not page.locator('#vyn-consent-banner').is_visible()
+ page.reload();page.wait_for_timeout(1500);assert not page.locator('#vyn-consent-banner').is_visible()
  assert not events and page.evaluate("localStorage.getItem('vy-measure-device')") is None
  state=ctx.storage_state();ctx.close()
- ctx,page=new(state);assert page.locator('#cookie-banner').is_visible();page.get_by_role('button',name='No volver a preguntar').click()
+ ctx,page=new(state);assert page.locator('#vyn-consent-banner').is_visible();page.get_by_role('button',name='No volver a preguntar').click()
  state=ctx.storage_state();ctx.close()
- ctx,page=new(state);assert not page.locator('#cookie-banner').is_visible()
+ ctx,page=new(state);assert not page.locator('#vyn-consent-banner').is_visible()
  assert not events and page.evaluate("localStorage.getItem('vy-measure-device')") is None
  # The user can always reopen the consent settings.
- page.locator('#cookie-manage').click();assert page.locator('#cookie-banner').is_visible()
+ page.locator('#vyn-consent-manage').click();assert page.locator('#vyn-consent-banner').is_visible()
  page.get_by_role('button',name='Aceptar estadísticas').click();page.wait_for_timeout(500);assert any(e['kind']=='activity_ping' for e in events)
  state=ctx.storage_state();ctx.close()
- ctx,page=new(state);assert not page.locator('#cookie-banner').is_visible();ctx.close()
+ ctx,page=new(state);assert not page.locator('#vyn-consent-banner').is_visible();ctx.close()
  b.close()
 s.shutdown()
 print('Temporary decline persists throughout visit, next visit prompts, durable refusal is honored, manual settings reenable consent.')

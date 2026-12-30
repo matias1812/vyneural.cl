@@ -102,7 +102,7 @@ body.has-app-navigation {
 .app-bottom-tab:focus-visible { outline: 2px solid #c4b5fd; outline-offset: -2px; }
 .has-app-navigation .support-fab { bottom: calc(20px + var(--app-nav-offset)); }
 .has-app-navigation .push-banner { bottom: calc(82px + var(--app-nav-offset)); }
-.has-app-navigation .cookie-banner { bottom: calc(18px + var(--app-nav-offset)); }
+.has-app-navigation .vyn-consent-banner { bottom: calc(18px + var(--app-nav-offset)); }
 .has-app-navigation .install-banner { bottom: calc(18px + var(--app-nav-offset)); }
 .has-app-navigation .toast { bottom: calc(30px + var(--app-nav-offset)); }
 .has-app-navigation .hud { bottom: calc(14px + var(--app-nav-offset)); }

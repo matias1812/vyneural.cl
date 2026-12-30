@@ -27,21 +27,21 @@ with sync_playwright() as p:
  ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) or r.request.url.startswith('data:') or r.request.url.startswith('blob:') else r.abort())
  ctx.add_init_script("localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');")
  page=ctx.new_page();page.goto(url+'/',wait_until='domcontentloaded');page.wait_for_function('Boolean(navigator.serviceWorker.controller)',timeout=30000)
- page.locator('#cookie-accept').click();page.wait_for_function("localStorage.getItem('vyneural-cookie-consent-v4')==='accepted'");page.wait_for_timeout(500)
+ page.locator('#vyn-consent-accept').click();page.wait_for_function("localStorage.getItem('vyneural-cookie-consent-v4')==='accepted'");page.wait_for_timeout(500)
  assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')") is None
  assert 'vyneural-v5' in page.evaluate('caches.keys()');page.evaluate("localStorage.setItem('renewal-pwa-preference','preserved')")
  state['root']=new;previous=len(events)
  # Real browser updates the active service worker on next online load.
  page.reload(wait_until='domcontentloaded');page.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update())')
  page.wait_for_function("caches.keys().then(k=>k.includes('vyneural-v6')&&!k.includes('vyneural-v5'))",timeout=30000)
- expect(page.locator('#cookie-banner')).to_be_visible(timeout=12000);assert len(events)==previous
+ expect(page.locator('#vyn-consent-banner')).to_be_visible(timeout=12000);assert len(events)==previous
  # Offline launch now uses the renewed shell, not the old accepted version.
  ctx.set_offline(True);page.reload(wait_until='domcontentloaded');page.wait_for_function('Boolean(window.__vyneural?.state)',timeout=20000)
  assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')") is None
  assert page.evaluate("localStorage.getItem('renewal-pwa-preference')")=='preserved'
  # Same visit may hide reminder; manage settings remains available, no stats.
  assert len(events)==previous
- ctx.set_offline(False);page.locator('#cookie-manage').click();page.locator('#cookie-accept').click();page.wait_for_function("localStorage.getItem('vyneural-cookie-consent-v5')==='accepted'")
- page.reload(wait_until='domcontentloaded');page.wait_for_timeout(1400);expect(page.locator('#cookie-banner')).to_be_hidden()
+ ctx.set_offline(False);page.locator('#vyn-consent-manage').click();page.locator('#vyn-consent-accept').click();page.wait_for_function("localStorage.getItem('vyneural-cookie-consent-v5')==='accepted'")
+ page.reload(wait_until='domcontentloaded');page.wait_for_timeout(1400);expect(page.locator('#vyn-consent-banner')).to_be_hidden()
  assert any(e['kind']=='activity_ping' for e in events[previous:]);ctx.close();b.close()
 server.shutdown();print('PWA_CONSENT_UPGRADE_PASS: actual v5→v6 cache upgrade, offline shell renewed, no tracking until new explicit consent, settings preserved')

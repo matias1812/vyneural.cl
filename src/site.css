@@ -5338,7 +5338,7 @@ label.it-step-notify-sub {
    el banner se insertaba en el DOM sin ningún estilo (position:fixed
    perdido, aparecía como bloque suelto al final del documento en vez de
    flotante abajo). */
-.cookie-banner {
+.vyn-consent-banner {
   position: fixed;
   left: 50%;
   bottom: 18px;
@@ -5361,36 +5361,36 @@ label.it-step-notify-sub {
    keeps the notice below it; modern browsers hide it from input and accessibility
    while the dialog is open, then reveal it without changing consent. */
 #permissions-modal { z-index: 450; }
-body:has(#permissions-modal:not(.hidden)) #cookie-banner {
+body:has(#permissions-modal:not(.hidden)) #vyn-consent-banner {
   visibility: hidden;
   pointer-events: none;
 }
 
-.cookie-text {
+.vyn-consent-text {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--text-dim);
 }
 
-.cookie-link {
+.vyn-consent-link {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
 }
 
-.cookie-link:hover {
+.vyn-consent-link:hover {
   color: var(--text);
 }
 
-.cookie-actions {
+.vyn-consent-actions {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.cookie-btn {
+.vyn-consent-btn {
   appearance: none;
   border: 1px solid var(--border);
   cursor: pointer;
@@ -5403,30 +5403,30 @@ body:has(#permissions-modal:not(.hidden)) #cookie-banner {
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
-.cookie-btn:hover {
+.vyn-consent-btn:hover {
   color: var(--text);
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-.cookie-btn-primary {
+.vyn-consent-btn-primary {
   background: linear-gradient(135deg, var(--accent), #6366f1);
   border-color: transparent;
   color: #fff;
 }
 
-.cookie-btn-primary:hover {
+.vyn-consent-btn-primary:hover {
   filter: brightness(1.1);
   color: #fff;
   border-color: transparent;
 }
 
 @media (max-width: 560px) {
-  .cookie-banner {
+  .vyn-consent-banner {
     bottom: 10px;
     width: calc(100vw - 24px);
   }
 
-  .cookie-actions .cookie-btn {
+  .vyn-consent-actions .vyn-consent-btn {
     flex: 1;
   }
 }

@@ -74,7 +74,7 @@ with sync_playwright() as p:
     ctx,page,events,errors=fresh()
     hero=guest_cta(page,'hero')
     hero.scroll_into_view_if_needed()
-    page.locator('#cookie-banner').wait_for()
+    page.locator('#vyn-consent-banner').wait_for()
     assert not shown(events)
     page.get_by_role('button',name='Aceptar estadísticas').click()
     hero.scroll_into_view_if_needed();settle(page)

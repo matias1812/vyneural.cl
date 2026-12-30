@@ -38,7 +38,7 @@ with sync_playwright() as p:
  page.locator('#perm-stats-reject').click();expect(page.locator('#perm-stats-state')).to_have_text('Desactivadas')
  assert page.evaluate(f"localStorage.getItem('{key}')")=='rejected_durable';assert not events
  assert page.evaluate("localStorage.getItem('vyneural_perms_disabled')")=='true'
- expect(page.locator('#cookie-banner')).to_be_hidden()
+ expect(page.locator('#vyn-consent-banner')).to_be_hidden()
  page.locator('#perm-stats-accept').click();expect(page.locator('#perm-stats-state')).to_have_text('Activadas')
  expect(page.locator('#perm-stats-delivery')).to_contain_text('confirmó el último envío')
  assert any(e['kind']=='activity_ping' and h.get('authorization')=='Bearer '+token for e,h in events)

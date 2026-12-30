@@ -88,7 +88,7 @@ export function wireInviteImpressions(placements) {
       return [...record.addedNodes, ...record.removedNodes].some(hasModal);
     }
     return target.nodeType === 1 && (
-      target.id === 'cookie-banner' || target.matches(MODAL) || target.querySelector(MODAL) ||
+      target.id === 'vyn-consent-banner' || target.matches(MODAL) || target.querySelector(MODAL) ||
       entries.some(({ button }) => target === button || target.contains(button))
     );
   }

@@ -113,7 +113,7 @@ export function initLanguageUI() {
   }
   // Capture the authored privacy notice in both languages, without touching
   // consent choices, telemetry or policy links.
-  captureTrustedLabels(document.getElementById('cookie-banner'));
+  captureTrustedLabels(document.getElementById('vyn-consent-banner'));
   if (!header) return;
   const toggle = header.querySelector('.vy-language-toggle') || document.createElement('select');
   toggle.dataset.ready='';

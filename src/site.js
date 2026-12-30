@@ -289,23 +289,23 @@ if (spySections.length && spyLinks.length && 'IntersectionObserver' in window) {
 // id). Se inyecta acá si falta, mismo markup/ids/aria en todas las páginas,
 // para no duplicarlo a mano en ~20 archivos HTML sin sistema de partials.
 function ensureCookieBanner() {
-  const existing = document.getElementById('cookie-banner');
+  const existing = document.getElementById('vyn-consent-banner');
   if (existing) return existing;
   const el = document.createElement('div');
-  el.id = 'cookie-banner';
-  el.className = 'cookie-banner hidden';
+  el.id = 'vyn-consent-banner';
+  el.className = 'vyn-consent-banner hidden';
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', 'Aviso de privacidad y cookies');
   el.setAttribute('aria-live', 'polite');
   el.innerHTML = `
-    <p class="cookie-text">
+    <p class="vyn-consent-text">
         Usamos almacenamiento esencial y, si aceptas, estadísticas de uso para mejorar Vyneural.
-        <a href="/privacidad" class="cookie-link">Política de privacidad</a>
+        <a href="/privacidad" class="vyn-consent-link">Política de privacidad</a>
     </p>
-    <div class="cookie-actions">
-      <button id="cookie-accept" class="cookie-btn">Aceptar estadísticas</button>
-      <button id="cookie-reject" class="cookie-btn">Solo lo esencial en esta visita</button>
-      <button id="cookie-no-reminder" class="cookie-btn">No volver a preguntar</button>
+    <div class="vyn-consent-actions">
+      <button id="vyn-consent-accept" class="vyn-consent-btn">Aceptar estadísticas</button>
+      <button id="vyn-consent-reject" class="vyn-consent-btn">Solo lo esencial en esta visita</button>
+      <button id="vyn-consent-no-reminder" class="vyn-consent-btn">No volver a preguntar</button>
     </div>
   `;
   document.body.appendChild(el);
@@ -315,14 +315,14 @@ function ensureCookieBanner() {
 // footer de index.html. Si la página no lo trae, se agrega al final de la
 // columna de footer "Sitio" (misma que ya linkea Privacidad/Términos).
 function ensureCookieManageLink() {
-  if (document.getElementById('cookie-manage')) return;
+  if (document.getElementById('vyn-consent-manage')) return;
   const cols = document.querySelectorAll('.footer-col');
   for (const col of cols) {
     const heading = col.querySelector('h3');
     if (heading && heading.textContent.trim() === 'Sitio') {
       const a = document.createElement('a');
       a.href = '#';
-      a.id = 'cookie-manage';
+      a.id = 'vyn-consent-manage';
       a.textContent = 'Gestionar cookies';
       const social = col.querySelector('.social-link');
       if (social) col.insertBefore(a, social);
@@ -387,15 +387,15 @@ if (cookieBanner) {
     if(event.key===STATISTICS_CONSENT_KEY || event.key===null)syncCookieBannerChoice();
   });
   document.addEventListener('vyneural:cookie-consent-changed',syncCookieBannerChoice);
-  const cookieAccept = document.getElementById('cookie-accept');
-  const cookieReject = document.getElementById('cookie-reject');
-  const cookieNoReminder = document.getElementById('cookie-no-reminder');
+  const cookieAccept = document.getElementById('vyn-consent-accept');
+  const cookieReject = document.getElementById('vyn-consent-reject');
+  const cookieNoReminder = document.getElementById('vyn-consent-no-reminder');
   if (cookieAccept) cookieAccept.addEventListener('click', () => hideCookieBanner('accepted'));
   if (cookieReject) cookieReject.addEventListener('click', () => hideCookieBanner('rejected'));
   if (cookieNoReminder) cookieNoReminder.addEventListener('click',()=>hideCookieBanner('rejected',true));
   // "Gestionar cookies" en el footer: volver a mostrar el aviso para que el
   // usuario pueda revisar o cambiar su elección.
-  const cookieManage = document.getElementById('cookie-manage');
+  const cookieManage = document.getElementById('vyn-consent-manage');
   if (cookieManage) {
     cookieManage.addEventListener('click', (e) => {
       e.preventDefault();

@@ -35,25 +35,25 @@ with sync_playwright() as p:
         ctx.route('**/*',route);page=ctx.new_page();page.goto(url+path);page.wait_for_timeout(1400)
         return ctx,page,scripts
     ctx,page,s=open_page()
-    assert page.locator('#cookie-banner').is_visible()
+    assert page.locator('#vyn-consent-banner').is_visible()
     assert not s
     page.get_by_role('button',name='Solo lo esencial en esta visita').click()
     assert not s
     assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')")=='rejected'
     ctx.close()
     ctx,page,s=open_page(values={'vyneural-cookie-consent-v3':'accepted'})
-    assert page.locator('#cookie-banner').is_visible() and not s
+    assert page.locator('#vyn-consent-banner').is_visible() and not s
     page.get_by_role('button',name='Aceptar estadísticas').click();page.wait_for_timeout(700)
     assert len(s)==2,s
     assert page.evaluate("window.vaq.find(x=>x[0]==='beforeSend')[1]({type:'pageview',url:location.origin+'/beneficios?token=secret#private'}).url")==url+'/beneficios'
-    page.locator('#cookie-manage').click()
+    page.locator('#vyn-consent-manage').click()
     page.get_by_role('button',name='No volver a preguntar').click()
     assert page.evaluate("window.vaq.find(x=>x[0]==='beforeSend')[1]({type:'pageview',url:location.href})") is None
     assert page.evaluate("window.siq.find(x=>x[0]==='beforeSend')[1]({type:'vital',url:location.href})") is None
     assert len(s)==2,s
     ctx.close()
     ctx,page,s=open_page(values={'vyneural-cookie-consent-v3':'rejected','vyneural-cookie-no-reminder-v3':'1'})
-    assert not page.locator('#cookie-banner').is_visible() and not s
+    assert not page.locator('#vyn-consent-banner').is_visible() and not s
     ctx.close()
     ctx,page,s=open_page('/cuenta.html',{'vyneural-cookie-consent-v5':'accepted','vyneural-cookie-consent-v3':'accepted'})
     assert not s,s

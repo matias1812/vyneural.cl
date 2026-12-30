@@ -80,7 +80,7 @@ export function watchVisibleOffer(elements, onVisible) {
             if (!elements.some(e => e.isConnected)) { dispose(); return; }
             if (records.some(r => {
               if (r.type === 'childList') return [...r.addedNodes, ...r.removedNodes].some(relevant);
-              return r.target.id === 'cookie-banner' || relevant(r.target) || elements.some(e => r.target.contains(e));
+              return r.target.id === 'vyn-consent-banner' || relevant(r.target) || elements.some(e => r.target.contains(e));
             })) schedule();
           });
           mutations.observe(document.body, { subtree: true, childList: true, attributes: true,

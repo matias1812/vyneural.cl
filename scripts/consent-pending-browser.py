@@ -47,33 +47,33 @@ with sync_playwright() as p:
  # Reproduce the exact published case: previous acceptance, stale v5 shown
  # marker, no v5 choice, authenticated deep-link & English Auto locale.
  ctx,page,events,errors=fresh(marker=True)
- expect(page.locator('#cookie-banner')).to_be_hidden();perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Confirmation pending')
+ expect(page.locator('#vyn-consent-banner')).to_be_hidden();perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Confirmation pending')
  assert page.evaluate(f"localStorage.getItem('{key}')") is None and not events
  page.screenshot(path=str(art/'pending-banner-before.png'));ctx.close();assert not errors,errors
  print('REPRODUCED published: old v4 accepted + stale visit marker => hidden prompt, Confirmation pending, zero events',flush=True)
  state['root']=candidate
  ctx,page,events,errors=fresh(marker=True)
- expect(page.locator('#cookie-banner')).to_be_visible();assert not events
- expect(page.locator('#cookie-accept')).to_have_text('Accept statistics')
- perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Confirmation pending');expect(page.locator('#cookie-banner')).to_be_hidden()
+ expect(page.locator('#vyn-consent-banner')).to_be_visible();assert not events
+ expect(page.locator('#vyn-consent-accept')).to_have_text('Accept statistics')
+ perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Confirmation pending');expect(page.locator('#vyn-consent-banner')).to_be_hidden()
  # Closing the actual dialog must reveal the pending choice; neither action
  # writes a decision or moves focus into the obscured banner.
- page.locator('#permissions-close').click();expect(page.locator('#cookie-banner')).to_be_visible()
+ page.locator('#permissions-close').click();expect(page.locator('#vyn-consent-banner')).to_be_visible()
  page.screenshot(path=str(art/'pending-banner-after.png'));assert not events
- page.locator('#cookie-reject').click();expect(page.locator('#cookie-banner')).to_be_hidden()
+ page.locator('#vyn-consent-reject').click();expect(page.locator('#vyn-consent-banner')).to_be_hidden()
  assert page.evaluate(f"localStorage.getItem('{key}')")=='rejected'
- page.reload();page.wait_for_timeout(1400);expect(page.locator('#cookie-banner')).to_be_hidden();assert not events
- page.goto(url+'/cuenta.html',wait_until='domcontentloaded');page.wait_for_timeout(1400);expect(page.locator('#cookie-banner')).to_be_hidden();assert not events
+ page.reload();page.wait_for_timeout(1400);expect(page.locator('#vyn-consent-banner')).to_be_hidden();assert not events
+ page.goto(url+'/cuenta.html',wait_until='domcontentloaded');page.wait_for_timeout(1400);expect(page.locator('#vyn-consent-banner')).to_be_hidden();assert not events
  saved=ctx.storage_state();ctx.close();assert not errors,errors
- ctx,page,events,errors=fresh(old=None,storage=saved);expect(page.locator('#cookie-banner')).to_be_visible();assert not events;ctx.close();assert not errors,errors
+ ctx,page,events,errors=fresh(old=None,storage=saved);expect(page.locator('#vyn-consent-banner')).to_be_visible();assert not events;ctx.close();assert not errors,errors
  # Without an old marker, unanswered notice stays pending through a route
  # change. It does not create a visit marker until an explicit choice.
- ctx,page,events,errors=fresh(lang='es');expect(page.locator('#cookie-banner')).to_be_visible();expect(page.locator('#cookie-accept')).to_have_text('Aceptar estadísticas')
+ ctx,page,events,errors=fresh(lang='es');expect(page.locator('#vyn-consent-banner')).to_be_visible();expect(page.locator('#vyn-consent-accept')).to_have_text('Aceptar estadísticas')
  assert page.evaluate(f"sessionStorage.getItem('{visit}')") is None and not events
- page.goto(url+'/cuenta.html',wait_until='domcontentloaded');expect(page.locator('#cookie-banner')).to_be_visible();perms(page,'es');expect(page.locator('#perm-stats-state')).to_have_text('Pendiente de confirmar');expect(page.locator('#cookie-banner')).to_be_hidden()
- page.locator('#permissions-close').click();expect(page.locator('#cookie-banner')).to_be_visible();page.locator('#cookie-accept').click();expect(page.locator('#cookie-banner')).to_be_hidden()
+ page.goto(url+'/cuenta.html',wait_until='domcontentloaded');expect(page.locator('#vyn-consent-banner')).to_be_visible();perms(page,'es');expect(page.locator('#perm-stats-state')).to_have_text('Pendiente de confirmar');expect(page.locator('#vyn-consent-banner')).to_be_hidden()
+ page.locator('#permissions-close').click();expect(page.locator('#vyn-consent-banner')).to_be_visible();page.locator('#vyn-consent-accept').click();expect(page.locator('#vyn-consent-banner')).to_be_hidden()
  page.wait_for_timeout(900);assert page.evaluate(f"localStorage.getItem('{key}')")=='accepted' and any(e['kind']=='activity_ping' for e in events)
- page.reload();page.wait_for_timeout(1400);expect(page.locator('#cookie-banner')).to_be_hidden();ctx.close();assert not errors,errors
- ctx,page,events,errors=fresh(marker=True,old='rejected',durable=True);expect(page.locator('#cookie-banner')).to_be_hidden();perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Disabled');assert not events;ctx.close();assert not errors,errors
+ page.reload();page.wait_for_timeout(1400);expect(page.locator('#vyn-consent-banner')).to_be_hidden();ctx.close();assert not errors,errors
+ ctx,page,events,errors=fresh(marker=True,old='rejected',durable=True);expect(page.locator('#vyn-consent-banner')).to_be_hidden();perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Disabled');assert not events;ctx.close();assert not errors,errors
  b.close()
 server.shutdown();print('PENDING_CONSENT_BROWSER_PASS: stale marker recovery, modal close, EN/ES; pending navigation/reload, temporary rejection and durable legacy refusal respected')

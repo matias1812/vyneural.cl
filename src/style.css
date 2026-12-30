@@ -2394,7 +2394,7 @@ body {
 html.vy-immersive, body.immersive { overflow: hidden; }
 body.immersive .site-nav,
 body.immersive .wrap > :not(.visual-panel):not(.controls),
-body.immersive #cookie-banner,
+body.immersive #vyn-consent-banner,
 body.immersive .site-footer,
 body.immersive .info,
 body.immersive .final-cta,

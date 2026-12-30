@@ -226,12 +226,12 @@ with sync_playwright() as p:
  ctx.close()
  for locale,lang,accept in [('es-CL','es','Aceptar estadísticas'),('en-US','en','Accept statistics'),('pt-BR','pt','Aceitar estatísticas'),('fr-FR','fr','Accepter les statistiques'),('de-DE','de','Statistiken akzeptieren'),('it-IT','it','Accetta statistiche')]:
   ctx,page,writes,errors=context('beneficios.html',locale=locale,cookies=True)
-  assert page.locator('#cookie-banner').is_visible()
-  assert page.locator('#cookie-accept').inner_text()==accept
-  assert page.locator('.cookie-text').inner_text().count('.')<=2
-  assert page.locator('#cookie-banner .cookie-link').count()==1
-  assert page.locator('#cookie-reject').is_visible() and page.locator('#cookie-no-reminder').is_visible()
-  page.locator('#cookie-reject').click()
+  assert page.locator('#vyn-consent-banner').is_visible()
+  assert page.locator('#vyn-consent-accept').inner_text()==accept
+  assert page.locator('.vyn-consent-text').inner_text().count('.')<=2
+  assert page.locator('#vyn-consent-banner .vyn-consent-link').count()==1
+  assert page.locator('#vyn-consent-reject').is_visible() and page.locator('#vyn-consent-no-reminder').is_visible()
+  page.locator('#vyn-consent-reject').click()
   assert not [x for x in writes if 'engagement' in x],writes
   ctx.close()
  print('Native pt-BR and concise cookie notice in all six languages, no analytics on decline passed',flush=True)

@@ -103,7 +103,7 @@ def fresh(browser, random_mode='modern'):
     page.wait_for_function("Boolean(window.__vyneural?.state)",timeout=10000)
     assert page.evaluate("location.protocol==='file:' && isSecureContext")
     if random_mode=='modern':assert page.evaluate("typeof crypto.randomUUID==='function'")
-    page.locator('#cookie-accept').wait_for(state='visible')
+    page.locator('#vyn-consent-accept').wait_for(state='visible')
     assert not attempts(page)
     assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')") is None
     return ctx,page,errors
@@ -113,7 +113,7 @@ with sync_playwright() as p:
         args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage','--allow-file-access-from-files','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     # Actual consent + player; no timing inference from wall time.
     ctx,page,errors=fresh(browser)
-    page.locator('#cookie-accept').click()
+    page.locator('#vyn-consent-accept').click()
     page.wait_for_function("window.__androidFixture.accepted.some(x=>x.event.kind==='activity_ping')")
     page.locator('#play-btn').click()
     assert playing(page)
@@ -199,7 +199,7 @@ with sync_playwright() as p:
     assert not errors,errors
     ctx.close()
 
-    for mode,choice in [('modern','cookie-no-reminder'),('fallback','cookie-accept'),('no-crypto','cookie-accept')]:
+    for mode,choice in [('modern','vyn-consent-no-reminder'),('fallback','vyn-consent-accept'),('no-crypto','vyn-consent-accept')]:
         ctx,page,errors=fresh(browser,mode)
         page.locator('#'+choice).click()
         page.locator('#play-btn').click()
@@ -213,7 +213,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(250)
             assert not attempts(page)
             assert page.evaluate("localStorage.getItem('vy-measure-device')") is None
-            print('[PASS] '+('denied consent' if choice=='cookie-no-reminder' else 'no secure UUID source')+': no measurement transport or device id; playback remains active',flush=True)
+            print('[PASS] '+('denied consent' if choice=='vyn-consent-no-reminder' else 'no secure UUID source')+': no measurement transport or device id; playback remains active',flush=True)
         page.locator('#play-btn').click();assert not playing(page)
         assert not errors,errors
         ctx.close()
