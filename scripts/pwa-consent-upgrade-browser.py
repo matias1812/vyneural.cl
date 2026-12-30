@@ -27,7 +27,9 @@ with sync_playwright() as p:
  ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) or r.request.url.startswith('data:') or r.request.url.startswith('blob:') else r.abort())
  ctx.add_init_script("localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');")
  page=ctx.new_page();page.goto(url+'/',wait_until='domcontentloaded');page.wait_for_function('Boolean(navigator.serviceWorker.controller)',timeout=30000)
- page.locator('#vyn-consent-accept').click();page.wait_for_function("localStorage.getItem('vyneural-cookie-consent-v4')==='accepted'");page.wait_for_timeout(500)
+ # The old bundle (state['root'] is still `old` here) predates the
+ # vyn-consent-* rename — its actual DOM still uses the original id.
+ page.locator('#cookie-accept').click();page.wait_for_function("localStorage.getItem('vyneural-cookie-consent-v4')==='accepted'");page.wait_for_timeout(500)
  assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')") is None
  assert 'vyneural-v5' in page.evaluate('caches.keys()');page.evaluate("localStorage.setItem('renewal-pwa-preference','preserved')")
  state['root']=new;previous=len(events)

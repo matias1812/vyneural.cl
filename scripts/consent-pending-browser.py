@@ -47,7 +47,11 @@ with sync_playwright() as p:
  # Reproduce the exact published case: previous acceptance, stale v5 shown
  # marker, no v5 choice, authenticated deep-link & English Auto locale.
  ctx,page,events,errors=fresh(marker=True)
- expect(page.locator('#vyn-consent-banner')).to_be_hidden();perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Confirmation pending')
+ # root is still `baseline` here (the published bundle, pre-rename) — its
+ # real id is #cookie-banner. Asserting #vyn-consent-banner here would pass
+ # vacuously (to_be_hidden() is also true for an element that doesn't exist
+ # at all), silently stopping this from reproducing the published bug.
+ expect(page.locator('#cookie-banner')).to_be_hidden();perms(page);expect(page.locator('#perm-stats-state')).to_have_text('Confirmation pending')
  assert page.evaluate(f"localStorage.getItem('{key}')") is None and not events
  page.screenshot(path=str(art/'pending-banner-before.png'));ctx.close();assert not errors,errors
  print('REPRODUCED published: old v4 accepted + stale visit marker => hidden prompt, Confirmation pending, zero events',flush=True)
