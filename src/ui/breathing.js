@@ -225,12 +225,12 @@ export function wireBreathing({ playback, onChange, colors }) {
     paint();
   }
 
-  function set(value, { restart = false } = {}) {
+  function set(value, { restart = false, preservePause = false } = {}) {
     const next = normalizeBreathing(value);
     if (next === id && !restart) return;
     id = next;
     if (id) preferredId = id;
-    userPaused = false;
+    if (!preservePause) userPaused = false;
     clock.pause();
     clock.reset();
     if (interval !== null) clearInterval(interval);

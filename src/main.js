@@ -1111,6 +1111,7 @@ function mixHex(hexA, hexB, t) {
 // MediaSession y API de control). Las transiciones internas de una rutina,
 // recordatorios y restauración nativa mantienen sus contratos existentes.
 function requestStateSelection(state) {
+  if (inJam()) { showToast(tUI('Edita la configuraci\u00f3n desde Jam.','Edit configuration in Jam.')); return false; }
   if (!state) return false;
   const revision = ++selectionRevision;
   const authRevision = premiumAuthRevision;
@@ -2158,7 +2159,7 @@ function tickTimer() {
   timerDisplay.innerHTML = `${ICONS.clock} ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   syncImmersiveTimer();
   updateMediaPosition();
-  if (remain <= 0) endSession();
+  if (remain <= 0 && !inJam()) endSession();
 }
 
 // Fin del temporizador: el audio se desvanece suavemente en vez de cortar,
@@ -2947,13 +2948,13 @@ function shareLink() {
 }
 shareBtn.addEventListener('click', shareLink);
 
-function applySnapshotSettings(snapshot, includeDuration = true) {
+function applySnapshotSettings(snapshot, includeDuration = true, options = {}) {
   restoreSession({
     ambient: snapshot.ambient, ambientVolume: snapshot.ambientVolume,
     layerVolumes: snapshot.layerVolumes, wave: snapshot.wave,
     breathing: snapshot.breathing ?? null,
     ...(includeDuration ? { timer: snapshot.duration / 60 } : {}),
-  });
+  }, options);
   setVolume(snapshot.volume);
   setExpCondition(snapshot.condition);
   updateAmbientButtons();
@@ -3001,7 +3002,9 @@ const sessionJam = wireSessionJam({
     // ambient mixer. Use one engine for the entire Jam on every device.
     const wasNative = !!nativeAudio();
     if (adopted && wasNative) stop(false);
-    if ((!adopted || wasNative) && !prepareSessionSnapshot(snapshot)) return false;
+    // Each participant owns their own output level. The shared snapshot
+    // controls the sound settings, never the listener's master volume.
+    if ((!adopted || wasNative) && !prepareSessionSnapshot({ ...snapshot, volume: volumeLevel })) return false;
     jamUsesWebAudio = true;
     unlockJamSettings();
     unlockJamSettings = lockJamSettings();
@@ -3009,13 +3012,47 @@ const sessionJam = wireSessionJam({
     return true;
   },
   unlock: () => simulation.audio.ensure(),
-  playback: ({ playing: shouldPlay, snapshot, elapsed }) => {
+  playback: ({ playing: shouldPlay, snapshot, elapsed, configChanged }) => {
+    // Stop before a paused/expired update. Do not trigger an audio start
+    // just because settings changed. Preserve the selected profile palette
+    // (this editor changes the existing snapshot, not the model profile).
+    if (!shouldPlay && playing) pauseSession('jam');
+    if (configChanged) {
+      const shared = normalizeSnapshot(snapshot);
+      if (!shared) return;
+      activeSnapshot = { ...shared, volume: volumeLevel };
+      applySnapshotSettings(activeSnapshot, true, { jamRevision: true });
+      simulation.setProfile(selected, shared.base, shared.beat);
+      if (playing) {
+        simulation.audio.setWave(shared.wave);
+        simulation.setVolume(volumeLevel);
+        applyAmbient();
+        sessionLog.note('stimulusChanged', { base: shared.base, beat: shared.beat, wave: shared.wave, source: 'jam' });
+      }
+      updateStatus();
+      refreshSessionActions();
+      saveSession();
+      updateUrl();
+    }
     if (shouldPlay && !playing) resumeSession('jam');
+    // Server transport owns the elapsed position; local timer only displays
+    // it. In particular, a new finite timer must be armed without resetting
+    // elapsed, and a switch to unlimited must clear the old timer.
     if (shouldPlay && snapshot.duration) {
       const deadline = Date.now() + Math.max(0, (snapshot.duration - elapsed) * 1000);
       if (Math.abs(timerEnd - deadline) > 100) timerEnd = deadline;
+      if (!timerInterval && playing) {
+        timerDisplay.classList.remove('hidden');
+        timerInterval = setInterval(tickTimer, 250);
+        tickTimer();
+      }
+    } else if (!snapshot.duration || !shouldPlay) {
+      disarmTimer();
+      timerEnd = 0;
+      pausedRemainingMs = snapshot.duration ? Math.max(0,(snapshot.duration-elapsed)*1000) : null;
+      timerDisplay.classList.add('hidden');
+      syncImmersiveTimer();
     }
-    if (!shouldPlay && playing) pauseSession('jam');
   },
   stop: () => {
     stop(false);
@@ -4343,10 +4380,10 @@ requestAnimationFrame(drawVisual);
 
 // Restaura la sesión guardada: volumen, ambientes, volúmenes por capa y
 // temporizador (el estado lo elige el deep link o el guardado).
-function restoreSession(saved) {
+function restoreSession(saved, { jamRevision = false } = {}) {
   if (!saved) return;
   if (Object.prototype.hasOwnProperty.call(saved, 'breathing')) {
-    breathingGuide.set(saved.breathing, { restart: true });
+    breathingGuide.set(saved.breathing, { restart: !jamRevision, preservePause: jamRevision });
   }
   // P3 — validación de corrupción: los valores se aceptan solo si son finitos
   // y están en rango. Un localStorage corrupto (NaN, fuera de rango) no debe

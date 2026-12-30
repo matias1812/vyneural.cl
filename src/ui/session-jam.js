@@ -1,11 +1,12 @@
 import { getAccessToken, request } from '../api/client.js';
 import { errorDetail } from './auth.js';
 import { openPremiumRequired } from './premium-gate.js';
-import { jamClockOffset, jamTimeline } from '../core/jam-transport.js';
+import { jamClockOffset, jamConfigurationAt, jamSessionAt } from '../core/jam-transport.js';
 import { listFriends, sendFriendRequest, friendSubject } from '../api/friends.js';
 import { tr, onLanguageChange } from '../core/language.js';
 import { copyJamHandle } from './friend-clipboard.js';
 import './friends.css';
+import { mountJamConfiguration } from './jam-config.js';
 
 const jams = '/api/v1/jams';
 
@@ -140,6 +141,18 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
   let serverOffset;
   let rosterKey;
   let lastSync = 0;
+  let appliedConfigRevision;
+  const sharedConfig = mountJamConfiguration(play, payload => run(async current => {
+    try {
+      await request(jams + '/' + room.id + '/configuration', {method:'PATCH', body:payload});
+      if (current !== revision) return;
+      await refresh();
+      notify('Configuraci\u00f3n compartida programada.');
+    } catch (err) {
+      if (current === revision) await refresh().catch(() => {});
+      throw err;
+    }
+  }).finally(render));
 
   function report(err) {
     error.textContent = errorDetail(err, 'No pudimos conectar con la Jam. Reintenta.');
@@ -147,19 +160,24 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
   }
 
   function transportTarget() {
-    if (!state || state.start_at_ms == null) return false;
+    if (!state) return false;
     const now = performance.now() + serverOffset;
-    return state.pause_at_ms == null && (now < state.start_at_ms || jamTimeline(state, now).playing);
+    const active = jamConfigurationAt(state, now);
+    if (active.start_at_ms == null) return false;
+    return active.pause_at_ms == null && (now < active.start_at_ms || jamSessionAt(state, now).playing);
   }
 
   function render() {
-    const host = state?.is_host;
+    const active = state && jamConfigurationAt(state, performance.now() + serverOffset);
+    const host = active?.is_host;
+    const connected = performance.now() - lastSync < 9000;
+    sharedConfig.render(active, active?.pending_config, connected);
     const own = find('[data-own-handle]');
     own.hidden = !handle;
     own.querySelector('strong').textContent = handle || '';
     const status = find('[data-status]');
     const description = room
-      ? (state.snapshot.name + (host ? ' · Eres anfitrión' : ' · Anfitrión: ' + (state.host_handle || 'Participante')))
+      ? (active.snapshot.name + (host ? ' · Eres anfitrión' : ' · Anfitrión: ' + (state.host_handle || 'Participante')))
       : invitations.length ? 'Invitaciones a sesiones' : 'Invita a alguien a escuchar esta sesión contigo.';
     if (status.textContent !== description) status.textContent = description;
     create.hidden = Boolean(room);
@@ -183,11 +201,12 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     }
     if (!social.hidden && dialog.open && !friendsLoaded && !friendLoadRevision) refreshFriends();
     play.hidden = !host;
+    play.disabled = Boolean(active?.pending_config || (room && !connected));
     play.textContent = transportTarget() ? 'Pausar Jam' : 'Reproducir Jam';
     leave.hidden = !room;
     end.hidden = !host;
 
-    const key = JSON.stringify([Boolean(room), invitations, state?.guests, host]);
+    const key = JSON.stringify([Boolean(room), invitations, state?.guests, host, Boolean(active?.pending_config)]);
     if (key === rosterKey) return;
     rosterKey = key;
     const invitationList = find('[data-invitations]');
@@ -210,6 +229,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
       if (host && guest.joined && guest.handle) {
         const transfer = document.createElement('button');
         transfer.type = 'button';
+        transfer.disabled = Boolean(active?.pending_config);
         transfer.className = 'cuenta-btn cuenta-btn-ghost';
         transfer.textContent = 'Pasar control a ' + guest.handle;
         transfer.onclick = () => run(async current => {
@@ -243,14 +263,17 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     if (room) stop();
     room = undefined;
     state = undefined;
+    appliedConfigRevision = undefined;
   }
 
   function syncTransport() {
     if (!room || !state) return;
     const local = performance.now();
-    const transport = jamTimeline(state, local + serverOffset);
+    const transport = jamSessionAt(state, local + serverOffset);
     const lostConnection = local - lastSync >= 9000;
-    playback({ ...transport, playing: transport.playing && !lostConnection, snapshot: state.snapshot });
+    const configChanged = appliedConfigRevision !== transport.configRevision;
+    playback({ ...transport, playing: transport.playing && !lostConnection, configChanged });
+    appliedConfigRevision = transport.configRevision;
     const next = Math.min(transport.next == null ? Infinity : transport.next - serverOffset,
       lostConnection ? Infinity : lastSync + 9000);
     if (Number.isFinite(next) && scheduledAt != null && Math.abs(scheduledAt - next) < 30) return;
@@ -268,7 +291,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
 
   async function readState(id) {
     const sentAt = performance.now();
-    const result = await request(jams + '/' + id);
+    const result = await request(jams + '/' + id + '?config_protocol=1');
     const receivedAt = performance.now();
     return { result, receivedAt, offset: jamClockOffset(result.server_time_ms, sentAt, receivedAt) };
   }
@@ -341,7 +364,9 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
         adopted = host && result.created && busy();
       }
       const sample = await readState(id);
-      if (current !== revision || !prepare(sample.result.snapshot, { adopted })) return;
+      const effective = jamConfigurationAt(sample.result, sample.receivedAt + sample.offset);
+      if (current !== revision || !prepare(effective.snapshot, { adopted })) return;
+      appliedConfigRevision = effective.config_revision ?? 0;
       room = { id };
       serverOffset = undefined;
       applyState(sample);
@@ -414,6 +439,9 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     if (!state?.is_host) {
       notify('El anfitrión controla la reproducción de la Jam.');
       return;
+    }
+    if (state.pending_config && performance.now() + serverOffset < state.pending_config.effective_at_ms) {
+      notify('Espera a que se apliquen los cambios.'); return;
     }
     try { unlock(); } catch (err) { report(err); return; }
     run(async current => {

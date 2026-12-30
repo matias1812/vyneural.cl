@@ -1,0 +1,15 @@
+.jam-configuration { border: 1px solid #a78bfa45; border-radius: 12px; margin:.9rem 0; background:#0f1225; padding:.75rem; }
+.jam-configuration details>summary { cursor:pointer; font-weight:700; color:#ddd6fe; line-height:1.5; }
+.jam-config-description,.jam-config-status {font-size:.82rem;color:#b7bedb;line-height:1.45;margin:.5rem 0;}
+.jam-config-status:empty {display:none;}
+.jam-configuration fieldset {border:0; min-width:0; margin:0;padding:0;}
+.jam-config-grid {display:grid;grid-template-columns:1fr 1fr;gap:.65rem;}
+.jam-config-grid label {min-width:0;display:grid;gap:.25rem;font-size:.77rem;color:#d4d4ed;}
+.jam-config-grid label:first-child {grid-column:1/-1;}
+.jam-configuration :is(input:not([type=checkbox]),select){min-width:0;width:100%;min-height:44px;padding:.45rem;border:1px solid #6c688f;background:#171b32;color:#f4efff;border-radius:8px;font:inherit;box-sizing:border-box;}
+.jam-config-ambient-title {font-weight:700;font-size:.84rem;margin:.9rem 0 .4rem;}
+.jam-config-layers {display:grid;gap:.25rem;}
+.jam-config-layer {display:grid;grid-template-columns:1fr 5rem;gap:.6rem;align-items:center;}
+.jam-config-layer label {display:flex;gap:.5rem;align-items:center;font-size:.82rem;min-height:44px;}
+.jam-configuration :is(input,select,summary):focus-visible {outline:2px solid #a78bfa;outline-offset:2px;}
+@media(max-width:350px){.jam-config-grid{grid-template-columns:1fr;}}
