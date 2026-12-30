@@ -21,8 +21,8 @@ if screens: Path(screens).mkdir(parents=True,exist_ok=True)
 
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--allow-file-access-from-files','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
- def context(pagepath='index.html',lang=None,native=False,signed=False,width=390,experienced=False):
-  ctx=b.new_context(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce')
+ def context(pagepath='index.html',lang=None,native=False,signed=False,width=390,experienced=False,locale="es-CL"):
+  ctx=b.new_context(viewport={'width':width,'height':844},service_workers='block',reduced_motion='reduce',locale=locale)
   writes=[];errors=[]
   def route(r):
    req=r.request;path=urlparse(req.url).path
@@ -61,9 +61,9 @@ with sync_playwright() as p:
    loc=page.get_by_text(label,exact=True)
    if loc.count() and loc.first.is_visible() and loc.first.evaluate("(e)=>!!e.closest('dialog[open],.modal:not(.hidden)')"):loc.first.click(timeout=5000)
  def switch(page,lang):
-  page.locator('.vy-language-toggle').click()
+  page.locator('.vy-language-toggle').select_option(lang)
   page.wait_for_function("document.documentElement.dataset.uiLanguage === "+json.dumps(lang))
-  assert page.locator('.vy-language-toggle').inner_text().replace('\n','').replace(' ','')=='ES/EN'
+  assert page.locator('.vy-language-toggle').input_value()==lang
   assert page.locator('.vy-language-toggle').bounding_box()['height']>=44
   assert page.evaluate("localStorage.getItem('vyneural-ui-language-v1')")==lang
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -109,7 +109,7 @@ with sync_playwright() as p:
  share=page.locator('.session-dialog-whatsapp').get_attribute('href')
  data=json.loads(parse_qs(urlparse(parse_qs(urlparse(share).query)['text'][0].split('https://www.vyneural.cl/')[1]).query)['session'][0])
  assert data['breathing']=='brief-hold' and data['base']==previous['base'] and data['beat']==previous['beat']
- page.locator('.session-action-dialog [data-close]').click()
+ page.locator('.session-action-dialog[open] [data-close]').click()
  assert not errors,errors
  assert not [x for x in writes if 'engagement' in x],writes
  print('Live generator ES↔EN, 42/26 catalog, breathing clock, share settings and no tracking passed',flush=True)
@@ -194,5 +194,29 @@ with sync_playwright() as p:
  assert page.locator('.hero h1').inner_text().startswith('Duerme')
  assert not errors,errors
  print('Native file:// multi-page preference and icon aria labels passed',flush=True)
- ctx.close();b.close()
+ ctx.close()
+ # Verify independent fresh browser/device languages, manual override & auto restore.
+ for locale,lang,expected in [
+  ('pt-BR','pt','Durma, medite e concentre-se com som'),
+  ('fr-CA','fr','Dormez, méditez et concentrez-vous avec le son'),
+  ('de-DE','de','Schlafen, meditieren und konzentrieren mit Klang'),
+  ('it-IT','it','Dormi, medita e concentrati con il suono'),
+  ('ja-JP','es','Duerme, medita y concéntrate con el sonido'),
+ ]:
+  ctx,page,writes,errors=context(locale=locale)
+  assert page.locator('html').get_attribute('lang')==lang
+  assert page.locator('.hero h1').inner_text()==expected
+  assert page.locator('.vy-language-toggle').input_value()=='auto'
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  switch(page,'en')
+  page.reload(wait_until='domcontentloaded');ready(page)
+  assert page.locator('html').get_attribute('lang')=='en'
+  page.locator('.vy-language-toggle').select_option('auto')
+  assert page.locator('html').get_attribute('lang')==lang
+  page.goto(url+'/terminos.html',wait_until='domcontentloaded');ready(page)
+  assert page.locator('main').get_attribute('lang')=='es'
+  assert not errors,errors
+  ctx.close()
+ print('Auto language: real pt-BR, fr-CA, de-DE, it-IT, ja-JP and manual override passed',flush=True)
+ b.close()
 srv.shutdown()

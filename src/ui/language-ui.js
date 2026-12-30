@@ -1,4 +1,4 @@
-import { getLanguage, setLanguage, onLanguageChange, tr } from '../core/language.js';
+import { getLanguage, getLanguagePreference, setLanguage, onLanguageChange, tr, translateText } from '../core/language.js';
 import { knownTranslation } from '../core/language-catalog.js';
 import './language-ui.css';
 
@@ -27,7 +27,7 @@ function applyEntry(entry) {
   // The app may have replaced a static loading label or introduced user data.
   // Never overwrite a value other than the authored text or our last update.
   if (value !== last && value !== original) return;
-  const next = getLanguage() === 'en' ? english : original;
+  const next = translateText(original, english);
   if (value !== next) {
     if (attribute) node.setAttribute(attribute,next);
     else node.data = next;
@@ -39,7 +39,7 @@ function applyEntry(entry) {
     // relabel an entire mixed-language document or a user-supplied field.
     if(el && el.children.length===0 && [...el.childNodes].every(child=>child===node||!child.textContent.trim())){
       if(!authoredLang.has(el))authoredLang.set(el,el.getAttribute('lang'));
-      if(getLanguage()==='en')el.setAttribute('lang','en');
+      if(getLanguage()!=='es')el.setAttribute('lang',next===original?'es':getLanguage());
       else if(authoredLang.get(el)===null)el.removeAttribute('lang');
       else el.setAttribute('lang',authoredLang.get(el));
     }
@@ -59,7 +59,12 @@ export function captureTrustedLabels(root) {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (capturedText.has(node) || !eligible(node.parentElement)) continue;
     const translated = knownTranslation(node.data);
-    if (!translated) continue;
+    if (!translated) {
+      // Untouched original Spanish prose is explicitly marked, not silently presented as translated.
+      const el=node.parentElement;
+      if(el.children.length===0 && /\p{L}/u.test(node.data) && !el.hasAttribute('lang')) el.setAttribute('lang','es');
+      continue;
+    }
     capturedText.add(node);
     addEntry(node, null, node.data, translated);
   }
@@ -101,26 +106,46 @@ export function initLanguageUI() {
   // consent choices, telemetry or policy links.
   captureTrustedLabels(document.getElementById('cookie-banner'));
   if (!header) return;
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
+  const toggle = document.createElement('select');
   toggle.className = 'vy-language-toggle';
-  toggle.innerHTML = '<span data-lang="es">ES</span><span aria-hidden="true">/</span><span data-lang="en">EN</span>';
+  toggle.setAttribute('data-i18n-skip','');
+  const options = [['auto','Auto'],['es','Español'],['en','English'],['pt','Português'],['fr','Français'],['de','Deutsch'],['it','Italiano']];
+  for(const [code,label] of options){
+    const option=document.createElement('option');
+    option.value=code;
+    option.textContent=label;
+    if(code!=='auto')option.lang=code;
+    toggle.append(option);
+  }
   header.querySelector('.site-brand')?.insertAdjacentElement('afterend',toggle);
   if (!toggle.isConnected) header.append(toggle);
   const note = document.createElement('p');
   note.className = 'vy-language-note';
-  note.setAttribute('lang','en');
-  note.textContent = 'English interface · Some details and legal originals remain in Spanish.';
   header.insertAdjacentElement('afterend',note);
+  const originalTitle = document.title;
+  const titleMap = {
+    index:['Vyneural · Ondas binaurales','Vyneural · Binaural beats',{pt:'Vyneural · Batimentos binaurais',fr:'Vyneural · Battements binauraux',de:'Vyneural · Binaurale Beats',it:'Vyneural · Battiti binaurali'}],
+    cuenta:['Mi cuenta | Vyneural','My account | Vyneural',{pt:'Minha conta | Vyneural',fr:'Mon compte | Vyneural',de:'Mein Konto | Vyneural',it:'Il mio account | Vyneural'}],
+    rutina:['Mi rutina | Vyneural','My routine | Vyneural',{pt:'Minha rotina | Vyneural',fr:'Ma routine | Vyneural',de:'Meine Routine | Vyneural',it:'La mia routine | Vyneural'}],
+  };
+  if(!CORE.has(page)&&!PUBLIC.has(page))document.querySelector('main, .wrap')?.setAttribute('lang','es');
   const paint = () => {
     const active=getLanguage();
+    document.documentElement.lang=active;
     document.documentElement.dataset.uiLanguage = active;
+    toggle.value=getLanguagePreference();
     toggle.dataset.active=active;
-    toggle.setAttribute('aria-label',tr('Cambiar a inglés (interfaz)', 'Switch to Spanish'));
-    toggle.setAttribute('title',tr('Traducir interfaz al inglés', 'Switch to Spanish'));
-    note.hidden=active!=='en';
+    const autoOption=toggle.options[0];
+    autoOption.textContent=tr('Automático','Automatic')+' · '+active.toUpperCase();
+    autoOption.lang=active;
+    toggle.setAttribute('aria-label',tr('Idioma','Language'));
+    toggle.setAttribute('title',tr('Idioma','Language'));
+    note.lang=active;
+    note.textContent=tr('Algunos detalles y textos legales originales permanecen en español.','Some details and legal originals remain in Spanish.');
+    note.hidden=active==='es';
+    document.title=active==='es'?originalTitle:(titleMap[page]?tr(...titleMap[page]):originalTitle);
   };
-  toggle.addEventListener('click',()=>setLanguage(getLanguage()==='en'?'es':'en'));
+  toggle.addEventListener('change',()=>setLanguage(toggle.value));
   onLanguageChange(paint);
   paint();
 }

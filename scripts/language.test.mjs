@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LANGUAGE_KEY, normalizeLanguage, getLanguage, setLanguage, onLanguageChange, tr } from '../src/core/language.js';
+import { LANGUAGE_KEY, normalizeLanguage, detectLanguage, getLanguagePreference, getLanguage, setLanguage, onLanguageChange, tr } from '../src/core/language.js';
 import { knownTranslation, staticText } from '../src/core/language-catalog.js';
 import { PROFILES } from '../src/models/profiles.js';
 import { profileTitle, profileDescription } from '../src/core/preset-language.js';
@@ -8,7 +8,8 @@ import { BREATHING_PROTOCOLS, breathingPhase } from '../src/core/breathing.js';
 import { breathingTitle, breathingPhaseLabel, breathingPhaseHint, translatedProtocolRhythm } from '../src/core/breathing-language.js';
 
 test('local preference is allowlisted and translates only requested UI strings',()=>{
-  assert.equal(normalizeLanguage('de'),'es');
+  assert.equal(normalizeLanguage('de'),'de');
+  setLanguage('es');
   assert.equal(normalizeLanguage(null),'es');
   const storage=new Map();
   globalThis.localStorage={setItem:(key,value)=>storage.set(key,value)};
@@ -67,5 +68,24 @@ test('all fourteen breathing choices have distinct bilingual titles and exact ph
     const hold=breathingPhase('soft-box-3',3000);
     assert.match(breathingPhaseHint(hold),language==='es'?/cómodo; respira/:/comfortable; breathe/);
   }
+  setLanguage('es');
+});
+
+
+test('automatic resolution handles locale priorities, regions and unknown values',()=>{
+  assert.equal(detectLanguage({languages:['ja-JP','pt-BR','en-US']}),'pt');
+  assert.equal(detectLanguage({languages:['zh-Hans'],language:'fr-CA'}),'fr');
+  assert.equal(detectLanguage({language:'it-IT'}),'it');
+  assert.equal(detectLanguage({languages:['xx','ja-JP']}),'es');
+  for(const [locale,home] of [['pt','Início'],['fr','Accueil'],['de','Startseite'],['it','Home']]){
+    setLanguage(locale);
+    assert.equal(getLanguagePreference(),locale);
+    assert.equal(tr('Inicio','Home'),home);
+    assert.equal(tr('Texto original','Unknown phrase'),'Texto original');
+    assert.equal(new Set(BREATHING_PROTOCOLS.map(breathingTitle)).size,14);
+  }
+  setLanguage('auto');
+  assert.equal(getLanguagePreference(),'auto');
+  assert.equal(getLanguage(),detectLanguage());
   setLanguage('es');
 });

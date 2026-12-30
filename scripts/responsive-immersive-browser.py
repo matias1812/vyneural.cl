@@ -74,7 +74,7 @@ window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true,addListener(
 """
 
 def fresh(browser, width, height, kind='web', fallback=True, reduced=False, desktop=False):
-    ctx=browser.new_context(viewport={'width':width,'height':height},is_mobile=not desktop,has_touch=not desktop,
+    ctx=browser.new_context(locale="es-CL",viewport={'width':width,'height':height},is_mobile=not desktop,has_touch=not desktop,
         service_workers='block',device_scale_factor=1,reduced_motion='reduce' if reduced else 'no-preference')
     errs=[]; traffic=[]
     def route(r):
@@ -337,7 +337,7 @@ with sync_playwright() as p:
     assert not page.locator('.app-bottom-nav').count()
     page.locator('#nav-toggle').click()
     assert page.locator('#site-links a[href="/premium"]').is_visible()
-    page.locator('.vy-language-toggle').click()
+    page.locator('.vy-language-toggle').select_option('en')
     assert page.locator('#nav-toggle').get_attribute('aria-label')=='Close menu'
     assert page.locator('#platform-badge').text_content()=='PWA'
     assert not errs,errs

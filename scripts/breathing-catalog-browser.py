@@ -36,7 +36,7 @@ origin = f'http://127.0.0.1:{server.server_port}'
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'), headless=True,
         args=['--no-sandbox','--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
-    ctx = browser.new_context(viewport={'width': 1024,'height': 800}, service_workers='block', reduced_motion='reduce')
+    ctx = browser.new_context(locale="es-CL",viewport={'width': 1024,'height': 800}, service_workers='block', reduced_motion='reduce')
     writes, errors = [], []
     def route(r):
         req=r.request
@@ -84,7 +84,7 @@ with sync_playwright() as p:
         assert page.locator('#breathing-title').text_content()==es
         assert page.evaluate("JSON.parse(localStorage.getItem('ob-session-v1')).breathing")==id_
         assert page.evaluate('window.__vyneural.state()')==initial
-    page.locator('.vy-language-toggle').click()
+    page.locator('.vy-language-toggle').select_option('en')
     page.wait_for_function("document.documentElement.dataset.uiLanguage==='en'")
     assert_options(2)
     assert select.input_value()=='soft-box-3'
