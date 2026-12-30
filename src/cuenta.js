@@ -45,6 +45,7 @@ import './marketing.css';
 import { marketingConsentPresentation } from './marketing-ui.js';
 import { wireAccountSections } from './ui/account-sections.js';
 import { wireFriendsProfile } from './ui/friends-profile.js';
+import { wireJamHandle } from './ui/jam-handle.js';
 import { LAST_SESSION_KEY, normalizeSnapshot, snapshotFromFrequency, snapshotHref, snapshotDuration } from './core/session-snapshot.js';
 import { translatedBreathingLabel as breathingLabel } from './core/breathing-language.js';
 import { tr } from './core/language.js';
@@ -1400,6 +1401,7 @@ function wireEditProfile() {
 
   const closeForm = () => {
     form.classList.add('hidden');
+    btn.setAttribute('aria-expanded', 'false');
     hideMsg();
   };
 
@@ -1408,6 +1410,8 @@ function wireEditProfile() {
       populateEditProfileForm();
       hideMsg();
       form.classList.remove('hidden');
+      btn.setAttribute('aria-expanded', 'true');
+      $('edit-profile-name')?.focus();
     } else {
       closeForm();
     }
@@ -2032,6 +2036,9 @@ function init() {
   renderGate({ retryOnBoot: true });
   wireAccountSections();
   wireFriendsProfile();
+  wireJamHandle((handle, subject) => {
+    if (currentProfile?.id === subject) renderProfile({ ...currentProfile, jam_handle: handle });
+  });
 
   const recoverLogin = $('cuenta-recover-login');
   if (recoverLogin) {

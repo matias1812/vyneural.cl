@@ -1,0 +1,12 @@
+/* Code editor inside the existing identity card; separate from profile data. */
+.friend-handle-card .jam-code-editor {
+  grid-column: 1/-1; border-top: 1px solid rgba(167,139,250,.25);
+  margin-top: .3rem; padding-top: .55rem; min-width: 0;
+}
+.jam-code-editor summary { cursor: pointer; color: var(--text-dim); padding-block: .3rem; }
+.jam-code-editor .cuenta-form { margin-top: .45rem; gap: .55rem; }
+.jam-code-editor input { max-width: 9rem; font-variant-numeric: tabular-nums; letter-spacing: .14em; }
+.jam-code-editor button { min-height: 44px; }
+.jam-code-editor small, .jam-code-editor [role=status] { color: var(--text-dim); overflow-wrap: anywhere; }
+.jam-code-editor .jam-code-error { color: #fda4af; }
+#edit-profile-form { margin-top: .7rem; padding-bottom: .65rem; border-bottom: 1px solid rgba(167,139,250,.22); }
