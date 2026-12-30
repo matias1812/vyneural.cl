@@ -89,3 +89,16 @@ test('automatic resolution handles locale priorities, regions and unknown values
   assert.equal(getLanguage(),detectLanguage());
   setLanguage('es');
 });
+
+test('public article catalog is lazy, reusable, and preserves core labels',async()=>{
+  const {loadPublicTranslations}=await import('../src/core/language-catalog.js');
+  const {PUBLIC_TRANSLATIONS}=await import('../src/core/language-public-catalog.js');
+  const article=PUBLIC_TRANSLATIONS.find(([key,value])=>key.length>60&&!knownTranslation(key)&&Boolean(value));
+  assert.ok(article,'a long-form public article is not loaded on the core route');
+  const home=knownTranslation('Inicio');
+  const pending=loadPublicTranslations();
+  assert.equal(loadPublicTranslations(),pending);
+  await pending;
+  assert.equal(knownTranslation(article[0]),article[1]);
+  assert.equal(knownTranslation('Inicio'),home);
+});

@@ -56,7 +56,7 @@ with sync_playwright() as p:
   ready(page)
   return ctx,page,writes,errors
  def ready(page):
-  page.locator('.vy-language-toggle').wait_for()
+  page.locator('.vy-language-toggle[data-ready]').wait_for()
   page.wait_for_timeout(2300)
   for label in ['Continuar gratis','Explorar','Keep listening for free','Explore']:
    loc=page.get_by_text(label,exact=True)

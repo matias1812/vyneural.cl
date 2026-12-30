@@ -13,3 +13,11 @@ export function sessionActive() {
     return Boolean(state?.data?.serviceRunning || state?.serviceRunning);
   } catch { return false; }
 }
+
+// Small common predicate; keep the native welcome dialog and its animated
+// price styles out of the web generator's critical bundle.
+export function idleForWelcome() {
+  if (sessionActive() || document.visibilityState !== 'visible') return false;
+  return !Array.from(document.querySelectorAll('dialog[open], [role="dialog"]:not(.hidden):not([hidden])'))
+    .some(element => element.getClientRects().length > 0);
+}

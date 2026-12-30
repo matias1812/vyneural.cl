@@ -81,12 +81,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 20px;
-  transition: opacity 0.7s ease, visibility 0.7s ease;
+  transition: opacity .35s ease;
 }
 
 .loader.done {
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Aurora giratoria de fondo */
@@ -351,13 +351,12 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: shimmer 3s linear infinite;
+  animation: loaderTitlePulse 3s ease-in-out infinite;
 }
 
-@keyframes shimmer {
-  to {
-    background-position: 300% 0;
-  }
+@keyframes loaderTitlePulse {
+  0%,100% { opacity: .9; }
+  50% { opacity: 1; }
 }
 
 .loader-text {
@@ -402,20 +401,37 @@ body {
 }
 
 .loader-bar i {
+  position: relative;
   display: block;
   height: 100%;
-  width: 0%;
+  width: 100%;
+  overflow: hidden;
   border-radius: 999px;
   background: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-  transition: width 0.12s linear;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .18s ease-out;
+}
+.loader-bar i::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);
+  animation: loaderSheen 1.4s linear infinite;
+}
+@keyframes loaderSheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(390%); }
 }
 
 .loader-pct {
   color: var(--text-dim);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+  min-inline-size: 4ch;
+  text-align: center;
   margin-top: -12px;
 }
 
@@ -739,10 +755,8 @@ body {
      recorta lo que pinte fuera del borde del grupo. Verificado que nada se
      sale (el translateY(-3px) del hover apunta hacia arriba y la primera
      fila de tarjetas arranca ~27px bajo el tope del grupo, por el título).
-     Tampoco hay JS que lea geometría dentro de un grupo antes de que se
-     acerque: checkReveal() sí lee el rect de cada `.card`, pero corre
-     recién en afterFirstPaint(), después del layout inicial que es el que
-     nos interesa abaratar. */
+     La aparición al deslizar utiliza IntersectionObserver, sin consultar
+     la geometría de cada tarjeta en cada evento de scroll. */
   content-visibility: auto;
   contain-intrinsic-size: auto 200px;
 }
@@ -783,6 +797,9 @@ body {
   font-weight: 500;
   color: var(--text-dim);
 }
+
+/* Reserve space while preset cards are built; no lower panels jump when the catalogue arrives. */
+#states-grid:empty { min-block-size: 320px; }
 
 /* ---------------------------------------------------------------- Tarjetas */
 .grid {
@@ -2508,7 +2525,6 @@ body.immersive .session-action-dialog { overflow-y: auto; }
   border: 1px solid var(--border);
   border-radius: 12px;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
 }
 .quick-opt:hover,
 .quick-opt:focus-visible {
@@ -4317,7 +4333,9 @@ body .visualizer-wrap .more-menu { top: 56px; right: 8px; max-width: calc(100% -
   padding: 14px 16px;
   margin: 10px 0 16px;
 }
-.account-invite-card[hidden], .account-invite-hero[hidden] { display: none; }
+.account-invite-card[hidden] { display: none; }
+/* Keep the guest invitation slot in the hero for stable initial layout; hidden account copy has no focus, hit target, or screen-reader presence. */
+.account-invite-hero[hidden] { display: block !important; visibility: hidden; pointer-events: none; }
 .account-invite-copy { min-width: 0; }
 .account-invite-copy strong { color: var(--text); font-size: 14px; }
 .account-invite-copy p {

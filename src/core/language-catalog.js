@@ -1,8 +1,109 @@
 // Hand-written, bounded UI dictionary. Only original, explicitly captured
 // static markup and trusted UI-renderer strings may use staticText().
 import { tr } from './language.js';
-import { PUBLIC_TRANSLATIONS } from './language-public-catalog.js';
-const rows = `Cerrar|Close
+const rows = `El origen|The beginning
+Ayuda|Help
+Estudio|Study
+Guía|Guide
+El efecto binaural|The binaural effect
+Son una|They are a
+Ir al generador|Go to the generator
+Foco profundo|Deep focus
+Energía|Energy
+Vitalidad|Vitality
+Limitado por el navegador|Limited by the browser
+No garantizado|Not guaranteed
+Alarmas exactas|Exact alarms
+Transparencia|Transparency
+página de cuenta|account page
+Verificado|Verified
+Android no permite que las apps escriban en la app de Reloj. La hora la dispara el sistema y|Android does not allow apps to write to the Clock app. The system triggers the time and
+¿Necesito audífonos para que funcione?|Do I need headphones for it to work?
+Sí, es imprescindible. El efecto binaural se produce cuando cada oído recibe una sola frecuencia ligeramente distinta. Sin audífonos estéreo, ambos oídos escuchan la mezcla y el efecto desaparece.|Yes, they are essential. The binaural effect occurs when each ear receives a single, slightly different frequency. Without stereo headphones, both ears hear the mixture and the effect disappears.
+¿Qué es la portadora y qué es el ritmo?|What are the carrier and the beat?
+La portadora es la frecuencia base que suena en ambos oídos (define el tono). El ritmo (o latido) es la diferencia entre lo que oye cada oído: 10 Hz de ritmo con portadora 220 Hz significa 220 Hz en un oído y 230 Hz en el otro. El efecto binaural depende solo del ritmo; la portadora cambia el timbre.|The carrier is the base frequency that plays in both ears (it defines the tone). The rhythm (or beat) is the difference between what each ear hears: a 10 Hz beat with a 220 Hz carrier means 220 Hz in one ear and 230 Hz in the other. The binaural effect depends only on the beat; the carrier changes the timbre.
+¿Para qué sirve crear una cuenta?|What is the benefit of creating an account?
+Con una cuenta, tus favoritos, frecuencias personalizadas, alarmas, itinerarios y el estado de las notificaciones viven en la nube y viajan entre web, PWA y APK. Es opcional y gratuita: sin cuenta, todo sigue funcionando local.|With an account, your favorites, custom frequencies, alarms, itineraries and notification status live in the cloud and move between the web, PWA and APK. It is optional and free: everything still works locally without an account.
+¿Por qué me piden confirmar el correo al registrarme?|Why am I asked to confirm my email when registering?
+Para proteger tu cuenta: si olvidás la contraseña, el correo confirmado es la vía segura para recuperarla. Te llega un enlace de confirmación (revisá el spam). Podés reenviarlo desde tu página de cuenta.|To protect your account: if you forget your password, a confirmed email is the secure way to recover it. You receive a confirmation link (check your spam folder). You can resend it from your account page.
+Olvidé mi contraseña, ¿cómo la recupero?|I forgot my password. How do I recover it?
+En el modal de inicio de sesión tocá “¿Olvidaste tu contraseña?”. Te enviamos un enlace válido por 30 minutos para crear una nueva. Al restablecerla, cerramos la sesión en todos tus dispositivos por seguridad.|In the sign-in dialog, tap “Forgot your password?”. We send you a link valid for 30 minutes to create a new one. When it is reset, you are signed out of all your devices for security.
+Cambié mi contraseña y me cerró la sesión en otros dispositivos. ¿Por qué?|I changed my password and was signed out on other devices. Why?
+Es una medida de seguridad: al cambiar la contraseña (o restablecerla), invalidamos las sesiones antiguas para que solo los dispositivos donde vuelvas a iniciar sesión con la nueva clave accedan a tu cuenta.|It is a security measure: when you change or reset your password, we invalidate old sessions so that only devices where you sign in again with the new password can access your account.
+¿Qué diferencia hay entre una alarma y un itinerario?|What is the difference between an alarm and an itinerary?
+Una alarma es un recordatorio a una hora concreta (una vez o con repetición). Un itinerario es una secuencia planificada: una lista de frecuencias con su duración, en orden. En tu página de cuenta, cada itinerario tiene una vista de horario con sus pasos y sus alarmas.|An alarm is a reminder at a specific time (once or recurring). An itinerary is a planned sequence: an ordered list of frequencies with their durations. On your account page, each itinerary has a schedule view with its steps and alarms.
+¿Las alarmas suenan solas en la web?|Do alarms go off automatically on the web?
+En la web/PWA, la alarma es un dato sincronizado: la ejecución depende del cliente (notificación local cuando la pestaña o la PWA está activa). La APK es la única que garantiza avisos con la app cerrada y pantalla bloqueada.|On the web/PWA, the alarm is synchronized data: execution depends on the client (local notification when a tab or the PWA is active). Only the APK guarantees notifications with the app closed and the screen locked.
+¿Cómo funcionan las notificaciones push?|How do push notifications work?
+Con sesión iniciada podés activar push desde tu página de cuenta. El servidor guarda la suscripción de tu dispositivo y te avisa aunque cierres la pestaña (requiere HTTPS; en localhost funciona igual). Un aviso push nunca reproduce audio solo: vos decidís con un gesto.|After signing in, you can enable push from your account page. The server stores your device's subscription and notifies you even if you close the tab (HTTPS required; localhost works too). A push notification never plays audio on its own: you decide with a gesture.
+¿Por qué no me llegan las notificaciones?|Why am I not receiving notifications?
+Revisá: (1) que el dispositivo esté suscrito en tu página de cuenta (dice “este dispositivo ya está suscrito”), (2) que el navegador no tenga bloqueado el permiso de notificaciones, y (3) que estés en un contexto seguro (HTTPS o localhost).|Check: (1) that your device is subscribed on your account page (it says “this device is already subscribed”), (2) that the browser has not blocked notification permission, and (3) that you are in a secure context (HTTPS or localhost).
+¿Qué es un itinerario sin pasos?|What is an itinerary with no steps?
+Un itinerario puede existir solo como ancla de horario: sin pasos, funciona como un aviso de “arrancá tu sesión” a la hora que definas. Con pasos, además muestra la secuencia completa con sus duraciones.|An itinerary can exist only as a schedule anchor: without steps, it works as a “start your session” reminder at your selected time. With steps, it also displays the complete sequence with its durations.
+¿En qué se diferencia la APK de la web?|How does the APK differ from the website?
+La cuenta, los favoritos y la sincronización son idénticos en todas las plataformas. La APK suma lo que la web no puede garantizar: audio nativo en segundo plano y con pantalla bloqueada, controles en la pantalla de bloqueo, alarmas exactas con la app cerrada y recuperación ante cierres forzados. Funciona sin internet.|Accounts, favorites and synchronization are identical on every platform. The APK adds what the website cannot guarantee: native background and lock-screen audio, lock-screen controls, exact alarms with the app closed and recovery after forced shutdowns. It works offline.
+¿Las alarmas de la APK aparecen en la app de Reloj del teléfono?|Do APK alarms appear in the phone's Clock app?
+No. Android no permite que las apps escriban en la app de Reloj. La hora la dispara el sistema y Vyneural muestra su propia notificación a esa hora.|No. Android does not allow apps to write to the Clock app. The system triggers the time and Vyneural displays its own notification at that time.
+Mi teléfono (Xiaomi, Huawei, Samsung) no me avisa. ¿Qué hago?|My phone (Xiaomi, Huawei, Samsung) does not notify me. What should I do?
+Si cerrás la app con “Eliminar” desde recientes o la forzás a detener, Android congela sus alarmas. Es una limitación de los fabricantes, no de la app: no fuerces el cierre y desactivá la optimización agresiva de batería para Vyneural si la ofrece tu teléfono.|If you close the app with “Remove” from recent apps or force it to stop, Android freezes its alarms. This is a manufacturer limitation, not an app limitation: do not force it to close and disable aggressive battery optimization for Vyneural if your phone offers it.
+La alarma llega pero sin sonido ni vibración (Honor/Magic OS y otros)|The alarm arrives without sound or vibration (Honor/Magic OS and others)
+En algunos teléfonos (confirmado en Honor/Magic OS) Android baja la importancia del canal de alarma apenas concedés el permiso de notificaciones, sin que hayas descartado ninguna — es distinto al caso de cierre forzado de arriba. Si la app te muestra un aviso de “Las alarmas están silenciadas”, tocalo para ir directo al arreglo. Si no lo ves: abrí Ajustes del sistema → Apps → Vyneural → Notificaciones → canal “Alarmas Vyneural” → subí la Importancia a Urgente o Alta, y de paso desactivá la optimización de batería para Vyneural. Esto también puede pasar en Xiaomi (MIUI), Oppo (ColorOS) y OnePlus (OxygenOS).|On some phones (confirmed on Honor/Magic OS), Android reduces the alarm channel importance as soon as you grant notification permission, even if you have not dismissed any notifications — this is different from the forced shutdown case above. If the app shows an “Alarms are muted” notice, tap it to go directly to the fix. If not, open System Settings → Apps → Vyneural → Notifications → the “Vyneural Alarms” channel → raise Importance to Urgent or High, and disable battery optimization for Vyneural. This may also happen on Xiaomi (MIUI), Oppo (ColorOS) and OnePlus (OxygenOS).
+Vyneural me avisa que un permiso quedó desactivado. ¿Qué significa?|Vyneural tells me that a permission has been disabled. What does this mean?
+La app revisa, cada vez que abrís cualquier página, que los permisos que ya habías concedido sigan intactos — a veces el sistema (o el propio fabricante) se los saca solo, sin que hagas nada. El aviso puede ser por notificaciones revocadas, No Molestar sin permitir la alarma, canal en importancia baja (ver pregunta de arriba), alarmas exactas desautorizadas o la optimización de batería reactivada. Tocá “Arreglarlo” en el aviso para ir directo a la pantalla del sistema que lo resuelve; si lo cerrás, vuelve a aparecer a las 24 horas si el problema sigue.|Every time you open any page, the app checks that previously granted permissions are still intact — sometimes the system (or manufacturer) removes them without any action on your part. The notice may indicate revoked notifications, Do Not Disturb blocking the alarm, low channel importance (see the question above), revoked exact alarms or battery optimization being reactivated. Tap “Fix it” in the notice to go directly to the system screen where you can resolve it; if you dismiss it, the notice returns after 24 hours if the problem persists.
+delta|delta
+Las ondas|The waves
+theta|theta
+alfa|alpha
+beta|beta
+gamma|gamma
+La|The
+963 Hz|963 Hz
+sonidos de ambiente|ambient sounds
+Vyneural|Vyneural
+gratuita|free
+Web Audio API|Web Audio API
+Vyneural Premium|Vyneural Premium
+@vyneural.cl|@vyneural.cl
+Ritmos binaurales en tiempo real y visualizadores reactivos. Tu espacio de meditación instantánea. Sin registro, 100% online y gratis.|Real-time binaural beats and responsive visualizers. Your instant meditation space. No registration, 100% online and free.
+Solfeggio|Solfeggio
+portadora|carrier
+ritmo binaural|binaural beat
+o|or
+Relajación|Relaxation
+210 Hz|210 Hz
+216 Hz|216 Hz
+Rango|Range
+Delta|Delta
+0,5 – 4 Hz|0.5 – 4 Hz
+Theta|Theta
+4 – 8 Hz|4 – 8 Hz
+8 – 13 Hz|8 – 13 Hz
+Beta|Beta
+13 – 30 Hz|13 – 30 Hz
+Gamma|Gamma
+30 – 50 Hz|30 – 50 Hz
+resonancia de Schumann|Schumann resonance
+latido|beat
+528 Hz|528 Hz
+y|and
+136,1 Hz|136.1 Hz
+La afinación de referencia de Vyneural es|Vyneural's reference tuning is
+A = 432 Hz|A = 432 Hz
+Elige|Choose
+Capacidad|Capability
+Web / PWA|Web / PWA
+APK Android|Android APK
+github.com/matias1812/vyneural.cl|github.com/matias1812/vyneural.cl
+Disponible|Available
+En vivo|Live
+Notificaciones push|Push notifications
+APK|APK
+AlarmManager|AlarmManager
+Vyneural muestra su propia notificación|Vyneural displays its own notification
+a esa hora.|at that time.
+alarmas exactas|exact alarms
+Página|Page
+Cerrar|Close
 Límite de participantes (incluido el anfitrión)|Participant limit (including host)
 Guardar límite|Save limit
 Iniciar Jam con esta sesión|Start Jam with this session
@@ -654,7 +755,17 @@ Android utiliza las alarmas del sistema; los itinerarios sincronizados funcionan
 Un itinerario ES un día: adentro van los recordatorios de sesión de ese día (cada uno con su horario). No podés repetir el mismo día en dos itinerarios.|An itinerary IS one day: it contains that day's session reminders (each with its time). You can't use the same day in two itineraries.
 Todo paso necesita un horario (desmarcá el aviso de arriba si preferís que quede solo agendado, sin notificación). Se repite cada semana en el día del itinerario; si el itinerario no tiene día, es de una sola vez.|Every step needs a time (uncheck the alert above if you only want it scheduled, without notification). It repeats weekly on the itinerary day; if the itinerary has no day, it runs once.`;
 const pairs = rows.split('\n').map(row => row.split('|'));
-const dictionary = new Map([...PUBLIC_TRANSLATIONS,...pairs]);
+const dictionary = new Map(pairs);
+// Long-form articles are needed only on their own public information routes.
+// Core UI and navigation retain every shared label; no remote translation.
+let publicCatalogPromise;
+export function loadPublicTranslations() {
+  return publicCatalogPromise ??= import('./language-public-catalog.js').then(({PUBLIC_TRANSLATIONS}) => {
+    for (const [key,value] of PUBLIC_TRANSLATIONS) {
+      if (!dictionary.has(key)) dictionary.set(key,value);
+    }
+  }).catch(error => { publicCatalogPromise=undefined; throw error; });
+}
 export const normalizeStaticText = value => String(value ?? '').replace(/\s+/g, ' ').trim();
 export function knownTranslation(value) { return dictionary.get(normalizeStaticText(value)); }
 export function staticText(value) { return tr(value, knownTranslation(value) || value); }

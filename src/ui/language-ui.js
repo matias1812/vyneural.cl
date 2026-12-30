@@ -1,5 +1,5 @@
 import { getLanguage, getLanguagePreference, setLanguage, onLanguageChange, tr, translateText } from '../core/language.js';
-import { knownTranslation } from '../core/language-catalog.js';
+import { knownTranslation, loadPublicTranslations } from '../core/language-catalog.js';
 import './language-ui.css';
 import './select-theme.css';
 import './select-theme.js';
@@ -59,7 +59,7 @@ export function captureTrustedLabels(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const start = entries.length;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (capturedText.has(node) || !eligible(node.parentElement)) continue;
+    if (!node.data.trim() || capturedText.has(node) || !eligible(node.parentElement)) continue;
     const translated = knownTranslation(node.data);
     if (!translated) {
       // Untouched original Spanish prose is explicitly marked, not silently presented as translated.
@@ -83,7 +83,7 @@ export function captureTrustedLabels(root) {
       addEntry(node,attr,original,translated);
     }
   }
-  for (let i=start;i<entries.length;i++) applyEntry(entries[i]);
+  if (getLanguage()!=='es') for (let i=start;i<entries.length;i++) applyEntry(entries[i]);
 }
 export const currentPage = path => {
   const suffix = String(path || '/').replace(/\/+$/, '').split('/').pop();
@@ -95,10 +95,17 @@ const CORE = new Set(['index','cuenta','rutina','premium']);
 const PUBLIC = new Set(['beneficios','sobre-nosotros','preguntas-frecuentes','estudiar','dormir','meditar','solfeggio','que-son-las-ondas-binaurales','como-usar','descargar','codigo-abierto','hoja-de-ruta']);
 export function initLanguageUI() {
   const header = document.querySelector('.site-nav');
-  if (header?.querySelector('.vy-language-toggle')) return;
+  if (header?.querySelector('.vy-language-toggle[data-ready]')) return;
   const page = currentPage(location.pathname);
   for (const root of document.querySelectorAll('.site-nav, .site-footer, .skip-link')) captureTrustedLabels(root);
-  if (CORE.has(page) || PUBLIC.has(page)) captureTrustedLabels(document.querySelector('main') || document.querySelector('.wrap'));
+  const pageContent=document.querySelector('main') || document.querySelector('.wrap');
+  if (CORE.has(page)) captureTrustedLabels(pageContent);
+  else if (PUBLIC.has(page)) {
+    // Only an information page needs the full article catalog. Capture the
+    // authored article once it is ready, in whatever locale is active then.
+    loadPublicTranslations().then(()=>captureTrustedLabels(pageContent))
+      .catch(()=>captureTrustedLabels(pageContent));
+  }
   if (page === 'index') {
     for (const selector of ['#loader','#quickstart','#history-modal','#permissions-modal','#summary-modal','#pending-modal','#lamp-color-dialog','#experiment-modal','#alarm-modal']) {
       captureTrustedLabels(document.querySelector(selector));
@@ -108,7 +115,9 @@ export function initLanguageUI() {
   // consent choices, telemetry or policy links.
   captureTrustedLabels(document.getElementById('cookie-banner'));
   if (!header) return;
-  const toggle = document.createElement('select');
+  const toggle = header.querySelector('.vy-language-toggle') || document.createElement('select');
+  toggle.dataset.ready='';
+  toggle.replaceChildren();
   toggle.className = 'vy-language-toggle';
   toggle.setAttribute('data-i18n-skip','');
   const options = [['auto','Auto'],['es','Español'],['en','English'],['pt','Português'],['fr','Français'],['de','Deutsch'],['it','Italiano']];
@@ -119,7 +128,7 @@ export function initLanguageUI() {
     if(code!=='auto')option.lang=code;
     toggle.append(option);
   }
-  header.querySelector('.site-brand')?.insertAdjacentElement('afterend',toggle);
+  if (!toggle.isConnected) header.querySelector('.site-brand')?.insertAdjacentElement('afterend',toggle);
   if (!toggle.isConnected) header.append(toggle);
   const note = document.createElement('p');
   note.className = 'vy-language-note';

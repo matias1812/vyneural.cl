@@ -6,10 +6,11 @@
 
 const COLORS = ['#ffffff', '#93c5fd', '#c4b5fd', '#f9a8d4', '#a5f3fc'];
 
-export function initStarfield() {
+export function initStarfield({ startPaused = false } = {}) {
   const canvas = document.getElementById('starfield');
   if (!canvas) return null;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
   let w = 0;
   let h = 0;
   let stars = [];
@@ -46,6 +47,25 @@ export function initStarfield() {
     { hue: '244,114,182', x: 0.5, y: 0.78, r: 0.46, phase: 4.2, spin: 1.25 },
   ];
 
+  // The gradients have fixed color stops; only center/radius change. Raster
+  // each once to a smooth texture and transform it with drawImage thereafter.
+  // The colors, falloff, breathing motion and star count remain unchanged.
+  let nebulaSprites = null;
+  function makeNebulaSprites() {
+    return nebulae.map(n => {
+      const sprite = document.createElement('canvas');
+      sprite.width = sprite.height = 256;
+      const c = sprite.getContext('2d');
+      const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+      g.addColorStop(0, `rgba(${n.hue},0.17)`);
+      g.addColorStop(0.6, `rgba(${n.hue},0.06)`);
+      g.addColorStop(1, `rgba(${n.hue},0)`);
+      c.fillStyle=g;
+      c.fillRect(0,0,256,256);
+      return sprite;
+    });
+  }
+
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     w = window.innerWidth;
@@ -55,6 +75,7 @@ export function initStarfield() {
     canvas.style.width = `${w}px`;
     canvas.style.height = `${h}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!nebulaSprites) nebulaSprites=makeNebulaSprites();
     const count = Math.min(260, Math.floor((w * h) / 5200));
     stars = [];
     for (let i = 0; i < count; i++) {
@@ -119,17 +140,14 @@ export function initStarfield() {
     });
   }
 
+  let paused=Boolean(startPaused);
+  let frameId=0;
+  function queueFrame() {
+    if (!paused && !document.hidden && !frameId) frameId=requestAnimationFrame(frame);
+  }
   function frame() {
-    // FIX (auditoría P7 2026-09-03): este loop corría para siempre sin
-    // importar la pestaña — a diferencia de drawVisual() (main.js), que se
-    // congela con document.hidden. Mismo criterio acá: en segundo plano
-    // nadie ve el fondo, así que se salta el trabajo de dibujo (pero se
-    // sigue reprogramando el rAF, igual que drawVisual, para no necesitar un
-    // listener de visibilitychange aparte que lo reanude).
-    if (document.hidden) {
-      if (!paused) requestAnimationFrame(frame);
-      return;
-    }
+    frameId=0;
+    if (paused || document.hidden || !w || !h) return;
     ctx.clearRect(0, 0, w, h);
     const sp = speed + scrollBoost;
     // scrollPos (cacheado en onScroll), NO window.scrollY: leerlo acá forzaba
@@ -137,20 +155,14 @@ export function initStarfield() {
     const rot = scrollPos * 0.00035;
 
     // Nebulosas: giran con el scroll y respiran lentamente.
-    for (const n of nebulae) {
+    for (let i=0;i<nebulae.length;i++) {
+      const n=nebulae[i];
       n.phase += 0.0016 * n.spin + scrollBoost * 0.0016 * n.spin;
       const a = n.phase + rot * n.spin;
       const cx = w * n.x + Math.cos(a) * w * 0.05;
       const cy = h * n.y + Math.sin(a) * h * 0.05;
       const r = Math.min(w, h) * n.r * (1 + Math.sin(a) * 0.07);
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      g.addColorStop(0, `rgba(${n.hue},0.17)`);
-      g.addColorStop(0.6, `rgba(${n.hue},0.06)`);
-      g.addColorStop(1, `rgba(${n.hue},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.drawImage(nebulaSprites[i],cx-r,cy-r,r*2,r*2);
     }
 
     // Estrellas 3D: viajan hacia el espectador; al deslizar muy rápido dejan
@@ -243,50 +255,48 @@ export function initStarfield() {
     }
     ctx.globalAlpha = 1;
 
-    if (!paused) requestAnimationFrame(frame);
+    queueFrame();
   }
 
-  // En modo cimática el fondo espacial se atenúa (solo CSS) y no aporta
-  // nada visual, así que se pausa su bucle para no gastar CPU junto a la
-  // simulación de la placa; al volver al modo gotas se reanuda.
-  let paused = false;
-
-  // Primera medición del viewport DESPUÉS del primer pintado, no durante la
-  // evaluación del módulo: resize() lee innerWidth/innerHeight y scrollPos
-  // necesita scrollY, las dos lecturas geométricas que forzaban el primer
-  // layout completo dentro de la long task de arranque (ver el comentario de
-  // `scrollPos` arriba). Con doble rAF el layout ya está calculado por el
-  // navegador y las lecturas salen de su caché, gratis. El lienzo queda en
-  // 0×0 un par de frames — frame() dibuja en vacío sin romperse (clearRect
-  // de 0×0 y `stars` vacío) y es un fondo oscuro sobre una página oscura.
+  // While an opaque loading screen is visible, there is nothing to draw.
+  // Start after first paint or after the loader finishes; resume without
+  // stacking RAF loops when visibility changes.
+  function start() {
+    if (paused || document.hidden) return;
+    if (!w || !h) {
+      scrollPos=window.scrollY;
+      resize();
+    }
+    queueFrame();
+  }
   if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        resize();
-        scrollPos = window.scrollY;
-      }),
-    );
-  } else {
+    requestAnimationFrame(()=>requestAnimationFrame(start));
+  } else if (!paused) {
     resize();
-    scrollPos = window.scrollY;
+    scrollPos=window.scrollY;
   }
-  // Con retardo: en móvil la barra del navegador redimensiona la ventana
-  // varias veces seguidas al hacer scroll y repoblar las estrellas a cada
-  // frame las hace "saltar" (glitch).
-  window.addEventListener(
-    'resize',
-    () => {
-      clearTimeout(resizeT);
-      resizeT = setTimeout(resize, 120);
-    },
-    { passive: true },
-  );
-  frame();
+  window.addEventListener('resize',()=>{
+    clearTimeout(resizeT);
+    resizeT=setTimeout(()=>{
+      if (paused || document.hidden) {w=h=0;return;}
+      resize();
+      queueFrame();
+    },120);
+  },{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) {
+      if(frameId)cancelAnimationFrame(frameId);
+      frameId=0;
+    } else start();
+  });
   return {
     setPaused(p) {
       if (paused === !!p) return;
       paused = !!p;
-      if (!paused) requestAnimationFrame(frame);
+      if (paused) {
+        if(frameId)cancelAnimationFrame(frameId);
+        frameId=0;
+      } else start();
     },
     spawnFireworks,
   };

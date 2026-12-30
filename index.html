@@ -107,6 +107,7 @@
         Vyneural
         <span id="platform-badge" class="platform-badge hidden">APK</span>
       </a>
+      <select class="vy-language-toggle" data-i18n-skip aria-label="Idioma"><option value="auto">Auto</option></select>
       <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
       <nav class="site-links" id="site-links" aria-label="Navegación principal">
         <a href="/">Generador</a>
@@ -115,6 +116,7 @@
         <a href="/sobre-nosotros">Sobre nosotros</a>
         <a href="/privacidad">Privacidad</a>
         <a href="/codigo-abierto">Código abierto</a>
+        <div class="auth-nav-slot" id="auth-nav-slot"></div>
 
       </nav>
     </header>
@@ -137,7 +139,7 @@
           <li>42 estados de frecuencia</li>
           <li>En tu dispositivo</li>
         </ul>
-        <p class="account-invite-hero" data-account-invite="hero" hidden>
+        <p class="account-invite-hero" data-account-invite="hero">
           ¿Ya tienes un sonido favorito? Crea una cuenta gratuita para sincronizar los próximos que guardes.
           <button type="button" class="account-invite-link" data-account-signup>Crear cuenta gratis</button>
         </p>

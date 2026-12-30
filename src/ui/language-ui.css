@@ -18,3 +18,9 @@ body.immersive .vy-language-note, html:fullscreen .vy-language-note { display: n
   .site-nav:has(.vy-language-toggle) .site-brand { gap: 6px; font-size: 15px; }
   .site-nav:has(.vy-language-toggle) .platform-badge { font-size: 9px; }
 }
+
+/* Home has at least 28px of top inset; the notice uses 21px of it. A wrapped notice still gets extra room without overlapping the hero. */
+body:has(#states-grid) .vy-language-note { margin-block-end:-21px; min-height:21px; }
+@media (min-width:1181px) {
+  body:has(#states-grid) .auth-nav-slot:empty { min-width:116px; min-height:44px; }
+}

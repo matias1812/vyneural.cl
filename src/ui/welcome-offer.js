@@ -3,19 +3,14 @@ import { getAccessToken } from '../api/client.js';
 import { signal } from '../engagement.js';
 import { clp, monthlyValue } from '../core/premium-pricing.js';
 import { tr } from '../core/language.js';
-import { sessionActive } from '../session-promotion.js';
+import { idleForWelcome } from '../session-promotion.js';
+export { idleForWelcome } from '../session-promotion.js';
 import { celebratePrice } from './price-celebration.js';
 import './premium-gate.css';
 import './welcome-offer.css';
 
 const SEEN_KEY = 'vyneural-welcome-premium-v1';
 let attempted = false;
-
-export function idleForWelcome() {
-  if (sessionActive() || document.visibilityState !== 'visible') return false;
-  return !Array.from(document.querySelectorAll('dialog[open], [role="dialog"]:not(.hidden):not([hidden])'))
-    .some(element => element.getClientRects().length > 0);
-}
 
 // Run once at ordinary page entry. A slow API or a gesture must never
 // produce a late popup, nor delay the existing quickstart indefinitely.

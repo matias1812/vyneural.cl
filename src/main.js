@@ -101,8 +101,7 @@ import { secureUuid } from './core/secure-uuid.js';
 import { canRollbackNewStart, createPlaybackStartFailureReporter, nativePlayRefused } from './core/playback-start-reliability.js';
 import { showProgress, showIdleOffer } from './progress.js';
 import { automaticOfferEligible } from './core/funnel-eligibility.js';
-import { setSessionActive } from './session-promotion.js';
-import { showWelcomeOffer, idleForWelcome } from './ui/welcome-offer.js';
+import { setSessionActive, idleForWelcome } from './session-promotion.js';
 import { isPremiumUser, invalidatePremiumCache, openPremiumRequired } from './ui/premium-gate.js';
 import { initLampColor } from './ui/lamp-color.js';
 // Alarmas en la nube (P6-FEAT-001): la alarma del generador se sincroniza al
@@ -159,7 +158,7 @@ window.runBineuralDiagnostics = async (...args) => {
 };
 
 // Controlador del fondo espacial (fondo decorativo de estrellas).
-const starfield = initStarfield();
+const starfield = initStarfield({ startPaused: Boolean(document.getElementById('loader')) });
 
 const cymatics = new CymaticsRenderer();
 const simulation = new SimulationEngine(cymatics);
@@ -230,14 +229,14 @@ function updatePlatformUI() {
   if (!badge) return;
   const caps = mergedCapabilities();
   if (caps.native) {
-    badge.textContent = 'APK';
+    if(badge.textContent!=='APK')badge.textContent = 'APK';
     badge.classList.remove('hidden', 'pwa', 'web');
   } else if (isStandalone()) {
-    badge.textContent = 'PWA';
+    if(badge.textContent!=='PWA')badge.textContent = 'PWA';
     badge.classList.remove('hidden', 'web');
     badge.classList.add('pwa');
   } else {
-    badge.textContent = '.cl';
+    if(badge.textContent!=='.cl')badge.textContent = '.cl';
     badge.classList.remove('hidden', 'pwa');
     badge.classList.add('web');
   }
@@ -5895,11 +5894,9 @@ window.addEventListener('load', () => {
     .catch(() => {});
 });
 
-// Loader animado: se desvanece cuando la página terminó de cargar, con un
-// mínimo de 2.2 s para que se disfruten las animaciones.
+// The animated loading screen lasts only as long as initialization. A
+// fixed minimum of 2.2 seconds kept a ready player and hero inaccessible.
 const loader = document.getElementById('loader');
-const loadStart = performance.now();
-const LOADER_MIN_MS = 2200;
 
 // Partículas flotantes del fondo del loader.
 if (loader) {
@@ -5924,6 +5921,7 @@ if (loaderStars) {
   let lsh = 0;
   const lstars = [];
   function lsResize() {
+    if(!loader?.isConnected||loader.classList.contains('done'))return;
     // Lecturas primero, escrituras después: `loaderStars.width = …` invalida
     // el layout, así que leer `window.innerHeight` a continuación forzaba un
     // reflow sincrónico (11,4 ms en el audit de Lighthouse móvil).
@@ -5950,9 +5948,11 @@ if (loaderStars) {
   // se dibuja por rAF en lsFrame), así que no hay nada visible que perder.
   afterFirstPaint(lsResize);
   window.addEventListener('resize', lsResize);
+  loader?.addEventListener('transitionend',()=>window.removeEventListener('resize',lsResize),{once:true});
   function lsFrame() {
-    if (!document.getElementById('loader')) return;
+    if (!loader?.isConnected || loader.classList.contains('done')) return;
     lctx.clearRect(0, 0, lsw, lsh);
+    lctx.fillStyle='#fff';
     for (const st of lstars) {
       st.z += 0.006;
       if (st.z > 1) st.z = 0;
@@ -5961,43 +5961,37 @@ if (loaderStars) {
       const x = st.x + (st.x - lsw / 2) * (scale - 1) * 0.05;
       const y = st.y + (st.y - lsh / 2) * (scale - 1) * 0.05;
       const alpha = st.a * (1 - st.z * 0.55) * (0.6 + 0.4 * Math.sin(st.tw));
-      lctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+      lctx.globalAlpha=alpha;
       lctx.beginPath();
       lctx.arc(x, y, st.s * (0.5 + st.z), 0, Math.PI * 2);
       lctx.fill();
     }
+    lctx.globalAlpha=1;
     requestAnimationFrame(lsFrame);
   }
   requestAnimationFrame(lsFrame);
 }
 
-// Barra de progreso sincronizada con la duración mínima del loader.
+// Progress reflects the real readiness milestones, not a timer. Scale is
+// composited; updating width used to invalidate layout every 33 ms.
 const loaderFill = document.getElementById('loader-fill');
 const loaderPct = document.getElementById('loader-pct');
-if (loaderFill) {
-  const progTimer = setInterval(() => {
-    const k = Math.min(1, (performance.now() - loadStart) / LOADER_MIN_MS);
-    const pct = Math.round(k * 100);
-    loaderFill.style.width = `${pct}%`;
-    if (loaderPct) loaderPct.textContent = `${pct}%`;
-    if (k >= 1) clearInterval(progTimer);
-  }, 33);
+function setBootProgress(value) {
+  if(loaderFill)loaderFill.style.transform=`scaleX(${value/100})`;
+  if(loaderPct)loaderPct.textContent=`${value}%`;
 }
+setBootProgress(70);
 
 function hideLoader() {
   if (!loader || loader.classList.contains('done')) return;
-  const remain = Math.max(0, LOADER_MIN_MS - (performance.now() - loadStart));
-  setTimeout(() => {
-    loader.classList.add('done');
-    setTimeout(() => loader.remove(), 900);
-  }, remain);
+  setBootProgress(100);
+  loader.classList.add('done');
+  loader.setAttribute('aria-hidden','true');
+  starfield?.setPaused(false);
+  setTimeout(()=>loader.remove(),400);
 }
 
-// ── HUD en vivo (tecla D / menú ⋯ → Rendimiento y FPS) ────────────────────
-// Panel flotante con FPS, estado del motor de audio, proveedor único, wake
-// lock, lifecycle y el registro de interferencias en tiempo real. Se abre con
-// la tecla D o desde el menú ⋯ (sin botón flotante — P1.5 Fase 15); el estado
-// de apertura persiste en localStorage.
+// HUD en vivo (tecla D / menú de rendimiento).
 const LS_HUD = 'vyneural_hud_v1';
 let hudEl = null;
 function byId(id) {
@@ -6089,59 +6083,46 @@ setTimeout(updatePlatformUI, 1000);
 setTimeout(updatePlatformUI, 3000);
 
 if (document.readyState === 'complete') hideLoader();
-else window.addEventListener('load', hideLoader);
-setTimeout(hideLoader, LOADER_MIN_MS + 2500); // seguridad: nunca quedarse colgado
+else {
+  afterFirstPaint(hideLoader);
+  window.addEventListener('load',hideLoader,{once:true});
+}
+setTimeout(hideLoader,2500); // seguridad: nunca quedarse colgado
 
-// Animación de aparición al deslizar: cada componente aparece con una
-// cascada suave al entrar en pantalla (secciones, tarjetas, botones…).
-// Detección por scroll con fallback, funciona en cualquier navegador.
+// Preserve scroll reveals, but let the browser determine visibility. The
+// first viewport is immediately readable (never temporarily hidden); only
+// elements that start offscreen enter the same opacity/transform cascade.
 const revealables = [
   ...document.querySelectorAll(
-    '.hero, .panel, .controls, .info, .card, .legend-item, .status, .timer-btn, .ambient-btn, .mixer-btn, .volume-row',
+    '.panel, .controls, .info, .card, .legend-item, .status, .timer-btn, .ambient-btn, .mixer-btn, .volume-row'
   ),
 ];
-revealables.forEach((el, i) => {
-  el.classList.add('reveal');
-  el.dataset.rev = String(i % 6); // posición en la cascada
-});
-// FIX (reflow, auditoría Lighthouse móvil 2026-10-03): antes este bucle
-// alternaba lectura y escritura elemento por elemento (getBoundingClientRect
-// → style.transitionDelay + classList.add → getBoundingClientRect del
-// siguiente…), el patrón clásico de layout thrashing: cada escritura
-// invalidaba el layout y la lectura siguiente lo recalculaba de forma
-// sincrónica, una vez por elemento revelado. Ahora va en dos fases: primero
-// se leen todos los rects, después se escribe sobre los que correspondan.
-// El resultado es idéntico: `.reveal`/`.revealed` solo animan `opacity` y
-// `transform` (style.css:504-513), propiedades de composición que NO mueven
-// a los elementos vecinos, así que revelar uno nunca cambiaba el rect de
-// otro — el orden de lecturas y escrituras no altera a quién le toca.
-function checkReveal() {
-  const limit = window.innerHeight * 0.94;
-  // Fase 1 — solo lecturas.
-  const pending = [];
-  for (const el of revealables) {
-    if (el.classList.contains('revealed')) continue;
-    if (el.getBoundingClientRect().top < limit) pending.push(el);
-  }
-  if (!pending.length) return;
-  // Fase 2 — solo escrituras.
-  for (const el of pending) {
-    // Cascada: los componentes del mismo grupo entran con un pequeño retardo.
-    el.style.transitionDelay = `${Number(el.dataset.rev) * 70}ms`;
-    el.classList.add('revealed');
-  }
+if(typeof IntersectionObserver==='function'){
+  const observed=new WeakSet();
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const el=entry.target;
+      const first=!observed.has(el);
+      observed.add(el);
+      if(first && (entry.isIntersecting || entry.boundingClientRect.top<(entry.rootBounds?.bottom ?? innerHeight))){
+        observer.unobserve(el);
+      } else if(first) {
+        el.classList.add('reveal');
+      } else if(entry.isIntersecting) {
+        el.style.transitionDelay=`${Number(el.dataset.rev) * 70}ms`;
+        el.classList.add('revealed');
+        observer.unobserve(el);
+      }
+    }
+  });
+  revealables.forEach((el,i)=>{el.dataset.rev=String(i%6);observer.observe(el);});
+  // Fail open: never leave readable content hidden if a browser stops
+  // delivering observer entries.
+  setTimeout(()=>{
+    revealables.forEach(el=>{if(el.classList.contains('reveal'))el.classList.add('revealed');});
+    observer.disconnect();
+  },6000);
 }
-window.addEventListener('scroll', checkReveal, { passive: true });
-window.addEventListener('resize', checkReveal);
-// Diferido al primer pintado (ver afterFirstPaint()): checkReveal() lee
-// innerHeight + getBoundingClientRect() de cada elemento, y en el top-level
-// del módulo eso sumaba ~36 ms de layout forzado a la long task de arranque.
-// No retrasa nada visible: en este punto el loader todavía tapa la página.
-afterFirstPaint(checkReveal);
-// Fallback: si algo falla, nunca dejar el contenido oculto.
-setTimeout(() => {
-  revealables.forEach((el) => el.classList.add('revealed'));
-}, 6000);
 
 // Banda técnica de un estado (delta, theta, alfa, beta, gamma, schumann…).
 function bandKeyOf(state) {
@@ -6214,8 +6195,20 @@ if (normalEntry) {
     if (quickstartOnEntry && isIdle() && idleForWelcome()) showQuickstart();
   };
   if (window.AndroidBridge || window.AndroidBridgeNative) {
-    void showWelcomeOffer({ premium: isPremiumUser, isIdle, onDismiss: continueToQuickstart })
-      .then(shown => { if (shown === false) continueToQuickstart(); });
+    // Only native entry uses this dialog. A gesture during the chunk fetch
+    // cancels the automatic offer, just as a gesture during its API call.
+    let welcomeTouched=false;
+    const markWelcomeTouched=()=>{welcomeTouched=true;};
+    document.addEventListener('pointerdown',markWelcomeTouched,true);
+    document.addEventListener('keydown',markWelcomeTouched,true);
+    void import('./ui/welcome-offer.js').then(({showWelcomeOffer})=>
+      welcomeTouched ? null : showWelcomeOffer({ premium: isPremiumUser, isIdle, onDismiss: continueToQuickstart })
+    ).catch(()=>false).then(shown=>{
+      if(shown===false&&!welcomeTouched)continueToQuickstart();
+    }).finally(()=>{
+      document.removeEventListener('pointerdown',markWelcomeTouched,true);
+      document.removeEventListener('keydown',markWelcomeTouched,true);
+    });
   } else continueToQuickstart();
 }
 void showIdleOffer(isPremiumUser, canShowAutomaticOffer());
