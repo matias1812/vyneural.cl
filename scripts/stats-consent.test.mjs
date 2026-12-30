@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldPromptStatistics,hasStatisticsConsent} from '../src/core/stats-consent.js';
+import {shouldPromptStatistics,hasStatisticsConsent,statisticsPromptState,writeStatisticsChoice,STATISTICS_CONSENT_KEY,STATISTICS_VISIT_KEY} from '../src/core/stats-consent.js';
 test('new visitors see a choice; the same visit never repeats it',()=>{
  assert.equal(shouldPromptStatistics({choice:null,noReminder:false,shownInVisit:false}),true);
  assert.equal(shouldPromptStatistics({choice:null,noReminder:false,shownInVisit:true}),false);
@@ -12,18 +12,25 @@ test('temporary refusal can be asked again only on a new visit; persistent refus
  assert.equal(shouldPromptStatistics({choice:'accepted',noReminder:false,shownInVisit:false}),false);
 });
 
-test('latest explicit choice dominates legacy consent, old scopes stay restricted',()=>{
- const v2='vyneural-cookie-consent-v2',v3='vyneural-cookie-consent-v3',v4='vyneural-cookie-consent-v4';
- const storage=values=>({getItem:key=>values[key]??null});
- for(const scope of ['audio','activity','current']){
-   assert.equal(hasStatisticsConsent(storage({[v4]:'accepted'}),scope),true);
-   assert.equal(hasStatisticsConsent(storage({[v4]:'accepted',[v3]:'rejected',[v2]:'rejected'}),scope),true);
-   assert.equal(hasStatisticsConsent(storage({[v4]:'rejected',[v3]:'accepted',[v2]:'accepted'}),scope),false);
-   assert.equal(hasStatisticsConsent(storage({}),scope),false);
-   assert.equal(hasStatisticsConsent({getItem(){throw Error('storage unavailable')}},scope),false);
+
+test('renewal requires a new explicit v5 choice; durable refusal survives',()=>{
+ const v2='vyneural-cookie-consent-v2',v3='vyneural-cookie-consent-v3',v4='vyneural-cookie-consent-v4',v5=STATISTICS_CONSENT_KEY, flag='vyneural-cookie-no-reminder-v3';
+ const storage=values=>({getItem:k=>values[k]??null,setItem:(k,v)=>values[k]=v,removeItem:k=>delete values[k]});
+ const visit=storage({'vyneural-cookie-prompt-visit-v4':'1'});
+ for(const key of [v2,v3,v4]){
+   const old=storage({[key]:'accepted'});
+   assert.equal(hasStatisticsConsent(old),false);
+   assert.equal(shouldPromptStatistics(statisticsPromptState(old,visit)),true);
+   const durable=storage({[key]:'rejected',[flag]:'1'});
+   assert.equal(shouldPromptStatistics(statisticsPromptState(durable,visit)),false);
  }
- assert.equal(hasStatisticsConsent(storage({[v2]:'accepted'}),'audio'),true);
- assert.equal(hasStatisticsConsent(storage({[v2]:'accepted'}),'activity'),false);
- assert.equal(hasStatisticsConsent(storage({[v3]:'accepted'}),'activity'),true);
- assert.equal(hasStatisticsConsent(storage({[v3]:'accepted'}),'current'),false);
+ assert.equal(shouldPromptStatistics(statisticsPromptState(storage({[v4]:'accepted',[v3]:'rejected',[flag]:'1'}),visit)),false);
+ const current=storage({[v4]:'accepted'});writeStatisticsChoice(current,'accepted');
+ assert.equal(hasStatisticsConsent(current),true);assert.equal(shouldPromptStatistics(statisticsPromptState(current,visit)),false);
+ current.setItem(v3,'rejected');current.setItem(v4,'rejected');assert.equal(hasStatisticsConsent(current),true);
+ writeStatisticsChoice(current,'rejected',true);assert.equal(current.getItem(v5),'rejected_durable');
+ current.setItem(v4,'accepted');assert.equal(hasStatisticsConsent(current),false);assert.equal(shouldPromptStatistics(statisticsPromptState(current,visit)),false);
+ writeStatisticsChoice(current,'rejected');assert.equal(shouldPromptStatistics(statisticsPromptState(current,visit)),true);
+ visit.setItem(STATISTICS_VISIT_KEY,'1');assert.equal(shouldPromptStatistics(statisticsPromptState(current,visit)),false);
+ assert.equal(hasStatisticsConsent({getItem(){throw Error('storage unavailable')}}),false);
 });

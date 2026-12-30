@@ -26,7 +26,7 @@ with sync_playwright() as p:
    a=page.get_by_text(pattern,exact=True)
    if a.count() and a.first.is_visible():a.first.click(timeout=8000)
   expected='accepted' if choice=='Aceptar estadísticas' else 'rejected'
-  assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v3')")==expected
+  assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')")==('rejected_durable' if choice=='No volver a preguntar' else expected)
   page.locator('#play-btn').click(timeout=8000);page.wait_for_timeout(6500);page.locator('#play-btn').click(timeout=8000);page.wait_for_timeout(1100)
   if choice=='Aceptar estadísticas':
    assert any(e['kind']=='activity_ping' and e['seconds']==0 for e in events),events

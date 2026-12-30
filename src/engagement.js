@@ -1,6 +1,6 @@
 import { getAccessToken, request } from './api/client.js';
 import { secureUuid } from './core/secure-uuid.js';
-import { hasStatisticsConsent, STATISTICS_CONSENT_KEYS } from './core/stats-consent.js';
+import { hasStatisticsConsent, STATISTICS_CONSENT_KEY } from './core/stats-consent.js';
 
 // First-party usage, only after explicit statistics consent. A device UUID is
 // not an account credential. Never attach queued anonymous events to an account.
@@ -96,9 +96,19 @@ function invalidIndexes(error, size) {
 }
 const AUDIO_KINDS=new Set(['started','heartbeat','paused','resumed','completed','stopped']);
 export function sessionSignal() {
-  let user=owner(), segment=null, rotated=false;
+  let user=owner(), segment=null, rotated=false, generation=consentGeneration, wasEnabled=enabled();
   return (kind,source,plan,session,seconds=0)=>{
-    const current=owner();
+    const current=owner(), active=enabled();
+    if(!active){wasEnabled=false;user=current;return;}
+    if(!wasEnabled||generation!==consentGeneration){
+      // No interval spanning unconsented time is attributed after renewal.
+      wasEnabled=true;generation=consentGeneration;user=current;rotated=true;segment=secureUuid();
+      if(segment&&AUDIO_KINDS.has(kind)){
+        signal('started',source,'',segment,0);
+        if(kind==='paused'||kind==='stopped'||kind==='completed')signal(kind,source,plan,segment,0);
+      }
+      return;
+    }
     if(current!==user){
       // Never associate the same playback ID across identities. The interval
       // spanning login/logout cannot be attributed precisely, so do not guess
@@ -160,11 +170,11 @@ export async function flush() {
   finally{busy=false;}
 }
 // Account funnel events carry no form contents, error text, referrer or
-// cross-identity correlation ID. New activity requires the updated v4 choice.
+// cross-identity correlation ID. New activity requires the renewed v5 choice.
 function accountSignalAllowed(kind, source) {
   try {
     if (!ACCOUNT_KINDS.has(kind) || !enabled() ||
-        !hasStatisticsConsent(localStorage,'current') ||
+        !hasStatisticsConsent(localStorage) ||
         /(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname || '')) return false;
     const invitation = kind === 'signup_invite_shown' || kind === 'signup_invite_clicked';
     if (invitation ? !INVITE_SOURCES.has(source) : source !== 'account') return false;
@@ -186,7 +196,7 @@ export function accountSignal(kind, source = 'account') {
 function playbackStartFailureAllowed(source) {
   try {
     if (!PLAYBACK_FAILURE_SOURCES.has(source) || !enabled() ||
-        !hasStatisticsConsent(localStorage,'current') ||
+        !hasStatisticsConsent(localStorage) ||
         /(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname || '')) return false;
     return !getAccessToken() || Boolean(owner()); // no misattribution of an invalid token
   } catch { return false; }
@@ -228,11 +238,11 @@ function onConsentChanged(){
   }catch{/* Storage may be unavailable. */}
 }
 // Minimal visit/connection signal. No URLs, referrers, content or fingerprints.
-// Existing v2 consent still permits audio metrics; broader activity requires
-// the new, explicit v3 notice. Never count a hidden/background page as active.
+// The renewed v5 notice authorizes activity and audio. Never count a
+// hidden/background page as active.
 export function activityPing(){
   try{
-    if(!hasStatisticsConsent(localStorage,'activity')||document.visibilityState!=='visible')return;
+    if(!hasStatisticsConsent(localStorage)||document.visibilityState!=='visible')return;
     if(/(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname||''))return;
     const who=owner(),now=Date.now(),last=JSON.parse(localStorage.getItem(ACTIVITY_KEY)||'null');
     if(last&&last.owner===who&&now-last.at<300000&&now>=last.at)return;
@@ -255,7 +265,7 @@ document.addEventListener('vyneural:cookie-consent-changed',onConsentChanged);
 // Consent is shared across tabs on this origin. A withdrawal in one tab must
 // also invalidate in-flight queue bookkeeping and stop new sends elsewhere.
 window.addEventListener('storage', event => {
-  if (event.key !== null && !STATISTICS_CONSENT_KEYS.includes(event.key)) return;
+  if (event.key !== null && event.key !== STATISTICS_CONSENT_KEY) return;
   onConsentChanged();
   if (activityInitialized && enabled()) activityPing();
 });
@@ -271,4 +281,6 @@ window.addEventListener('vyneural:resumed',()=>{
 window.addEventListener('pagehide',flush);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flush();});
 setInterval(flush,30000);
-void flush();
+// Drop only unsent analytics queues/measurement ID if prior consent expired.
+// No historical server rows, preferences, sessions or auth data are touched.
+if(enabled())void flush();else onConsentChanged();

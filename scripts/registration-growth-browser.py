@@ -64,10 +64,10 @@ with sync_playwright() as p:
         localStorage.setItem('vyneural-welcome-premium-v1','1');
         localStorage.setItem('ob-quickstart-v1','true');
         sessionStorage.setItem('vyneural-cookie-prompt-visit-v3','1');
-        sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');
+        sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');
         """
         if choice != "legacy":
-            code += f"localStorage.setItem('vyneural-cookie-consent-v4',{json.dumps(choice)});"
+            code += f"localStorage.setItem('vyneural-cookie-consent-v5',{json.dumps(choice)});"
         ctx.add_init_script(code)
         page = ctx.new_page()
         page.on("pageerror",lambda e:errors.append(str(e)))
@@ -155,9 +155,6 @@ with sync_playwright() as p:
                 else:
                     assert not h.get("authorization")
             assert any(e["kind"]=="heartbeat" and e["seconds"]>0 and h.get("authorization")=="Bearer "+token for e,h in sent)
-        elif choice == "legacy":
-            assert not funnel
-            assert any(e["kind"]=="heartbeat" and e["seconds"]>0 for e,_ in sent)
         else:
             assert not sent,sent
             assert page.evaluate("localStorage.getItem('vy-measure-device')") is None

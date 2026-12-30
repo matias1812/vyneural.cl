@@ -19,6 +19,8 @@ UUID=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 AUDIO={'started','heartbeat','paused','resumed','completed','stopped'}
 INIT=r"""
 localStorage.setItem('ob-quickstart-v1','true');
+localStorage.setItem('vyneural-cookie-consent-v4','accepted');
+sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');
 localStorage.setItem('vyneural-welcome-premium-v1','1');
 const F=window.__androidFixture={clock:100,playback:'stopped',running:false,
     attempts:[],accepted:[],commands:[],failNext:false,online:true,visible:true};
@@ -103,6 +105,7 @@ def fresh(browser, random_mode='modern'):
     if random_mode=='modern':assert page.evaluate("typeof crypto.randomUUID==='function'")
     page.locator('#cookie-accept').wait_for(state='visible')
     assert not attempts(page)
+    assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')") is None
     return ctx,page,errors
 
 with sync_playwright() as p:

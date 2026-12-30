@@ -9,7 +9,7 @@ import { unsubscribeFromPush } from './api/push.js';
 import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import { initActivityTracking } from './engagement.js';
-import { shouldPromptStatistics } from './core/stats-consent.js';
+import { shouldPromptStatistics, statisticsPromptState, writeStatisticsChoice, STATISTICS_CONSENT_KEY, STATISTICS_VISIT_KEY } from './core/stats-consent.js';
 import { initPublicAnalytics } from './core/public-analytics.js';
 import { hasAppNavigation } from './ui/app-navigation-model.js';
 import { initAppNavigation } from './ui/app-navigation.js';
@@ -283,16 +283,7 @@ if (spySections.length && spyLinks.length && 'IntersectionObserver' in window) {
 // enabled(): "accepted" habilita la medición, cualquier otra cosa la apaga).
 // El aviso se muestra en la primera visita, se guarda la elección y se puede
 // volver a abrir desde el footer ("Gestionar cookies").
-// Clave versionada (v2, ver mismo comentario en engagement.js): el texto
-// La versión 4 incorpora estadísticas de registro/acceso y rendimiento.
-// Una aceptación anterior no activa esas categorías nuevas; los rechazos
-// permanentes previos se siguen respetando.
-const COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v4';
-const ACTIVITY_COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v3';
-const PREVIOUS_COOKIE_CONSENT_KEY = 'vyneural-cookie-consent-v2';
-const COOKIE_NO_REMINDER_KEY = 'vyneural-cookie-no-reminder-v3';
-const COOKIE_VISIT_SHOWN_KEY = 'vyneural-cookie-prompt-visit-v4';
-const OLD_VISIT_SHOWN_KEY = 'vyneural-cookie-prompt-visit-v3';
+// v5 requires a fresh explicit choice; previous durable refusals remain intact.
 // El markup solo vivía en index.html: en cualquier otra página el banner
 // nunca se montaba (este bloque hacía no-op silencioso al no encontrar el
 // id). Se inyecta acá si falta, mismo markup/ids/aria en todas las páginas,
@@ -342,19 +333,21 @@ function ensureCookieManageLink() {
 }
 ensureCookieManageLink();
 const cookieBanner = ensureCookieBanner();
-function showCookieBanner() {
+let shownChoice=null,manualCookieChoice=false;
+function showCookieBanner(manual=false) {
   if (!cookieBanner) return;
+  manualCookieChoice=manual;
+  try {shownChoice=localStorage.getItem(STATISTICS_CONSENT_KEY);} catch {shownChoice=null;}
   cookieBanner.classList.remove('hidden');
-  try { sessionStorage.setItem(COOKIE_VISIT_SHOWN_KEY,'1'); } catch {}
+  try { sessionStorage.setItem(STATISTICS_VISIT_KEY,'1'); } catch {}
 }
 function hideCookieBanner(choice, noReminder = false) {
   if (!cookieBanner) return;
   try {
-    localStorage.setItem(COOKIE_CONSENT_KEY, choice);
-    localStorage.setItem(ACTIVITY_COOKIE_CONSENT_KEY, choice);
-    localStorage.setItem(PREVIOUS_COOKIE_CONSENT_KEY, choice);
-    if(noReminder)localStorage.setItem(COOKIE_NO_REMINDER_KEY,'1');
-    else localStorage.removeItem(COOKIE_NO_REMINDER_KEY);
+    if(!manualCookieChoice && localStorage.getItem(STATISTICS_CONSENT_KEY)!==shownChoice){
+      cookieBanner.classList.add('hidden');return;
+    }
+    writeStatisticsChoice(localStorage,choice,noReminder);
   } catch {
     /* sin almacenamiento disponible */
   }
@@ -370,13 +363,27 @@ function hideCookieBanner(choice, noReminder = false) {
 }
 if (cookieBanner) {
   try {
-    if (shouldPromptStatistics({choice:localStorage.getItem(COOKIE_CONSENT_KEY),noReminder:localStorage.getItem(COOKIE_NO_REMINDER_KEY)==='1',shownInVisit:sessionStorage.getItem(COOKIE_VISIT_SHOWN_KEY)==='1'||sessionStorage.getItem(OLD_VISIT_SHOWN_KEY)==='1'})) {
+    if (shouldPromptStatistics(statisticsPromptState(localStorage,sessionStorage))) {
       // Pequeña espera para no interrumpir el arranque de la app.
-      window.setTimeout(showCookieBanner, 900);
+      window.setTimeout(()=>{
+        try {if(shouldPromptStatistics(statisticsPromptState(localStorage,sessionStorage)))showCookieBanner();} catch {}
+      },900);
     }
   } catch {
     /* sin almacenamiento: no mostrar el aviso */
   }
+  // A choice in another tab closes an already-visible or scheduled banner
+  // on this tab. Never overwrite the new decision by prompting stale state.
+  window.addEventListener('storage',event=>{
+    if(event.key!==STATISTICS_CONSENT_KEY && event.key!==null)return;
+    try {
+      const state=statisticsPromptState(localStorage,sessionStorage);
+      if(state.choice!==null||state.noReminder){
+        sessionStorage.setItem(STATISTICS_VISIT_KEY,'1');
+        cookieBanner.classList.add('hidden');
+      }
+    } catch {}
+  });
   const cookieAccept = document.getElementById('cookie-accept');
   const cookieReject = document.getElementById('cookie-reject');
   const cookieNoReminder = document.getElementById('cookie-no-reminder');
@@ -389,7 +396,7 @@ if (cookieBanner) {
   if (cookieManage) {
     cookieManage.addEventListener('click', (e) => {
       e.preventDefault();
-      showCookieBanner();
+      showCookieBanner(true);
       cookieBanner.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       const first = cookieBanner.querySelector('button');
       if (first) first.focus();
@@ -397,6 +404,6 @@ if (cookieBanner) {
   }
 }
 
-// Inicializar después del banner y solo medir actividad con consentimiento v3.
+// Inicializar después del banner y solo medir actividad con consentimiento renovado v5.
 initActivityTracking();
 initLanguageUI();

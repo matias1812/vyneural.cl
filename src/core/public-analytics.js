@@ -33,7 +33,7 @@ export function safePublicReferrer(referrer, base) {
   } catch { return false; }
 }
 export function hasCurrentAnalyticsConsent(storage) {
-  return hasStatisticsConsent(storage,'current');
+  return hasStatisticsConsent(storage);
 }
 export function filterPublicAnalytics(event, { storage, base, referrer }) {
   if (!hasCurrentAnalyticsConsent(storage) || !safePublicReferrer(referrer, base)) return null;

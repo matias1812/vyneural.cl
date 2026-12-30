@@ -39,7 +39,7 @@ with sync_playwright() as p:
     assert not s
     page.get_by_role('button',name='Solo lo esencial en esta visita').click()
     assert not s
-    assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v4')")=='rejected'
+    assert page.evaluate("localStorage.getItem('vyneural-cookie-consent-v5')")=='rejected'
     ctx.close()
     ctx,page,s=open_page(values={'vyneural-cookie-consent-v3':'accepted'})
     assert page.locator('#cookie-banner').is_visible() and not s
@@ -55,11 +55,11 @@ with sync_playwright() as p:
     ctx,page,s=open_page(values={'vyneural-cookie-consent-v3':'rejected','vyneural-cookie-no-reminder-v3':'1'})
     assert not page.locator('#cookie-banner').is_visible() and not s
     ctx.close()
-    ctx,page,s=open_page('/cuenta.html',{'vyneural-cookie-consent-v4':'accepted','vyneural-cookie-consent-v3':'accepted'})
+    ctx,page,s=open_page('/cuenta.html',{'vyneural-cookie-consent-v5':'accepted','vyneural-cookie-consent-v3':'accepted'})
     assert not s,s
     ctx.close()
-    ctx,page,s=open_page('/index.html',{'vyneural-cookie-consent-v4':'accepted','vyneural-cookie-consent-v3':'accepted'})
+    ctx,page,s=open_page('/index.html',{'vyneural-cookie-consent-v5':'accepted','vyneural-cookie-consent-v3':'accepted'})
     assert len(s)==2,s
     ctx.close();browser.close()
 server.shutdown()
-print('Browser: fresh refusal, v3-to-v4 re-consent, current opt-in, revocation, durable refusal, private page and single home injection passed.')
+print('Browser: fresh refusal, v3-to-v5 re-consent, current opt-in, revocation, durable refusal, private page and single home injection passed.')

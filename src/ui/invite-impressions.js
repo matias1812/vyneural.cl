@@ -130,7 +130,7 @@ export function wireInviteImpressions(placements) {
   window.addEventListener('resize', schedule, { passive: true });
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', event => {
-    if (event.key === null || event.key === 'vyneural-cookie-consent-v4' || event.key === 'vyneural-cookie-consent-v3') refresh();
+    if (event.key === null || event.key === 'vyneural-cookie-consent-v5' || event.key === 'vyneural-cookie-consent-v3') refresh();
   });
   refresh();
   return { refresh };

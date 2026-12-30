@@ -61,7 +61,7 @@ with sync_playwright() as p:
         script = f"""
         localStorage.setItem('vyneural-cookie-consent-v2',{json.dumps(initial)});
         localStorage.setItem('vyneural-cookie-consent-v3',{json.dumps(initial)});
-        localStorage.setItem('vyneural-cookie-consent-v4',{json.dumps(initial)});
+        localStorage.setItem('vyneural-cookie-consent-v5',{json.dumps(initial)});
         localStorage.setItem('vyneural-cookie-no-reminder-v3','1');
         localStorage.setItem('vyneural-welcome-premium-v1','1');
         localStorage.setItem('ob-quickstart-v1','true');

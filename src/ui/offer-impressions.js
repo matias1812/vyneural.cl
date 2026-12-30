@@ -99,7 +99,7 @@ export function watchVisibleOffer(elements, onVisible) {
   window.addEventListener('resize', schedule, { ...options, passive: true });
   window.addEventListener('pageshow', refresh, options);
   window.addEventListener('storage', event => {
-    if (event.key === null || event.key === 'vyneural-cookie-consent-v2' || event.key === 'vyneural-cookie-consent-v3' || event.key === 'vyneural-cookie-consent-v4') refresh();
+    if (event.key === null || event.key === 'vyneural-cookie-consent-v2' || event.key === 'vyneural-cookie-consent-v3' || event.key === 'vyneural-cookie-consent-v5') refresh();
   }, options);
   refresh();
   return dispose;
