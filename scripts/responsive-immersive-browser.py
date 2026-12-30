@@ -399,9 +399,10 @@ with sync_playwright() as p:
     assert not any(x['command'] in ('PAUSE_BACKGROUND_AUDIO','STOP_BACKGROUND_AUDIO') for x in commands),commands
     # Re-enter in the rotated regular layout. Scroll the real control into
     # the unobstructed center between the sticky header and bottom toolbar.
-    page.locator('#fullscreen-btn').evaluate("(el)=>el.scrollIntoView({block:'center'})")
+    scroll_control(page,'#fullscreen-btn').click()
+    page.wait_for_function("document.body.classList.contains('immersive')")
     wait_for_stable_hit(page,'#fullscreen-btn')
-    page.locator('#fullscreen-btn').click(); page.locator('#fullscreen-btn').click()
+    page.locator('#fullscreen-btn').click()
     page.wait_for_function("!document.body.classList.contains('immersive')")
     assert page.evaluate("window.__testCommands.filter(x=>x.command==='SET_FULLSCREEN').map(x=>x.payload.enabled)")==[True,True,False]
     assert page.evaluate('window.__vyneural.state().playing')
