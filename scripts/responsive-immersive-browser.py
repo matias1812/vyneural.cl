@@ -397,26 +397,32 @@ with sync_playwright() as p:
     assert not any(x['command']=='SET_ORIENTATION' for x in commands),commands
     assert len([x for x in commands if x['command']=='START_BACKGROUND_AUDIO'])==1,commands
     assert not any(x['command'] in ('PAUSE_BACKGROUND_AUDIO','STOP_BACKGROUND_AUDIO') for x in commands),commands
-    # Re-enter in the rotated regular layout. Reflow after restoring the
-    # hidden panels/canvas can move the player ~304px in the document even
-    # after body.immersive is removed. Wait for the actual document geometry
-    # to settle before the normal scroll; do not force the button.
-    page.evaluate("window.__testRestoredLayout={last:null,since:performance.now()}")
-    page.wait_for_function("""()=>{
-      const r=document.querySelector('#fullscreen-btn').getBoundingClientRect(),
-        now=performance.now(), value=[r.y+scrollY,r.width,r.height,document.documentElement.scrollHeight],
-        s=window.__testRestoredLayout;
-      if(!s.last||value.some((v,i)=>Math.abs(v-s.last[i])>.5))s.since=now;
-      s.last=value;
-      return now-s.since>=1000;
-    }""",polling=100,timeout=20000)
-    scroll_control(page,'#fullscreen-btn').click()
+    # The product must restore the player without a test-side scroll. The
+    # lazy upstream catalog shrinks on landscape after its first paint;
+    # observe the real hit again after layout and click the measured point.
+    wait_for_stable_hit(page,'#fullscreen-btn')
+    page.wait_for_timeout(900)
+    wait_for_stable_hit(page,'#fullscreen-btn')
+    target=box(page,'#fullscreen-btn')
+    print('Native return geometry:',page.evaluate("({scrollY,docH:document.documentElement.scrollHeight,y:document.querySelector('#fullscreen-btn').getBoundingClientRect().y})"),flush=True)
+    page.mouse.click(target['x']+target['width']/2,target['y']+target['height']/2)
     page.wait_for_function("document.body.classList.contains('immersive')")
     wait_for_stable_hit(page,'#fullscreen-btn')
     page.locator('#fullscreen-btn').click()
     page.wait_for_function("!document.body.classList.contains('immersive')")
+    wait_for_stable_hit(page,'#fullscreen-btn')
+    # Deliberate scroll during the return window cancels anchoring; no
+    # later snap-back to the player while the user explores the catalog.
+    page.mouse.move(420,160)
+    page.mouse.wheel(0,-8000)
+    page.wait_for_function('scrollY<100',timeout=10000)
+    page.wait_for_timeout(1200)
+    assert page.evaluate('scrollY<100'),page.evaluate('scrollY')
     assert page.evaluate("window.__testCommands.filter(x=>x.command==='SET_FULLSCREEN').map(x=>x.payload.enabled)")==[True,True,False]
     assert page.evaluate('window.__vyneural.state().playing')
+    assert page.evaluate("window.__testCommands.filter(x=>x.command==='START_BACKGROUND_AUDIO').length")==1
+    assert not page.evaluate("window.__testCommands.some(x=>['PAUSE_BACKGROUND_AUDIO','STOP_BACKGROUND_AUDIO','SET_ORIENTATION'].includes(x.command))")
+    print('Native exit restores reachable player; real hit re-entry succeeds; user wheel cancels return anchor, audio untouched',flush=True)
     assert not errs,errs
     ctx.close()
     b.close()

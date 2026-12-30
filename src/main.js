@@ -81,6 +81,7 @@ import { wireAccountInvites } from './ui/account-invite.js';
 import { wireAppReview } from './ui/app-review.js';
 import './ui/app-review.css';
 import { nativeUpdatePromptLanguage } from './core/native-update-gate.js';
+import { keepNativePlayerReachable } from './platform/native-player-return.js';
 import { getLanguage as getUpdateLanguage } from './core/language.js';
 import { wireSessionJam } from './ui/session-jam.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
@@ -3101,6 +3102,7 @@ const browserFullscreen = () => document.fullscreenElement || document.webkitFul
 let immersiveMode = null;
 let fullscreenEpoch = 0;
 let fullscreenRestoreTimer = 0;
+let cancelNativePlayerReturn = null;
 
 function showImmersive(on) {
   document.body.classList.toggle('immersive', on);
@@ -3129,11 +3131,18 @@ async function exitImmersive({ nativeBack = false } = {}) {
   if (before === 'native' && !nativeBack) {
     nativeBridge.setFullscreen?.({ enabled: false });
   }
+  if (before === 'native') {
+    cancelNativePlayerReturn?.();
+    cancelNativePlayerReturn = keepNativePlayerReachable(fullscreenBtn,
+      () => !immersiveMode && !immersionOverlay());
+  }
   await exitBrowserFullscreen();
 }
 
 async function enterImmersive() {
   if (immersiveMode) return;
+  cancelNativePlayerReturn?.();
+  cancelNativePlayerReturn = null;
   const epoch = ++fullscreenEpoch;
   // Native owns system bars; presentation remains under CSS.
   if (nativeBridge.present && typeof nativeBridge.setFullscreen === 'function') {
