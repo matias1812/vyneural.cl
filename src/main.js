@@ -333,6 +333,12 @@ function nativeServiceRunning() {
   const d = parseBridgeResponse(b.getAudioState());
   return !!(d && d.serviceRunning);
 }
+function nativeFixedToneSession() {
+  const b = nativeAudio();
+  if (!b || typeof b.getAudioState !== 'function') return false;
+  const d = parseBridgeResponse(b.getAudioState());
+  return Boolean(d?.serviceRunning && isFixedTone(d.base, d.beat));
+}
 function syncNativeAudioRetune() {
   const b = nativeAudio();
   if (!b) return;
@@ -347,6 +353,8 @@ function syncNativeAudioRetune() {
     const nb = nativeAudio();
     if (!nb) return;
     const p = currentParams();
+    if (isFixedTone(p.base, p.beat) && (!fixedToneAuthorized || premiumCheckPending || !getAccessToken())) return;
+    if (premiumCheckPending && nativeFixedToneSession()) return;
     if (nb.retuneBackgroundAudio) nb.retuneBackgroundAudio({ base: p.base, beat: p.beat, wave: p.wave });
   });
 }
@@ -396,7 +404,10 @@ function syncUiWithNativeSession() {
   const b = nativeAudio();
   if (!b || typeof b.getAudioState !== 'function') return false;
   const data = parseBridgeResponse(b.getAudioState());
-  if (!data || !data.serviceRunning || data.playbackState !== 'playing') return false;
+  if (!data || !data.serviceRunning) return false;
+  const fixed = isFixedTone(data.base, data.beat);
+  if (fixed && (!fixedToneAuthorized || premiumCheckPending || !getAccessToken())) return false;
+  if (data.playbackState !== 'playing' && !(fixed && data.playbackState === 'paused')) return false;
   // Alinear la UI a la sesión REAL (frecuencias, onda, volumen).
   const base = typeof data.base === 'number' && data.base > 0 ? data.base : null;
   const beat = Number.isFinite(data.beat) && data.beat >= 0 ? data.beat : null;
@@ -422,7 +433,7 @@ function syncUiWithNativeSession() {
     volume.value = String(vol);
     if (volumeLabel) volumeLabel.textContent = `${Math.round(vol * 100)}%`;
   }
-  if (playing) return true;
+  if (playing || (fixed && data.playbackState === 'paused')) return true;
   // Marcar la sesión como ACTIVA sin re-arrancar el servicio nativo: solo la
   // UI y el visualizador web (mudo). El estado real lo sigue poseyendo el SO.
   playing = true;
@@ -793,6 +804,7 @@ let fixedTonePrevious = null;
 let selectionRevision = 0;
 let premiumAuthRevision = 0;
 let premiumCheckPending = true;
+let fixedToneAuthorized = false;
 const needsPremiumState = (state) => Boolean(state && (state.custom || state.premiumOnly));
 let activeSnapshot = null;
 let snapshotOrigin = null;
@@ -1131,10 +1143,11 @@ function requestStateSelection(state) {
     if (auth && typeof auth.open === 'function') auth.open('login');
     return false;
   }
-  return isPremiumUser().then((premium) => {
+  return isPremiumUser({ requireVerified: Boolean(state.fixedTone) }).then((premium) => {
     if (revision !== selectionRevision || authRevision !== premiumAuthRevision || !getAccessToken()) return false;
     if (premium) {
       premiumCheckPending = false;
+      if (state.fixedTone) fixedToneAuthorized = true;
       selectState(state);
       return true;
     }
@@ -1361,6 +1374,14 @@ function start({ resume = false, source = 'ui-play' } = {}) {
   // sesión nueva mientras se verifica. El gesto de play continúa siendo
   // sincrónico (WebAudio/iOS); nunca se arranca audio desde el callback.
   // Si el SO ya posee una sesión nativa, no romper su resincronización.
+  // A running or paused native fixed tone is not proof of entitlement.
+  // Block new START/RESUME until this account's gate resolves.
+  if ((selected.fixedTone || nativeFixedToneSession()) &&
+      (!fixedToneAuthorized || premiumCheckPending || !getAccessToken())) {
+    if (!premiumCheckPending) resetIfNotEligible(false);
+    showToast('Comprobando tu acceso Premium. Intenta reproducir en un momento.');
+    return false;
+  }
   if (premiumCheckPending && needsPremiumState(selected) && !nativeServiceRunning()) {
     showToast('Comprobando tu acceso Premium. Intenta reproducir en un momento.');
     return false;
@@ -1586,11 +1607,13 @@ function stop(withSummary) {
 // (nunca castiga a quien ya pagó por una caída pasajera) — acá solo se
 // corta si el backend confirma explícitamente que ya no es premium.
 setInterval(async () => {
-  if (!playing) return;
-  if (!(selected.custom || selected.premiumOnly)) return;
+  const fixedNative = nativeFixedToneSession();
+  if (!playing && !fixedNative) return;
+  if (!(selected.custom || selected.premiumOnly) && !fixedNative) return;
   const authRevision = premiumAuthRevision;
-  const premium = await isPremiumUser();
-  if (authRevision !== premiumAuthRevision || premium || !needsPremiumState(selected)) return;
+  const premium = await isPremiumUser({requireVerified: Boolean(selected.fixedTone || fixedNative)});
+  if (authRevision !== premiumAuthRevision || premium ||
+      (!needsPremiumState(selected) && !nativeFixedToneSession())) return;
   showToast('⚠️ Tu Premium terminó: la sesión se detuvo.');
   // Mismo reductor que el resto del gating (ver resetIfNotEligible): detiene,
   // vuelve al preset gratis Y limpia una rutina en curso. Antes esto se
@@ -2733,6 +2756,12 @@ loadSavedFrequencies();
 // su propio toast, y showToast reusa un único nodo (el segundo pisaría al
 // primero), así que desde ahí se silencia este aviso.
 function resetIfNotEligible(isPremium, { announceSeq = true } = {}) {
+  if (!isPremium) {
+    fixedToneAuthorized = false;
+    // On logout/expiry the native service may still hold 3737 while paused
+    // or while this newly opened WebView still shows another preset.
+    if (nativeFixedToneSession() && !(playing && needsPremiumState(selected))) syncNativeAudioStop();
+  }
   if ((selected.custom || selected.premiumOnly) && !isPremium) {
     if (playing) stop(false);
     const hadSeq = Boolean(seq);
@@ -2754,9 +2783,11 @@ function resetIfNotEligible(isPremium, { announceSeq = true } = {}) {
 async function verifyPremiumSession() {
   const revision = premiumAuthRevision;
   premiumCheckPending = true;
-  const premium = await isPremiumUser();
+  const checkFixed = Boolean(selected.fixedTone || nativeFixedToneSession());
+  const premium = await isPremiumUser({ requireVerified: checkFixed });
   if (revision !== premiumAuthRevision) return false;
   premiumCheckPending = false;
+  fixedToneAuthorized = checkFixed && premium && Boolean(getAccessToken());
   resetIfNotEligible(premium);
   return premium;
 }
@@ -2764,6 +2795,9 @@ document.addEventListener('vyneural:auth', async (e) => {
   if (e.detail && e.detail.type === 'login') {
     premiumAuthRevision++;
     selectionRevision++;
+    // An account transition invalidates a previously authorized fixed tone.
+    fixedToneAuthorized = false;
+    if (selected.fixedTone || nativeFixedToneSession()) resetIfNotEligible(false);
     // El cache de isPremiumUser (TTL 30s) puede seguir teniendo el resultado
     // de la sesión/cuenta anterior — invalidar y forzar un fetch fresco
     // antes de decidir si el preset en pantalla sigue siendo válido.
@@ -5574,7 +5608,9 @@ restoreSession(savedSession);
 if (isFinite(deepFreq) && deepFreq > 0 && deepAmbient.length) {
   ambientTypes = new Set(deepAmbient);
 }
-selectState(initial);
+// Do not send a native RETUNE or change the volume before checking
+// entitlement for a fixed tone already held by the service.
+selectState(initial, { restoreNative: nativeFixedToneSession() });
 // Portada/ritmo/onda del deep link de alarma — DESPUÉS de selectState(): si
 // `selected` no era ya Personalizado, entrar a él por primera vez en este
 // arranque resetea `carrier` a 'personalizado' (ver la declaración de
@@ -5904,7 +5940,15 @@ if (deepAutostart && isFinite(deepFreq) && deepFreq > 0 && !playing) {
 // sigue sonando, la UI se alinea (nunca inventa estado ni re-arranca la
 // sesión). Se omite con autostart (start() configura la sesión de la alarma).
 if (!deepAutostart) {
-  syncUiWithNativeSession();
+  if (nativeFixedToneSession()) {
+    if (!getAccessToken()) resetIfNotEligible(false);
+    else {
+      const restoreRevision = premiumAuthRevision;
+      initialPremium.then((premium) => {
+        if (premium && restoreRevision === premiumAuthRevision && nativeFixedToneSession()) syncUiWithNativeSession();
+      });
+    }
+  } else syncUiWithNativeSession();
 }
 
 // Solo para el arranque: un cold start de Render (20-50s) hacía que el

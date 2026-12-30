@@ -21,7 +21,7 @@ let cache = null; // { value, at, token }
 let cacheGeneration = 0;
 const CACHE_TTL_MS = 30000;
 
-export async function isPremiumUser() {
+export async function isPremiumUser({ requireVerified = false } = {}) {
   const token = getAccessToken();
   if (!token) return false;
   const generation = cacheGeneration;
@@ -33,16 +33,19 @@ export async function isPremiumUser() {
     if (!stillCurrent()) return false;
     // El cliente API puede haber renovado el token. Resolver con el token
     // vigente en vez de cachear un resultado ligado al anterior.
-    if (getAccessToken() !== token) return isPremiumUser();
+    if (getAccessToken() !== token) return isPremiumUser({ requireVerified });
     const value = !!(status && status.is_premium);
     cache = { value, at: Date.now(), token };
     return value;
   } catch (_) {
     if (!stillCurrent()) return false;
-    if (getAccessToken() !== token) return isPremiumUser();
+    if (getAccessToken() !== token) return isPremiumUser({ requireVerified });
     // Sin conexión o el backend no respondió: mantener la tolerancia de
     // acceso existente de ESTA sesión ante errores de red.
-    return true;
+    // 3737 requires evidence from this exact token. The existing network
+    // tolerance remains unchanged for ordinary callers and a verified
+    // positive cache can preserve ongoing same-account playback.
+    return requireVerified ? Boolean(cache?.token === token && cache.value) : true;
   }
 }
 

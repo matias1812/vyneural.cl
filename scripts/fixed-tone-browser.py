@@ -23,7 +23,7 @@ with sync_playwright() as p:
         headless=True, args=["--no-sandbox", "--mute-audio", "--allow-file-access-from-files", "--disable-dev-shm-usage",
             "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"])
 
-    def open_page(kind, path="", native=False):
+    def open_page(kind, path="", native=False, native_initial=None):
         ctx = browser.new_context(locale="es-CL",viewport={"width": 1280,"height": 900}, service_workers="block",
             reduced_motion="reduce")
         saved = []
@@ -67,12 +67,12 @@ with sync_playwright() as p:
             init += f"localStorage.setItem('vyneural_access_token',{json.dumps(token)});"
         init += """window.__testOsc=[]; const orig=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const x=orig.call(this);window.__testOsc.push(x);return x;};window.__testCompressors=[];const mk=AudioContext.prototype.createDynamicsCompressor;AudioContext.prototype.createDynamicsCompressor=function(){const x=mk.call(this);window.__testCompressors.push(x);return x;};"""
         if native:
-            init += """window.__nativeCommands=[];let state={serviceRunning:false,playbackState:'stopped',base:210,beat:6,volume:0.6};
-            window.AndroidBridgeNative={getVersion:()=> 'test',getPlatformInfo:()=>JSON.stringify({platform:'android'}),getNativeAuth:()=>JSON.stringify({access_token:TOKEN,refresh_token:'fixture'}),postMessage:raw=>{
+            init += """window.__nativeCommands=[];let state=INITIAL_STATE;window.__nativeFixtureState=()=>state;
+            window.AndroidBridgeNative={getVersion:()=> 'test',getPlatformInfo:()=>JSON.stringify({platform:'android'}),getNativeAuth:()=>JSON.stringify(NATIVE_AUTH),postMessage:raw=>{
               const m=JSON.parse(raw),a=m.payload||{};window.__nativeCommands.push(m);
               if(m.command==='API_REQUEST'){
-                const data=a.path.includes('/payments/status')?{is_premium:true}:a.path.includes('/auth/me')?{id:'fixture',email:'fixture@example.invalid',display_name:'Fixture',email_verified:true}:[];
-                queueMicrotask(()=>window.__vyneuralApiResponse(a.id,JSON.stringify({status:200,body:JSON.stringify(data)})));return JSON.stringify({status:'ACCEPTED'});
+                const data=a.path.includes('/payments/status')?{is_premium:PREMIUM}:a.path.includes('/auth/me')?{id:'fixture',email:'fixture@example.invalid',display_name:'Fixture',email_verified:true}:[];
+                queueMicrotask(()=>window.__vyneuralApiResponse(a.id,JSON.stringify({status:a.path.includes('/payments/status')&&OFFLINE?503:200,body:JSON.stringify(data)})));return JSON.stringify({status:'ACCEPTED'});
               }
               if(m.command==='GET_AUDIO_STATE')return JSON.stringify({status:'OK',data:state});
               if(m.command==='START_BACKGROUND_AUDIO'){state={...state,...a,volume:a.level,serviceRunning:true,playbackState:'playing'};}
@@ -82,7 +82,7 @@ with sync_playwright() as p:
               if(m.command==='RESUME_BACKGROUND_AUDIO')state.playbackState='playing';
               if(m.command==='STOP_BACKGROUND_AUDIO'){state.serviceRunning=false;state.playbackState='stopped';}
               return JSON.stringify({status:'OK',data:{}});
-            }};""".replace('TOKEN',json.dumps(token))
+            }};""".replace('NATIVE_AUTH',json.dumps({"access_token":token,"refresh_token":"fixture"} if kind!="guest" else {})).replace('PREMIUM',json.dumps(kind=="premium")).replace('OFFLINE',json.dumps(kind=="offline")).replace('INITIAL_STATE',json.dumps(native_initial or {"serviceRunning":False,"playbackState":"stopped","base":210,"beat":6,"volume":0.6}))
         ctx.add_init_script(init)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -185,4 +185,23 @@ with sync_playwright() as p:
     assert page.evaluate('window.__vyneural.state().volume')==.6  # unchanged user volume restored
     assert not errors,errors
     print('Native raw file bridge: exact 3737/0/sine retune, pause/resume no duplicated start, ordinary preset restored',flush=True)
-    ctx.close();browser.close()
+    ctx.close()
+    # Real re-entry path from a native service snapshot, not a JS select hack.
+    for kind in ('guest','free','offline','premium'):
+        for playback in ('playing','paused'):
+            ctx,page,_,errors=open_page(kind,native=True,native_initial={
+                "serviceRunning":True,"playbackState":playback,"base":3737,"beat":0,"wave":"sine","volume":0.2})
+            if kind=='premium':
+                page.wait_for_function("window.__vyneural.state().base===3737")
+                assert page.evaluate("window.__vyneural.state().playing") == (playback=='playing')
+                assert page.evaluate("window.__nativeFixtureState().serviceRunning")
+                assert page.evaluate("window.__vyneural.state().volume")==.2
+                # Public expiry handler clears the actual token and emits logout.
+                page.evaluate("window.__vyneuralAuth.expireSession()")
+            page.wait_for_function("!window.__nativeFixtureState().serviceRunning&&window.__vyneural.state().base!==3737&&!window.__vyneural.state().playing")
+            assert page.evaluate("window.__nativeCommands.some(m=>m.command==='STOP_BACKGROUND_AUDIO')")
+            assert page.evaluate("!window.__nativeCommands.some(m=>['START_BACKGROUND_AUDIO','RESUME_BACKGROUND_AUDIO'].includes(m.command))")
+            assert not errors,errors
+            ctx.close()
+    print('Native active/paused 3737 restore: guest/free/unverified network failure stopped, Premium same-account restored; expiry stops both active and paused',flush=True)
+    browser.close()
