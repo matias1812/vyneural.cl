@@ -221,14 +221,17 @@ def configure_play(page):
     scroll_control(page,'#settings-toggle').click()
     scroll_control(page,'#play-btn').click()
     page.wait_for_function('window.__vyneural.state().playing && document.querySelector("#breathing-guide").dataset.running==="true"')
-    state=page.evaluate('window.__vyneural.state()')
+    state=page.evaluate('({...window.__vyneural.state(), observedAt:Date.now()})')
     assert state['timeLeft']>870
     return state
 
 def check_same_session(page,initial, start_wall, t0, prior):
-    s=page.evaluate('window.__vyneural.state()')
+    s=page.evaluate('({...window.__vyneural.state(), observedAt:Date.now()})')
     assert s['playing'] and s['state']==initial['state'] and s['base']==initial['base'] and s['beat']==initial['beat']
-    assert s['timeLeft']<=prior and s['timeLeft']>810,(prior,s)
+    # The real 15-minute countdown must match wall elapsed, regardless of
+    # software WebGL/CI speed. Retain monotonicity and non-expiry assertions.
+    expected=initial['timeLeft']-(s['observedAt']-initial['observedAt'])/1000
+    assert 0<s['timeLeft']<=prior and abs(s['timeLeft']-expected)<=2,(prior,s,expected)
     assert page.evaluate('window.__sessionLog.startWall')==start_wall
     assert page.evaluate('window.__audioProbe().ctx.currentTime')>=t0
     assert page.locator('#breathing-guide').get_attribute('data-running')=='true'
