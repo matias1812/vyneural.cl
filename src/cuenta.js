@@ -44,6 +44,7 @@ import { EMAIL_RE, validatePasswordStrength, errorDetail } from './ui/auth.js';
 import './marketing.css';
 import { marketingConsentPresentation } from './marketing-ui.js';
 import { wireAccountSections } from './ui/account-sections.js';
+import { wireFriendsProfile } from './ui/friends-profile.js';
 import { LAST_SESSION_KEY, normalizeSnapshot, snapshotFromFrequency, snapshotHref, snapshotDuration } from './core/session-snapshot.js';
 import { translatedBreathingLabel as breathingLabel } from './core/breathing-language.js';
 import { tr } from './core/language.js';
@@ -2030,6 +2031,7 @@ function wireDeleteAccount() {
 function init() {
   renderGate({ retryOnBoot: true });
   wireAccountSections();
+  wireFriendsProfile();
 
   const recoverLogin = $('cuenta-recover-login');
   if (recoverLogin) {

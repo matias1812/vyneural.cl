@@ -1,0 +1,46 @@
+/* Extends the existing account and Jam visual identity, no navigation changes. */
+.friends-card { display: grid; gap: .85rem; min-width: 0; }
+.friends-card [hidden], .session-action-dialog [data-friend-invite][hidden] { display: none !important; }
+.friends-card h3, .friends-card p { margin: 0; }
+.friends-card .friends-form { margin: 0; }
+.friends-card .friends-form-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.friends-card .friends-form-row button { flex: 1 1 10rem; min-height: 44px; }
+.friends-card details {
+  border: 1px solid rgba(167,139,250,.22); border-radius: 12px;
+  background: rgba(167,139,250,.045); padding: .65rem .8rem; min-width: 0;
+}
+.friends-card summary { cursor: pointer; font-weight: 650; min-height: 32px; }
+.friends-card [data-count] { color: var(--text-dim); margin-inline-start: .45rem; font-size: .82rem; font-weight: 400; }
+.friends-card ul { margin: .45rem 0 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.friends-card li { border-top: 1px solid rgba(167,139,250,.17); padding: .6rem 0; min-width: 0; }
+.friends-card li > span { overflow-wrap: anywhere; font-weight: 600; }
+.friends-card .friends-actions { margin-top: .4rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+.friends-card .friends-actions button { min-height: 40px; white-space: normal; }
+.friends-card [role=status], .friends-card [role=alert] { overflow-wrap: anywhere; }
+.friends-card [aria-busy=true] { cursor: progress; }
+.jam-friend-form { border-top: 1px solid rgba(167,139,250,.27); margin-top: .65rem; padding: .7rem 0 0; }
+.jam-friend-form select { width: 100%; min-width: 0; }
+
+.friend-handle-card {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .45rem .65rem;
+  margin: .7rem 0; padding: .8rem; border: 1px solid rgba(167,139,250,.35);
+  background: rgba(167,139,250,.08); border-radius: 12px;
+}
+.friend-handle-card[hidden] { display: none !important; }
+.friend-handle-card > span, .friend-handle-card > small { grid-column: 1/-1; color: var(--text-dim); }
+.friend-handle-card > strong { overflow-wrap: anywhere; align-self: center; }
+.friend-handle-card > button { min-height: 40px; }
+.jam-social-box { border: 1px solid rgba(167,139,250,.27); border-radius: 12px; padding: .7rem; margin: .6rem 0; background: rgba(167,139,250,.05); }
+.jam-social-box summary { cursor: pointer; font-weight: 650; padding-block: .25rem; }
+.jam-social-box .cuenta-form { margin: .6rem 0; }
+.jam-social-box .jam-friend-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.jam-social-box .jam-friend-actions button { min-height: 44px; flex: 1 1 7rem; }
+.session-action-dialog [data-own-handle] strong { overflow-wrap: anywhere; }
+.session-action-dialog [data-jam-copy] { margin-inline-start: .35rem; }
+
+.jam-dialog .session-dialog-head { position: sticky; z-index: 2; top: 0; background: #141829; }
+.jam-dialog form.cuenta-form { gap: .45rem; margin: .45rem 0; }
+.jam-dialog .cuenta-btn { min-height: 42px; padding-block: .55rem; }
+.jam-dialog .session-dialog-description { margin-block: .35rem; }
+.jam-add-friend { border-top: 1px solid rgba(167,139,250,.18); padding-top: .35rem; }
+.jam-add-friend summary { color: var(--text-dim); font-size: .88rem; }

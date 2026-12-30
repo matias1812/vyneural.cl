@@ -2,6 +2,10 @@ import { getAccessToken, request } from '../api/client.js';
 import { errorDetail } from './auth.js';
 import { openPremiumRequired } from './premium-gate.js';
 import { jamClockOffset, jamTimeline } from '../core/jam-transport.js';
+import { listFriends, sendFriendRequest, friendSubject } from '../api/friends.js';
+import { tr, onLanguageChange } from '../core/language.js';
+import { copyJamHandle } from './friend-clipboard.js';
+import './friends.css';
 
 const jams = '/api/v1/jams';
 
@@ -10,13 +14,14 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
   if (!button) return { active: () => false, toggle: () => {} };
 
   const dialog = document.createElement('dialog');
-  dialog.className = 'session-action-dialog';
+  dialog.className = 'session-action-dialog jam-dialog';
   dialog.setAttribute('aria-labelledby', 'session-jam-title');
   dialog.innerHTML = `
     <div class="session-dialog-head"><h2 id="session-jam-title">Jam</h2>
       <button type="button" aria-label="Cerrar" data-close>×</button></div>
     <p class="session-dialog-description" data-status role="status"></p>
-    <p data-own-handle hidden>Tu identificador: <strong></strong></p>
+    <p data-own-handle hidden><span data-id-label>Tu identificador:</span> <strong></strong>
+      <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" data-jam-copy>Copiar</button></p>
     <p class="auth-error hidden" role="alert"></p>
     <form class="cuenta-form" data-settings hidden>
       <label>Límite de participantes (incluido el anfitrión)
@@ -31,6 +36,26 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
       <label>Nombre y código<input name="handle" placeholder="matias torres#0000" maxlength="133" required autocapitalize="none" spellcheck="false"></label>
       <button class="cuenta-btn" type="submit">Invitar</button>
     </form>
+    <details class="jam-social-box" data-jam-social hidden open>
+      <summary data-friends-heading>Amigos</summary>
+      <form class="cuenta-form jam-friend-form" data-friend-invite hidden>
+        <label><span data-friend-select-label>Invitar amigo</span><select name="friend" required></select></label>
+        <div class="jam-friend-actions">
+          <button type="submit" class="cuenta-btn" data-invite-friend-label>Invitar</button>
+          <button type="button" class="cuenta-btn cuenta-btn-ghost" data-refresh-friends>Actualizar</button>
+        </div>
+      </form>
+      <details class="jam-add-friend" data-add-friend-details open><summary data-add-friend-heading>Agregar amigo</summary>
+      <form class="cuenta-form" data-add-friend>
+        <label><span data-add-friend-label>Agregar por nombre y código</span>
+          <input name="friendHandle" maxlength="133" required autocomplete="off" spellcheck="false" placeholder="Nombre#0000">
+        </label>
+        <button type="submit" class="cuenta-btn cuenta-btn-ghost" data-send-request>Enviar solicitud</button>
+      </form>
+      </details>
+      <p class="session-dialog-description" data-friends-hint>Las solicitudes se gestionan en Perfil. Solo puedes invitar desde la lista si aceptaron ser amigos.</p>
+      <p class="session-dialog-description" data-friends-status role="status"></p>
+    </details>
     <ul class="session-jam-list" data-guests aria-label="Invitados"></ul>
     <button type="button" class="cuenta-btn" data-play hidden>Reproducir Jam</button>
     <button type="button" class="cuenta-btn cuenta-btn-ghost" data-leave hidden>Desconectar este dispositivo</button>
@@ -38,6 +63,61 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
   document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
   const form = find('[data-invite]');
+  const social = find('[data-jam-social]');
+  const inviteFriend = find('[data-friend-invite]');
+  const addFriend = find('[data-add-friend]');
+  const friendSelect = inviteFriend.elements.friend;
+  const friendStatus = find('[data-friends-status]');
+  let friendChoices = [];
+  let lastFriendRoom = null;
+  let friendsLoaded = false;
+  let friendLoadRevision = 0;
+  function paintFriendChoices() {
+    const selected = friendSelect.value;
+    const placeholder = document.createElement('option');
+    placeholder.value = ''; placeholder.textContent = tr('Selecciona un amigo', 'Select a friend');
+    friendSelect.replaceChildren(placeholder);
+    for (const item of friendChoices) {
+      const option = document.createElement('option'); option.value = item.id; option.textContent = item.handle;
+      friendSelect.append(option);
+    }
+    if (friendChoices.some(item => item.id === selected)) friendSelect.value = selected;
+    inviteFriend.querySelector('[type=submit]').disabled = !friendChoices.length;
+  }
+  function paintFriendLanguage() {
+    const labels = {
+      '[data-id-label]': ['Tu identificador:', 'Your ID:'], '[data-jam-copy]': ['Copiar','Copy'],
+      '[data-friends-heading]': ['Amigos','Friends'], '[data-friend-select-label]': ['Invitar amigo','Invite friend'],
+      '[data-invite-friend-label]': ['Invitar','Invite'], '[data-refresh-friends]': ['Actualizar','Refresh'],
+      '[data-add-friend-heading]': ['Agregar amigo','Add friend'],
+      '[data-add-friend-label]': ['Agregar por nombre y código','Add by name and code'],
+      '[data-send-request]': ['Enviar solicitud','Send request'],
+      '[data-friends-hint]': ['Las solicitudes se gestionan en Perfil. Solo puedes invitar desde la lista si aceptaron ser amigos.',
+        'Manage requests in Profile. Only accepted friends appear in this list.'],
+    };
+    for (const [selector, texts] of Object.entries(labels)) find(selector).textContent = tr(...texts);
+    addFriend.elements.friendHandle.placeholder = tr('Nombre#0000', 'Name#0000');
+    paintFriendChoices();
+  }
+  async function refreshFriends() {
+    const subject = friendSubject(), current = ++friendLoadRevision;
+    if (!subject) return;
+    friendStatus.textContent = tr('Consultando amigos…','Loading friends…');
+    try {
+      const list = await listFriends(subject);
+      if (current !== friendLoadRevision || friendSubject() !== subject) return;
+      friendChoices = Array.isArray(list?.accepted) ? list.accepted : [];
+      friendsLoaded = true; paintFriendChoices();
+      friendStatus.textContent = friendChoices.length ? '' : tr('Todavía no tienes amigos aceptados.','You have no accepted friends yet.');
+    } catch {
+      if (current === friendLoadRevision && friendSubject() === subject) {
+        friendChoices = []; friendsLoaded = true; paintFriendChoices();
+        friendStatus.textContent = tr('No pudimos cargar amigos. Actualiza para reintentar.','Could not load friends. Refresh to retry.');
+      }
+    }
+  }
+  paintFriendLanguage();
+  onLanguageChange(paintFriendLanguage);
   const settings = find('[data-settings]');
   const capacity = settings.elements.capacity;
   const occupancy = find('[data-capacity]');
@@ -93,6 +173,15 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
       if (occupancy.textContent !== label) occupancy.textContent = label;
     }
     form.hidden = !state?.can_invite;
+    social.hidden = !friendSubject();
+    inviteFriend.hidden = !state?.can_invite;
+    const currentRoom = room?.id || null;
+    if (currentRoom !== lastFriendRoom) {
+      // Keep playback controls easy to reach, without preventing reopening.
+      find('[data-add-friend-details]').open = !currentRoom;
+      lastFriendRoom = currentRoom;
+    }
+    if (!social.hidden && dialog.open && !friendsLoaded && !friendLoadRevision) refreshFriends();
     play.hidden = !host;
     play.textContent = transportTarget() ? 'Pausar Jam' : 'Reproducir Jam';
     leave.hidden = !room;
@@ -291,6 +380,36 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
       await refresh();
     });
   };
+  find('[data-jam-copy]').onclick = async () => {
+    notify(await copyJamHandle(handle) ? tr('Identificador copiado.','ID copied.') : tr('No se pudo copiar.','Could not copy.'));
+  };
+  find('[data-refresh-friends]').onclick = () => refreshFriends();
+  addFriend.onsubmit = event => {
+    event.preventDefault();
+    const subject = friendSubject(), value = addFriend.elements.friendHandle.value.trim();
+    if (!/^[^#\r\n]{1,128}#[0-9]{4}$/.test(value)) {
+      friendStatus.textContent = tr('Escribe un nombre y código completos.','Enter a full name and code.'); return;
+    }
+    run(async current => {
+      await sendFriendRequest(value, subject);
+      if (current !== revision || friendSubject() !== subject) return;
+      addFriend.reset(); notify(tr('Solicitud enviada.','Request sent.'));
+      await refreshFriends();
+    });
+  };
+  inviteFriend.onsubmit = event => {
+    event.preventDefault();
+    const subject = friendSubject(), friendshipId = friendSelect.value, roomId = room?.id;
+    if (!subject || !friendshipId || !roomId || !state?.can_invite) return;
+    run(async current => {
+      const result = await request(jams + '/' + roomId + '/invite-friend', {
+        method: 'POST', body: { friendship_id: friendshipId }, expectedSubject: subject,
+      });
+      if (current !== revision || friendSubject() !== subject) return;
+      notify(tr('Invitación enviada a ','Invitation sent to ') + result.handle);
+      await refresh();
+    });
+  };
   function toggle() {
     if (!state?.is_host) {
       notify('El anfitrión controla la reproducción de la Jam.');
@@ -321,6 +440,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     if (!getAccessToken()) { window.__vyneuralAuth?.open('login'); return; }
     render();
     dialog.showModal();
+    refreshFriends();
     run(refresh);
   };
   document.addEventListener('vyneural:auth', () => {
@@ -331,6 +451,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
     canInvite = undefined;
     invitations = [];
     nextInboxCheck = 0;
+    friendLoadRevision++; friendChoices = []; friendsLoaded = false; paintFriendChoices(); addFriend.reset(); friendStatus.textContent = "";
     button.querySelector('small').textContent = 'En grupo';
     if (dialog.open) dialog.close();
     run(refresh, false);
