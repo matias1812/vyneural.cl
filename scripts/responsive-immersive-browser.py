@@ -397,8 +397,19 @@ with sync_playwright() as p:
     assert not any(x['command']=='SET_ORIENTATION' for x in commands),commands
     assert len([x for x in commands if x['command']=='START_BACKGROUND_AUDIO'])==1,commands
     assert not any(x['command'] in ('PAUSE_BACKGROUND_AUDIO','STOP_BACKGROUND_AUDIO') for x in commands),commands
-    # Re-enter in the rotated regular layout. Scroll the real control into
-    # the unobstructed center between the sticky header and bottom toolbar.
+    # Re-enter in the rotated regular layout. Reflow after restoring the
+    # hidden panels/canvas can move the player ~304px in the document even
+    # after body.immersive is removed. Wait for the actual document geometry
+    # to settle before the normal scroll; do not force the button.
+    page.evaluate("window.__testRestoredLayout={last:null,since:performance.now()}")
+    page.wait_for_function("""()=>{
+      const r=document.querySelector('#fullscreen-btn').getBoundingClientRect(),
+        now=performance.now(), value=[r.y+scrollY,r.width,r.height,document.documentElement.scrollHeight],
+        s=window.__testRestoredLayout;
+      if(!s.last||value.some((v,i)=>Math.abs(v-s.last[i])>.5))s.since=now;
+      s.last=value;
+      return now-s.since>=1000;
+    }""",polling=100,timeout=20000)
     scroll_control(page,'#fullscreen-btn').click()
     page.wait_for_function("document.body.classList.contains('immersive')")
     wait_for_stable_hit(page,'#fullscreen-btn')
