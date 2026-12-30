@@ -34,8 +34,8 @@ with sync_playwright() as p:
             else:r.continue_()
         ctx.route('**/*',route)
         init="localStorage.setItem('ob-quickstart-v1','true'); localStorage.setItem('vyneural-welcome-premium-v1','1');"
-        if accepted:init+="for (const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,'accepted');"
-        if suppress_banner:init+="sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');"
+        if accepted:init+="for (const v of [2,3,4,5]) localStorage.setItem('vyneural-cookie-consent-v'+v,'accepted');"
+        if suppress_banner:init+="sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');"
         if hidden:init+="Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});"
         if not observer:init+="delete window.IntersectionObserver;"
         if registered:init+=f"localStorage.setItem('vyneural_access_token',{json.dumps(token)});"
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         # Synthetic consent delivery tests the same event and storage contract
         # used by a different tab's privacy control. No synthetic backend data.
         page.evaluate("""status=>{
-            for (const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,status)
+            for (const v of [2,3,4,5]) localStorage.setItem('vyneural-cookie-consent-v'+v,status)
             document.dispatchEvent(new Event('vyneural:cookie-consent-changed'))
         }""",status)
     def reveal(page):

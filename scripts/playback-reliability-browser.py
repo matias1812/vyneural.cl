@@ -33,10 +33,10 @@ with sync_playwright() as p:
             elif not req.url.startswith(url):r.abort()
             else:r.continue_()
         ctx.route('**/*',route)
-        init="localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');"
+        init="localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');"
         if choice=='legacy':
             init+="for (const v of [2,3]) localStorage.setItem('vyneural-cookie-consent-v'+v,'accepted');"
-        else:init+=f"for (const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,{json.dumps(choice)});"
+        else:init+=f"for (const v of [2,3,4,5]) localStorage.setItem('vyneural-cookie-consent-v'+v,{json.dumps(choice)});"
         if registered:init+=f"localStorage.setItem('vyneural_access_token',{json.dumps(token)});"
         if mode=='unsupported':
             init+="delete window.AudioContext;delete window.webkitAudioContext;"
@@ -117,7 +117,7 @@ with sync_playwright() as p:
         ctx,page,events,errors=fresh(choice=choice,mode='unsupported')
         page.locator('#play-btn').click();page.wait_for_timeout(1500)
         assert not failed(events),events
-        if choice=='rejected':
+        if choice in ('rejected','legacy'):
             assert not events and page.evaluate("localStorage.getItem('vy-measure-device')") is None
         assert not errors,errors
         print(f'{choice}: no new failure signal; user sees existing unsupported notice',flush=True)

@@ -128,7 +128,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(450)
             assert not events
             page.evaluate("""() => {
-              for(const version of [2,3,4])localStorage.setItem('vyneural-cookie-consent-v'+version,'accepted');
+              for(const version of [2,3,4,5])localStorage.setItem('vyneural-cookie-consent-v'+version,'accepted');
               document.dispatchEvent(new CustomEvent('vyneural:cookie-consent-changed'));
             }""")
         if mode in ('accepted','later'):
@@ -187,7 +187,7 @@ with sync_playwright() as p:
             # Accept then revoke: already-recorded views aren't emitted again;
             # no fresh offer click metrics after rejection.
             page.evaluate("""() => {
-              for(const v of [2,3,4])localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
+              for(const v of [2,3,4,5])localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
               document.dispatchEvent(new CustomEvent('vyneural:cookie-consent-changed'));
             }""")
             n=len(events)

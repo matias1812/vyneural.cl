@@ -35,8 +35,8 @@ with sync_playwright() as p:
   ctx.route('**/*',route)
   js="""try{
     localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');
-    localStorage.setItem('vyneural-cookie-no-reminder-v3','1');sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');
-    for(const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
+    localStorage.setItem('vyneural-cookie-no-reminder-v3','1');sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');
+    for(const v of [2,3,4,5]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
   }catch{}"""
   if experienced:js+="localStorage.setItem('ob-history-v1',JSON.stringify([{id:'meditacion',name:'Meditación',band:'theta',min:1,seconds:60,ts:Date.now()-86400000}]));"
   if lang:js+=f"if(!localStorage.getItem('vyneural-ui-language-v1'))localStorage.setItem('vyneural-ui-language-v1',{json.dumps(lang)});"
@@ -48,7 +48,7 @@ with sync_playwright() as p:
      return JSON.stringify({status:'ACCEPTED'});}
     return JSON.stringify({status:'OK',data:{}});
   }};"""
-  if cookies:js+="for(const v of [2,3,4]) localStorage.removeItem('vyneural-cookie-consent-v'+v);localStorage.removeItem('vyneural-cookie-no-reminder-v3');sessionStorage.removeItem('vyneural-cookie-prompt-visit-v4');"
+  if cookies:js+="for(const v of [2,3,4,5]) localStorage.removeItem('vyneural-cookie-consent-v'+v);localStorage.removeItem('vyneural-cookie-no-reminder-v3');sessionStorage.removeItem('vyneural-cookie-prompt-visit-v5');"
   ctx.add_init_script(js)
   page=ctx.new_page()
   page.on('pageerror',lambda e:errors.append(str(e)))

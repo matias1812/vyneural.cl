@@ -59,8 +59,8 @@ with sync_playwright() as p:
       localStorage.setItem('ob-quickstart-v1','true');
       localStorage.setItem('vyneural-welcome-premium-v1','1');
       localStorage.setItem('vyneural-cookie-no-reminder-v3','1');
-      sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');
-      for(const v of [2,3,4]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
+      sessionStorage.setItem('vyneural-cookie-prompt-visit-v5','1');
+      for(const v of [2,3,4,5]) localStorage.setItem('vyneural-cookie-consent-v'+v,'rejected');
       if(!localStorage.getItem('vyneural-ui-language-v1')) localStorage.setItem('vyneural-ui-language-v1','es');
     """)
     page=ctx.new_page()
