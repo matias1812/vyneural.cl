@@ -35,8 +35,8 @@
     <meta name="twitter:image" content="https://www.vyneural.cl/og.png" />
 
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/vyneural-favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
 
     <script type="application/ld+json">
       {
@@ -49,23 +49,25 @@
         "isPartOf": { "@type": "WebSite", "name": "Vyneural", "url": "https://www.vyneural.cl/" }
       }
     </script>
-    <script type="module" src="./assets/rutina-CTBR32Qr.js"></script>
-    <link rel="modulepreload" href="./assets/client-phMsNx2l.js">
-    <link rel="modulepreload" href="./assets/auth-CnC5MWUM.js">
-    <link rel="modulepreload" href="./assets/marketing-DPaaUnh_.js">
-    <link rel="modulepreload" href="./assets/site-zplMA-vz.js">
-    <link rel="modulepreload" href="./assets/freq-cover-67ZOi4rl.js">
-    <link rel="modulepreload" href="./assets/alarms-DudC2RC2.js">
-    <link rel="modulepreload" href="./assets/apk-time-picker-CNexq8On.js">
-    <link rel="modulepreload" href="./assets/premium-gate-BLbWOVgG.js">
+    <script type="module" src="./assets/rutina-C2TUJLLA.js"></script>
+    <link rel="modulepreload" href="./assets/client-BqnjU3_8.js">
+    <link rel="modulepreload" href="./assets/auth-CwSpSy2n.js">
+    <link rel="modulepreload" href="./assets/marketing-mmcaP663.js">
+    <link rel="modulepreload" href="./assets/site-BlP7rBh3.js">
+    <link rel="modulepreload" href="./assets/apk-time-picker-B730hg41.js">
+    <link rel="modulepreload" href="./assets/freq-cover-BTzoMYwR.js">
+    <link rel="modulepreload" href="./assets/session-snapshot-i3b_lgwB.js">
+    <link rel="modulepreload" href="./assets/premium-gate-Dcf6nAwV.js">
     <link rel="modulepreload" href="./assets/celebrate-Ccnvwyzo.js">
-    <link rel="stylesheet" href="./assets/client-f5SCmrAN.css">
-    <link rel="stylesheet" href="./assets/premium-gate-CQ42YPik.css">
+    <link rel="stylesheet" href="./assets/client-BokywxU5.css">
+    <link rel="stylesheet" href="./assets/auth-C53ZFnpQ.css">
+    <link rel="stylesheet" href="./assets/premium-gate-VoZldH3V.css">
+    <link rel="stylesheet" href="./assets/rutina-D2hm_vW6.css">
   </head>
   <body>
     <header class="site-nav">
       <a class="site-brand" href="/">
-        <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
         Vyneural
       </a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
@@ -84,19 +86,17 @@
         <a href="/">Inicio</a><span class="sep">›</span><span aria-current="page">Tu rutina</span>
       </nav>
 
-      <header class="page-hero">
+      <header class="page-hero routine-page-hero">
         <span class="page-kicker">Tu rutina</span>
-        <h1>Tus rituales, en un solo lugar.</h1>
+        <h1>Organiza tu semana.</h1>
         <p class="page-lead">
-          Cada recordatorio que guardás en el generador aparece acá: a qué hora, en qué días se
-          repite, con qué frecuencia y cuándo es la próxima sesión. En la futura app de Android
-          estas alarmas las va a programar el reloj del sistema, con vibración y con la app
-          cerrada.
+          Planifica tus sesiones, consulta tus itinerarios por día y revisa tus próximos recordatorios.
         </p>
-        <a class="hero-cta" href="#rutina-reminder-form">＋ Agregar recordatorio</a>
+        <a class="hero-cta" href="#rutina-itineraries">Ver itinerarios</a>
+        <a class="hero-cta hero-cta-ghost" href="#rutina-reminder-form">＋ Agregar recordatorio</a>
       </header>
 
-      <div class="page-body">
+      <div class="page-body routine-page-body">
         <!-- Sin sesión: la rutina entera es de cuenta (itinerarios en la nube +
              recordatorios). Se oculta rutina-content y se muestra este gate en
              su lugar — ver updateAuthGate() en rutina.js. -->
@@ -104,8 +104,8 @@
           <p class="rm-emoji" aria-hidden="true">🔒</p>
           <h3>Iniciá sesión para ver tu rutina</h3>
           <p>
-            Tus recordatorios e itinerarios viven en tu cuenta, así los ves igual en la web y,
-            más adelante, en la app de Android. Crear una cuenta es gratis y toma un minuto.
+            Tus recordatorios e itinerarios se sincronizan con tu cuenta en la web y en la app de Android.
+            Crear una cuenta es gratis y toma un minuto.
           </p>
           <button type="button" class="hero-cta" id="rutina-auth-gate-login">Iniciar sesión / Crear cuenta</button>
         </div>
@@ -119,6 +119,33 @@
           <div id="rutina-daily"></div>
         </div>
 
+        <div class="page-card" id="rutina-itineraries">
+          <div class="rutina-head">
+            <h2>🧭 Mis itinerarios</h2>
+            <span class="roadmap-status rs-live" id="rutina-it-count">0</span>
+            <button type="button" class="cuenta-btn" id="itinerary-open-btn">＋ Crear itinerario</button>
+          </div>
+          <p class="rutina-hint">
+            Elige un día para ver o planificar sus sesiones. Puedes iniciar la secuencia completa,
+            editar los horarios y cambiar el orden de los pasos.
+          </p>
+          <p class="rutina-hint hidden" id="rutina-it-sync"></p>
+          <div class="itinerary-attach-banner hidden" id="itinerary-attach-banner">
+            <strong id="itinerary-attach-name"></strong>
+            <p>Elige un día y añade esta sesión al itinerario, o crea uno nuevo.</p>
+            <button type="button" class="cuenta-btn cuenta-btn-ghost" id="itinerary-attach-clear">Quitar selección</button>
+          </div>
+
+          <ul class="rutina-list" id="rutina-it-list"></ul>
+
+          <div class="rutina-empty" id="rutina-it-empty">
+            <p class="rm-emoji" aria-hidden="true">🗺️</p>
+            <p><strong>Todavía no tenés itinerarios.</strong></p>
+            <p>Crea tu primer itinerario eligiendo un día y añadiendo tus sesiones.</p>
+          </div>
+
+        </div>
+
         <div class="page-card">
           <div class="rutina-head">
             <h2>Próximas sesiones</h2>
@@ -126,11 +153,10 @@
           </div>
           <p class="rutina-hint">Tu horario completo: recordatorios de este dispositivo y las próximas sesiones de tus itinerarios, en orden.</p>
 
-          <!-- Web/PWA: la repetición semanal con alarma real (AlarmManager) llega
-               con la futura app de Android; los itinerarios sí funcionan acá vía push. -->
+          <!-- En Android, las alarmas locales usan el reloj del sistema. -->
           <div class="page-card hidden" id="rutina-apk-gate">
             <p class="rm-emoji" aria-hidden="true">📲</p>
-            <h3>Repetición con alarma real: llega con la futura app de Android</h3>
+            <h3>Alarmas del sistema en Android</h3>
             <p>
               Un recordatorio de este dispositivo que se repita ciertos días con alarma real y
               vibración necesita el reloj del sistema de Android. Tus
@@ -224,35 +250,11 @@
         </div>
 
         <div class="page-card">
-          <div class="rutina-head">
-            <h2>🧭 Mis itinerarios</h2>
-            <span class="roadmap-status rs-live" id="rutina-it-count">0</span>
-          </div>
-          <p class="rutina-hint">
-            Un itinerario es tu rutina de pasos: una secuencia de frecuencias con su duración y,
-            si querés, un horario propio. Con cuenta, se sincronizan entre tus dispositivos; con
-            horario configurado te llega un recordatorio por notificación push a este dispositivo
-            (en la futura app de Android, además, con la alarma del sistema).
-          </p>
-          <p class="rutina-hint" id="rutina-it-sync" hidden></p>
-
-          <ul class="rutina-list" id="rutina-it-list"></ul>
-
-          <div class="rutina-empty" id="rutina-it-empty">
-            <p class="rm-emoji" aria-hidden="true">🗺️</p>
-            <p><strong>Todavía no tenés itinerarios.</strong></p>
-            <p>Creá uno con el botón de abajo: elegí un día, sumá pasos con su horario y guardalo.</p>
-          </div>
-
-          <button type="button" class="cuenta-btn" id="itinerary-open-btn">＋ Crear itinerario</button>
-        </div>
-
-        <div class="page-card">
           <h3>¿Cómo funcionan las alarmas?</h3>
           <ul>
-            <li><strong>En la futura app de Android:</strong> la alarma va a programarla el reloj del sistema de Android (AlarmManager). Va a sonar con la app cerrada, con la pantalla bloqueada y tras un reinicio, con vibración. Necesita el permiso de notificaciones y, para disparar a la hora justa, el de alarmas exactas.</li>
+            <li><strong>En la app de Android:</strong> las alarmas se programan mediante el reloj del sistema (AlarmManager). Con los permisos necesarios, pueden sonar con la app cerrada, la pantalla bloqueada y tras un reinicio.</li>
             <li><strong>En la web/PWA:</strong> el recordatorio de dispositivo suena mientras la página está abierta; para avisos con la pestaña cerrada, usá el respaldo de calendario (Google Calendar o .ics) desde el modal de recordatorios. El horario de un <strong>itinerario</strong> es distinto: lo manda el servidor como notificación push a la hora justa, con o sin la pestaña abierta (necesita permiso de notificaciones activado).</li>
-            <li><strong>Repetición semanal:</strong> en los recordatorios de dispositivo llega con la futura app de Android (reloj del sistema); en los itinerarios funciona en cualquier plataforma con cuenta.</li>
+            <li><strong>Repetición semanal:</strong> Android utiliza las alarmas del sistema; los itinerarios sincronizados funcionan con tu cuenta en cualquiera de las plataformas.</li>
           </ul>
           <p><a class="hero-cta" href="/hoja-de-ruta#alarmas">Ver el estado honesto de las alarmas</a></p>
         </div>
@@ -372,12 +374,11 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="site-brand" href="/">
-            <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+            <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
             Vyneural
           </a>
           <p>
-            Frecuencias binaurales generadas en tiempo real en tu navegador con la
-            Web Audio API. Sin cuentas, sin grabaciones, sin servidores.
+            Frecuencias binaurales generadas en tiempo real en tu dispositivo con Web Audio API. La cuenta y las estadísticas son opcionales; no se graba audio.
           </p>
         </div>
         <div class="footer-col">
@@ -414,6 +415,6 @@
         médico. Usa audífonos: sin ellos no se produce el efecto binaural. No las uses mientras
         conduces o manejas maquinaria.
       </p>
-    </footer>
+    </footer>
   </body>
 </html>

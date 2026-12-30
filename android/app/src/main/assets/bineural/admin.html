@@ -6,20 +6,21 @@
     <title>Admin · Vyneural</title>
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#0b0d1a" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <script type="module" src="./assets/admin-LvdZdm_N.js"></script>
-    <link rel="modulepreload" href="./assets/client-phMsNx2l.js">
-    <link rel="modulepreload" href="./assets/auth-CnC5MWUM.js">
-    <link rel="modulepreload" href="./assets/_commonjsHelpers-_d1bhYXs.js">
-    <link rel="modulepreload" href="./assets/support-ws-client-BH16Spc0.js">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/vyneural-favicon-32.png" />
+    <script type="module" src="./assets/admin-Bhu5Vl9I.js"></script>
+    <link rel="modulepreload" href="./assets/client-BqnjU3_8.js">
+    <link rel="modulepreload" href="./assets/auth-CwSpSy2n.js">
+    <link rel="modulepreload" href="./assets/support-ws-client-3oRjfZ2x.js">
     <link rel="modulepreload" href="./assets/confirm-modal-eBx4xGlb.js">
-    <link rel="stylesheet" href="./assets/client-f5SCmrAN.css">
-    <link rel="stylesheet" href="./assets/admin-Q2U93cZz.css">
+    <link rel="stylesheet" href="./assets/client-BokywxU5.css">
+    <link rel="stylesheet" href="./assets/auth-C53ZFnpQ.css">
+    <link rel="stylesheet" href="./assets/admin-BacHXB4L.css">
+    <link rel="stylesheet" href="./assets/growth-CJCTZOb7.css">
   </head>
   <body class="admin-page">
     <header class="admin-topbar">
       <a class="site-brand" href="/cuenta">
-        <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
         Vyneural admin
       </a>
       <a class="admin-back-link" href="/cuenta">← Volver a mi cuenta</a>
@@ -50,20 +51,64 @@
 
       <div class="admin-grid hidden" id="admin-content">
         <div class="admin-overview">
-          <h1>Panel de administración</h1>
+          <div class="admin-overview-hero">
+            <div class="admin-overview-copy">
+              <span class="admin-eyebrow"><span aria-hidden="true"></span> Centro de control · Vyneural</span>
+              <h1>Panel de administración</h1>
+              <p class="admin-overview-description">Audiencia, ingresos y atención en un solo lugar.</p>
+            </div>
+            <canvas class="admin-ambient" id="admin-ambient" aria-hidden="true"></canvas>
+          </div>
           <nav class="admin-section-nav" aria-label="Secciones del panel">
-            <a href="#cuenta-admin-users-card">Usuarios</a>
-            <a href="#cuenta-admin-coupon-card">Cupones</a>
-            <a href="#cuenta-admin-coupon-sales-card">Ventas por cupón</a>
-            <a href="#cuenta-admin-sales-card">Ventas</a>
-            <a href="#cuenta-admin-accounting-card">Contabilidad</a>
-            <a href="#cuenta-admin-analytics-card">Uso por plataforma</a>
-            <a href="#cuenta-admin-support-card">Soporte</a>
-            <a href="#cuenta-admin-contracts-card">Contratos</a>
-            <a href="#cuenta-admin-google-play-codes-card">Google Play</a>
+            <a href="#cuenta-admin-analytics-card" data-admin-view="growth">Crecimiento</a>
+            <a href="#cuenta-admin-users-card" data-admin-view="users">Usuarios</a>
+            <a href="#cuenta-admin-sales-card" data-admin-view="sales">Ventas y cupones</a>
+            <a href="#cuenta-admin-accounting-card" data-admin-view="accounting">Contabilidad</a>
+            <a href="#cuenta-admin-support-card" data-admin-view="support">Atención al cliente</a>
+            <a href="#cuenta-admin-contracts-card" data-admin-view="operations">Operaciones</a>
           </nav>
         </div>
-        <div class="page-card" id="cuenta-admin-users-card">
+        <div class="page-card admin-accounting-card-full" id="cuenta-admin-analytics-card" data-admin-view="growth">
+          <div class="rutina-head">
+            <h2>Resumen de crecimiento</h2>
+            <p class="admin-overview-description">Mide la audiencia, escucha efectiva y señales de negocio.</p>
+          </div>
+          <form id="admin-analytics-form" class="cuenta-form">
+            <div class="cuenta-form-row">
+              <label>Ventana (días)
+                <select id="admin-analytics-days">
+                  <option value="7">Últimos 7 días</option>
+                  <option value="30" selected>Últimos 30 días</option>
+                  <option value="90">Últimos 90 días</option>
+                </select>
+              </label>
+            </div>
+            <div class="admin-inline-row">
+              <button type="submit" class="cuenta-btn" id="admin-analytics-query">Actualizar</button>
+            </div>
+            <div class="auth-error hidden" id="admin-analytics-error" role="alert"></div>
+          </form>
+          <section id="growth-report" class="admin-growth-report" aria-label="Informe de crecimiento" aria-busy="true"></section>
+          <details class="vy-insight">
+            <summary>Destacar un cupón en Premium web</summary>
+            <p id="promo-state" role="status"></p>
+            <form class="cuenta-form" id="promo-editor">
+              <label>Código activo <input required maxlength="32" name="code"></label>
+              <label>Desde <input type="datetime-local" name="starts" required></label>
+              <label>Hasta <input type="datetime-local" name="ends" required></label>
+              <small>Hora de este dispositivo. Cambia la difusión, sin modificar la validez del código ni las comisiones. Reemplaza la promoción anterior.</small>
+              <button class="cuenta-btn" type="submit">Programar promoción</button>
+              <button class="cuenta-btn" id="remove-promo" type="button">Retirar del escaparate</button>
+            </form>
+          </details>
+          <details class="vy-insight">
+            <summary>Diagnóstico técnico por plataforma</summary>
+            <p class="admin-growth-note">Reportes técnicos registrados por el sistema. No equivalen a visitantes ni a sesiones de escucha consentida.</p>
+            <div id="admin-analytics-summary"></div>
+          </details>
+        </div>
+
+        <div class="page-card" id="cuenta-admin-users-card" data-admin-view="users">
           <div class="rutina-head">
             <h3>👥 Usuarios</h3>
           </div>
@@ -85,7 +130,31 @@
           </div>
         </div>
 
-        <div class="page-card" id="cuenta-admin-coupon-card">
+        <div class="page-card" id="cuenta-admin-sales-card" data-admin-view="sales">
+          <div class="rutina-head">
+            <h3>📊 Ventas</h3>
+          </div>
+          <form id="admin-sales-form" class="cuenta-form">
+            <div class="cuenta-form-row">
+              <label>Desde
+                <input id="admin-sales-from" type="date" />
+              </label>
+              <label>Hasta
+                <input id="admin-sales-to" type="date" />
+              </label>
+            </div>
+            <div class="admin-inline-row">
+              <button type="submit" class="cuenta-btn" id="admin-sales-query">Consultar</button>
+              <button type="button" class="cuenta-btn cuenta-btn-ghost" id="admin-sales-csv">Descargar CSV</button>
+              <button type="button" class="cuenta-btn cuenta-btn-ghost" id="admin-sales-pdf">Descargar informe contable (PDF)</button>
+            </div>
+            <div class="auth-error hidden" id="admin-sales-error" role="alert"></div>
+          </form>
+          <p class="admin-report-period" id="admin-sales-period" role="status"></p>
+          <div id="admin-sales-summary"></div>
+        </div>
+
+        <div class="page-card" id="cuenta-admin-coupon-card" data-admin-view="sales">
           <div class="rutina-head">
             <h3>🛠️ Admin — Cupones</h3>
           </div>
@@ -118,7 +187,7 @@
           <button type="button" class="cuenta-btn cuenta-btn-ghost hidden" id="admin-coupon-show-all">Ver todos</button>
         </div>
 
-        <div class="page-card" id="cuenta-admin-coupon-sales-card">
+        <div class="page-card" id="cuenta-admin-coupon-sales-card" data-admin-view="sales">
           <div class="rutina-head">
             <h3>📈 Ventas por cupón</h3>
           </div>
@@ -138,31 +207,7 @@
           <div id="admin-coupon-sales-summary"></div>
         </div>
 
-        <div class="page-card" id="cuenta-admin-sales-card">
-          <div class="rutina-head">
-            <h3>📊 Ventas</h3>
-          </div>
-          <form id="admin-sales-form" class="cuenta-form">
-            <div class="cuenta-form-row">
-              <label>Desde
-                <input id="admin-sales-from" type="date" />
-              </label>
-              <label>Hasta
-                <input id="admin-sales-to" type="date" />
-              </label>
-            </div>
-            <div class="admin-inline-row">
-              <button type="submit" class="cuenta-btn" id="admin-sales-query">Consultar</button>
-              <button type="button" class="cuenta-btn cuenta-btn-ghost" id="admin-sales-csv">Descargar CSV</button>
-              <button type="button" class="cuenta-btn cuenta-btn-ghost" id="admin-sales-pdf">Descargar informe contable (PDF)</button>
-            </div>
-            <div class="auth-error hidden" id="admin-sales-error" role="alert"></div>
-          </form>
-          <p class="admin-report-period" id="admin-sales-period" role="status"></p>
-          <div id="admin-sales-summary"></div>
-        </div>
-
-        <div class="page-card admin-accounting-card-full" id="cuenta-admin-accounting-card">
+        <div class="page-card admin-accounting-card-full" id="cuenta-admin-accounting-card" data-admin-view="accounting">
           <div class="rutina-head">
             <h3>🧾 Contabilidad Mensual y Control de F29</h3>
           </div>
@@ -255,29 +300,7 @@
           </div>
         </div>
 
-        <div class="page-card admin-accounting-card-full" id="cuenta-admin-analytics-card">
-          <div class="rutina-head">
-            <h3>📊 Uso por plataforma</h3>
-          </div>
-          <form id="admin-analytics-form" class="cuenta-form">
-            <div class="cuenta-form-row">
-              <label>Ventana (días)
-                <select id="admin-analytics-days">
-                  <option value="7">Últimos 7 días</option>
-                  <option value="30" selected>Últimos 30 días</option>
-                  <option value="90">Últimos 90 días</option>
-                </select>
-              </label>
-            </div>
-            <div class="admin-inline-row">
-              <button type="submit" class="cuenta-btn" id="admin-analytics-query">Actualizar</button>
-            </div>
-            <div class="auth-error hidden" id="admin-analytics-error" role="alert"></div>
-          </form>
-          <div id="admin-analytics-summary"></div>
-        </div>
-
-        <div class="page-card admin-support-card-full" id="cuenta-admin-support-card">
+        <div class="page-card admin-support-card-full" id="cuenta-admin-support-card" data-admin-view="support">
           <div class="rutina-head">
             <h3>💬 Soporte</h3>
             <p class="admin-support-summary-line" id="admin-support-summary-line"></p>
@@ -306,6 +329,18 @@
                   <span class="admin-conn-dot is-down" id="admin-support-chat-conn-dot" title="Sincronizando (sin conexión en vivo)" aria-hidden="true"></span>
                 </div>
                 <div class="admin-chat" id="admin-support-chat-messages"></div>
+                <label id="topic-box">Seguimiento
+                  <select id="support-topic" class="cuenta-btn">
+                    <option>Consulta</option><option>Venta</option><option>Pago</option><option>Seguimiento</option><option>Técnico</option>
+                  </select>
+                  <small id="topic-state" role="status"></small>
+                </label>
+                <select id="quick-answer" class="cuenta-btn" aria-label="Insertar respuesta sin enviar">
+                  <option value="">Insertar respuesta…</option>
+                  <option value="¿Qué te gustaría hacer con Premium? Puedo ayudarte a comparar el plan mensual, el anual y el acceso de por vida.">Comparar planes</option>
+                  <option value="¿Compraste desde Android o desde la web? Inicia sesión con tu cuenta original. Si el cobro ya aparece, evita repetirlo mientras lo revisamos.">Recuperar compra</option>
+                  <option value="¿En qué paso se detuvo el pago? Puedes enviarnos el mensaje de error sin incluir datos de tarjeta ni claves.">Problema de pago</option>
+                </select>
                 <form class="cuenta-form admin-support-reply-form" id="admin-support-reply-form">
                   <div class="admin-inline-row">
                     <input type="text" class="admin-support-reply-input" id="admin-support-reply-input" aria-label="Respuesta de soporte" placeholder="Responder…" maxlength="2000" required />
@@ -319,7 +354,7 @@
           </div>
         </div>
 
-        <div class="page-card admin-contracts-card-full" id="cuenta-admin-contracts-card">
+        <div class="page-card admin-contracts-card-full" id="cuenta-admin-contracts-card" data-admin-view="operations">
           <div class="rutina-head">
             <h3>📄 Generador de contratos</h3>
           </div>
@@ -368,7 +403,7 @@
           </div>
         </div>
 
-        <div class="page-card" id="cuenta-admin-google-play-codes-card">
+        <div class="page-card" id="cuenta-admin-google-play-codes-card" data-admin-view="operations">
           <div class="rutina-head">
             <h3>🎟️ Códigos de Google Play</h3>
           </div>
@@ -394,6 +429,6 @@
         </div>
       </div>
     </main>
-
+
   </body>
 </html>

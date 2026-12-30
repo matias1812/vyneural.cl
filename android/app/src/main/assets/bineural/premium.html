@@ -18,7 +18,7 @@
     <meta property="og:title" content="Vyneural Premium" />
     <meta
       property="og:description"
-      content="Frecuencias personalizadas, alarmas e itinerarios para tu rutina diaria. Los 28 presets clásicos del generador siguen siendo gratis, sin cuenta."
+      content="Presets especiales, frecuencias personalizadas, alarmas e itinerarios. Escucha los presets básicos gratis, sin cuenta."
     />
     <meta property="og:url" content="https://www.vyneural.cl/premium" />
     <meta property="og:image" content="https://www.vyneural.cl/og.png" />
@@ -35,8 +35,8 @@
     <meta name="twitter:image" content="https://www.vyneural.cl/og.png" />
 
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/vyneural-favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
 
     <script type="application/ld+json">
       {
@@ -71,22 +71,25 @@
         }
       }
     </script>
-    <script type="module" src="./assets/premium-NCrjOU4V.js"></script>
-    <link rel="modulepreload" href="./assets/client-phMsNx2l.js">
-    <link rel="modulepreload" href="./assets/auth-CnC5MWUM.js">
-    <link rel="modulepreload" href="./assets/marketing-DPaaUnh_.js">
-    <link rel="modulepreload" href="./assets/site-zplMA-vz.js">
-    <link rel="modulepreload" href="./assets/starfield-DUza3iFL.js">
+    <script type="module" src="./assets/premium-CImrK_J_.js"></script>
+    <link rel="modulepreload" href="./assets/client-BqnjU3_8.js">
+    <link rel="modulepreload" href="./assets/auth-CwSpSy2n.js">
+    <link rel="modulepreload" href="./assets/marketing-mmcaP663.js">
+    <link rel="modulepreload" href="./assets/site-BlP7rBh3.js">
+    <link rel="modulepreload" href="./assets/price-celebration-DolIOMjE.js">
     <link rel="modulepreload" href="./assets/confirm-modal-eBx4xGlb.js">
-    <link rel="stylesheet" href="./assets/client-f5SCmrAN.css">
-    <link rel="stylesheet" href="./assets/starfield-BDw0ZYGf.css">
+    <link rel="stylesheet" href="./assets/client-BokywxU5.css">
+    <link rel="stylesheet" href="./assets/auth-C53ZFnpQ.css">
+    <link rel="stylesheet" href="./assets/price-celebration-Bidz55S5.css">
+    <link rel="stylesheet" href="./assets/premium-CQH2J-0B.css">
+    <link rel="stylesheet" href="./assets/growth-CJCTZOb7.css">
   </head>
   <body>
     <canvas id="starfield" aria-hidden="true"></canvas>
 
     <header class="site-nav">
       <a class="site-brand" href="/">
-        <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
         Vyneural
       </a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
@@ -105,40 +108,89 @@
       </nav>
 
       <header class="page-hero">
-        <span class="page-kicker">Vyneural Premium</span>
-        <h1>Llevá tu práctica al día a día.</h1>
+        <span class="page-kicker">✦ Ofertas Vyneural Premium</span>
+        <h1>Tu ritmo, a tu medida.</h1>
         <p class="page-lead">
-          Sin Premium podés escuchar los presets gratis, pero no podés guardar tu propia
-          frecuencia, armar un itinerario con alarmas, ni desbloquear la serie Solfeggio completa o las resonancias Schumann.
-          Con Premium, tu práctica sigue tu rutina.
+          Si ya encontraste una sesión que disfrutas, Premium te permite conservar tus mezclas, explorar frecuencias especiales y organizar tu rutina. Escuchar gratis sigue disponible sin cuenta.
         </p>
+        <div class="premium-journey-actions">
+          <a class="hero-cta" href="#premium-plans">Ver planes Premium</a>
+          <a class="premium-free-link" href="/">Volver a escuchar gratis</a>
+        </div>
       </header>
 
       <div class="page-body">
-        <div class="page-card hidden" id="premium-gate">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-          <h2>Elegí un plan y creá tu cuenta al pagar</h2>
-          <p>
-            Mirá los planes libremente acá abajo. Para comprar necesitás una cuenta
-            (Premium se ata a tu cuenta para que te siga en todos tus dispositivos) — te
-            la pedimos recién al tocar "Comprar", es gratis e instantánea.
-          </p>
-          <div class="cuenta-gate-actions">
-            <button type="button" class="hero-cta" id="premium-login-btn">Iniciar sesión</button>
-            <button type="button" class="hero-cta hero-cta-ghost" id="premium-register-btn">Crear cuenta</button>
-          </div>
-        </div>
-
         <div id="premium-content">
           <div class="page-card hidden" id="premium-active-banner">
             <p id="premium-active-text"></p>
           </div>
 
-          <div class="card-grid" id="premium-plans">
+          <section class="premium-journey" aria-labelledby="premium-journey-title">
+            <h2 id="premium-journey-title">¿Qué cambia con Premium?</h2>
+            <div class="premium-journey-grid">
+              <article>
+                <h3>Gratis · a tu ritmo</h3>
+                <p>26 presets gratuitos, respiración guiada, ambientes, repetir tu última sesión y compartir configuraciones.</p>
+              </article>
+              <article>
+                <h3>Premium · tu biblioteca</h3>
+                <p>Frecuencias especiales, personalización, guardar varias sesiones con su configuración, itinerarios y alarmas.</p>
+              </article>
+            </div>
+            <details class="premium-journey-details">
+              <summary>Todos los planes Premium incluyen lo mismo</summary>
+              <ul>
+                <li>Frecuencias personalizadas y presets Especiales (Solfeggio, Schumann y más).</li>
+                <li>Elección del color de la luz de la cimática.</li>
+                <li>Guardar varias sesiones en tu cuenta para volver a ellas.</li>
+                <li>Itinerarios completos, alarmas ilimitadas y soporte asistido 1 a 1.</li>
+              </ul>
+            </details>
+          </section>
+
+          <aside class="vy-insight" id="coupon-highlight" hidden></aside>
+          <aside class="vy-insight" aria-label="Jam en web">
+            <strong>Jam · Sesiones compartidas</strong>
+            <p>Con Premium puedes iniciar sesiones compartidas e invitar por nombre y código.
+              Las personas invitadas pueden unirse con una cuenta gratuita.</p>
+          </aside>
+          <div class="card-grid" id="premium-plans" tabindex="-1">
             <p class="cuenta-empty">Cargando planes…</p>
           </div>
-
           <div class="auth-error hidden" id="premium-error" role="alert"></div>
+          <details class="vy-insight premium-comparison" id="plan-guide" hidden>
+            <summary id="plan-guide-title">Compara cuánto pagarías según el tiempo de uso</summary>
+            <div class="premium-comparison-content">
+            <div class="premium-comparison-head">
+              <p>Elige el período que quieres cubrir. Verás el total de pagos completos.</p>
+            </div>
+            <label for="plan-months">Períodos mensuales: <span id="plan-months-readout">12</span></label>
+            <input type="range" min="1" max="36" value="12" id="plan-months" aria-describedby="plan-comparison-note">
+            <output id="plan-advice" for="plan-months" aria-live="polite"></output>
+            <div class="premium-comparison-grid" id="plan-comparison-costs">
+              <article data-comparison-plan="monthly"><h3>Mensual</h3><strong data-total></strong><small data-coverage></small></article>
+              <article data-comparison-plan="annual"><h3>Anual</h3><strong data-total></strong><small data-coverage></small></article>
+              <article data-comparison-plan="lifetime"><h3>De por vida</h3><strong data-total></strong><small data-coverage></small></article>
+            </div>
+            <a class="vy-action" id="plan-choice">Ver plan</a>
+            <small id="plan-comparison-note">Precios web actuales; sin cupones ni prorrateos. No inicia una compra ni cancela una renovación.</small>
+            </div>
+          </details>
+          <details class="vy-insight">
+            <summary>¿Dudas antes de elegir un plan?</summary>
+            <p>Mensual y anual se renuevan automáticamente. De por vida se paga una vez. Si ya compraste, inicia sesión con tu cuenta original antes de volver a pagar.</p>
+            <button type="button" class="vy-action" id="plan-help">Hablar con soporte</button>
+          </details>
+        </div>
+
+        <div class="page-card hidden" id="premium-gate">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <h2>Tu cuenta Premium</h2>
+          <p>Crea tu cuenta gratis al elegir un plan y disfruta Premium en todos tus dispositivos.</p>
+          <div class="cuenta-gate-actions">
+            <button type="button" class="hero-cta" id="premium-login-btn">Iniciar sesión</button>
+            <button type="button" class="hero-cta hero-cta-ghost" id="premium-register-btn">Crear cuenta</button>
+          </div>
         </div>
 
         <div class="page-note hidden" id="premium-note-web">
@@ -167,9 +219,10 @@
         </div>
 
         <p class="premium-reassurance" id="premium-trial-note">
-          Los planes Mensual y Anual requieren un método de pago validado (tarjeta guardada) —
-          si activaste un cupón (al registrarte o después, desde tu cuenta), tu primer mes es
-          gratis: cobramos automáticamente el plan elegido recién al terminar el mes de prueba.
+          Los planes Mensual y Anual requieren validar un método de pago.
+          si activaste un cupón (al registrarte o después, desde tu cuenta), revisa allí las
+          condiciones y días de prueba aplicables. El plan elegido se cobra automáticamente al
+          terminar el período de prueba, salvo que canceles la renovación a tiempo.
         </p>
 
         <label class="auth-check" id="premium-consent-field">
@@ -185,7 +238,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="site-brand" href="/">
-            <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+            <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
             Vyneural
           </a>
           <p>

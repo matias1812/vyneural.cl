@@ -1,4 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
-  <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#60a5fa"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="#0b0d1a"/>
+  <g fill="url(#wave)">
+    <rect x="19.25" y="32" width="9.5" height="36" rx="4.75"/>
+    <rect x="32.25" y="21" width="9.5" height="58" rx="4.75"/>
+    <rect x="45.25" y="9" width="9.5" height="82" rx="4.75"/>
+    <rect x="58.25" y="21" width="9.5" height="58" rx="4.75"/>
+    <rect x="71.25" y="32" width="9.5" height="36" rx="4.75"/>
+  </g>
 </svg>

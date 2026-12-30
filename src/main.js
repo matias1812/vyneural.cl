@@ -78,6 +78,8 @@ import { LAST_SESSION_KEY, normalizeSnapshot, encodeSnapshot, decodeSnapshot, sn
 import { wireSessionActions } from './ui/session-actions.js';
 import { wireBreathing } from './ui/breathing.js';
 import { wireAccountInvites } from './ui/account-invite.js';
+import { wireAppReview } from './ui/app-review.js';
+import './ui/app-review.css';
 import { wireSessionJam } from './ui/session-jam.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
 import { initBackendIfConfigured } from './api/integration.js';
@@ -950,6 +952,7 @@ const carrierWarning = document.getElementById('carrier-warning');
 
 let favorites = new Set(sanitizeFavorites(lsGet(LS_FAVS, [])));
 const accountInvites = wireAccountInvites(favorites.size);
+const appReview = wireAppReview();
 
 // ---------------------------------------------------------------- Tarjetas
 // Los estados se organizan por objetivo (Dormir, Meditar, Relajarse…):
@@ -1885,11 +1888,13 @@ function showSessionSummary(s) {
   const intEl = document.getElementById('summary-integrity');
   if (intEl) intEl.textContent = s.integrity || '—';
   accountInvites.showSummary(s.elapsed);
+  appReview.showSummary(s.elapsed);
   summaryModal.classList.remove('hidden');
 }
 
 function closeSessionSummary() {
   if (summaryModal) summaryModal.classList.add('hidden');
+  appReview.close();
 }
 
 if (summaryModal) {

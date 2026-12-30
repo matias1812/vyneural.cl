@@ -35,8 +35,8 @@
     <meta name="twitter:image" content="https://www.vyneural.cl/og.png" />
 
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/vyneural-favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
 
     <script type="application/ld+json">
       {
@@ -49,16 +49,17 @@
         "isPartOf": { "@type": "WebSite", "name": "Vyneural", "url": "https://www.vyneural.cl/" }
       }
     </script>
-    <script type="module" src="./assets/client-phMsNx2l.js"></script>
-    <script type="module" src="./assets/auth-CnC5MWUM.js"></script>
-    <script type="module" src="./assets/marketing-DPaaUnh_.js"></script>
-    <script type="module" src="./assets/site-zplMA-vz.js"></script>
-    <link rel="stylesheet" href="./assets/client-f5SCmrAN.css">
+    <script type="module" src="./assets/client-BqnjU3_8.js"></script>
+    <script type="module" src="./assets/auth-CwSpSy2n.js"></script>
+    <script type="module" src="./assets/marketing-mmcaP663.js"></script>
+    <script type="module" src="./assets/site-BlP7rBh3.js"></script>
+    <link rel="stylesheet" href="./assets/client-BokywxU5.css">
+    <link rel="stylesheet" href="./assets/auth-C53ZFnpQ.css">
   </head>
   <body>
     <header class="site-nav">
       <a class="site-brand" href="/">
-        <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
         Vyneural
       </a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
@@ -90,19 +91,29 @@
       <div class="page-body">
 
         <!-- ═══ El MVP hoy ═══ -->
+        <div class="roadmap-item">
+          <span class="rm-emoji" aria-hidden="true">◎</span>
+          <div class="rm-body">
+            <div class="rm-title">Jam <span class="roadmap-status rs-live">Disponible web</span></div>
+            <p class="rm-desc">Escucha una sesión compartida con la misma configuración en varios dispositivos.
+              Premium permite iniciar Jams e invitar. Cualquier cuenta de Vyneural puede aceptar una invitación.
+              El anfitrión controla la reproducción y puede pasar el control a otra persona.</p>
+          </div>
+        </div>
+
         <h2><span class="h2-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></svg></span>El MVP hoy <span class="roadmap-status rs-live">Disponible</span></h2>
         <p>
-          La versión 1.0.0 (MVP) está funcionando en las tres plataformas con el mismo núcleo
-          científico. Gratis para siempre: la cuenta es opcional y solo sincroniza tus datos.
+          Vyneural funciona en las tres plataformas con el mismo núcleo científico. Los estados clásicos
+          siguen gratuitos; la cuenta es opcional y Premium ofrece funciones adicionales.
         </p>
         <div class="roadmap-item">
           <span class="rm-emoji">🌐</span>
           <div class="rm-body">
             <div class="rm-title">Web y PWA <span class="roadmap-status rs-live">En vivo</span></div>
             <p class="rm-desc">
-              Generador de ondas binaurales en tiempo real con 31 estados, sonidos de ambiente
-              (lluvia, océano, fuego…), temporizador, favoritos e historial. Instalable como PWA
-              y sin necesidad de cuenta.
+              Generador de ondas binaurales en tiempo real con estados clásicos y especiales, sonidos de ambiente
+              (lluvia, océano, fuego…), temporizador, favoritos e historial. Instalable como PWA;
+              los estados clásicos no requieren cuenta.
             </p>
           </div>
         </div>
@@ -302,7 +313,7 @@
                 <li>Generador completo en la web: 31 estados (incluye gamma experimental 60/100 Hz y armónicas de Schumann), ambientes en tiempo real, temporizador, favoritos e historial.</li>
                 <li>APK para Android con audio nativo, controles en pantalla bloqueada, alarmas con la app cerrada y recuperación ante cierres forzados.</li>
                 <li>PWA instalable desde el navegador.</li>
-                <li>Todo sin backend, sin cuentas y sin rastreo.</li>
+                <li>En el lanzamiento inicial: sin backend, sin cuentas y sin rastreo.</li>
               </ul>
               <p class="cl-date">Agosto 2026</p>
             </div>
@@ -380,12 +391,12 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="site-brand" href="/">
-            <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+            <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
             Vyneural
           </a>
           <p>
             Frecuencias binaurales generadas en tiempo real en tu navegador con la
-            Web Audio API. Sin cuentas, sin grabaciones, sin servidores.
+            Web Audio API. Audio generado en tu dispositivo, sin cuenta obligatoria.
           </p>
         </div>
         <div class="footer-col">
@@ -422,6 +433,6 @@
         médico. Usa audífonos: sin ellos no se produce el efecto binaural. No las uses mientras
         conduces o manejas maquinaria.
       </p>
-    </footer>
+    </footer>
   </body>
 </html>

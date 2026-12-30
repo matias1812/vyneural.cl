@@ -308,6 +308,7 @@ function init() {
   listEl = $('comments-list');
   wireForm();
   wireShowAllButton();
+  document.addEventListener('vyneural:comments-updated', loadComments);
   loadCommentsOnBoot();
   document.addEventListener('vyneural:auth', () => {
     renderAuthHint();

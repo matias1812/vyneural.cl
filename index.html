@@ -573,6 +573,33 @@
         </ul>
         <div id="listening-progress"></div>
         <button id="summary-history" class="quick-start">Ver historial</button>
+          <aside id="app-review-card" class="app-review-card" aria-labelledby="app-review-title" hidden>
+            <h4 id="app-review-title" data-review-copy="title">¿Cómo ha sido tu experiencia con Vyneural?</h4>
+            <p data-review-copy="description">Tu opinión, positiva o crítica, nos ayuda a mejorar. Es completamente opcional.</p>
+            <div class="app-review-actions">
+              <a href="https://play.google.com/store/apps/details?id=com.vyneural.bineural" data-review-play data-review-copy="play" class="account-invite-link" rel="noopener">Valorar en Google Play ↗</a>
+              <button type="button" data-review-dismiss data-review-copy="dismiss" class="account-invite-link">Ahora no</button>
+            </div>
+            <button type="button" class="account-invite-button" data-review-expand data-review-copy="expand" aria-controls="app-review-form" aria-expanded="false">Escribir una opinión en Vyneural</button>
+            <form id="app-review-form" hidden>
+              <fieldset>
+                <legend data-review-copy="legend">Tu valoración</legend>
+                <div class="app-review-stars">
+                  <label class="app-review-star"><input type="radio" name="app-review-rating" value="1" aria-label="1 de 5 estrellas" required><span aria-hidden="true">★</span></label>
+                  <label class="app-review-star"><input type="radio" name="app-review-rating" value="2" aria-label="2 de 5 estrellas"><span aria-hidden="true">★</span></label>
+                  <label class="app-review-star"><input type="radio" name="app-review-rating" value="3" aria-label="3 de 5 estrellas"><span aria-hidden="true">★</span></label>
+                  <label class="app-review-star"><input type="radio" name="app-review-rating" value="4" aria-label="4 de 5 estrellas"><span aria-hidden="true">★</span></label>
+                  <label class="app-review-star"><input type="radio" name="app-review-rating" value="5" aria-label="5 de 5 estrellas"><span aria-hidden="true">★</span></label>
+                </div>
+              </fieldset>
+              <label class="app-review-label"><span data-review-copy="comment">Comentario para la web</span><textarea data-review-content minlength="3" maxlength="1000" required></textarea></label>
+              <p data-review-copy="optional">El comentario se usa solo si eliges publicarlo en Vyneural. Google Play abre su propia ficha y tú decides qué compartir allí.</p>
+              <label class="app-review-consent"><input type="checkbox" data-review-consent required><span data-review-copy="consent">Acepto que mi valoración y comentario se publiquen en Vyneural junto al nombre público de mi cuenta (si no tengo nombre de perfil ni usuario, la parte anterior a @ de mi correo).</span></label>
+              <p data-review-auth-hint data-review-copy="hint" hidden>Para publicar en la web necesitas una cuenta con correo verificado. Puedes valorar en Google Play sin usar este formulario.</p>
+              <button type="submit" data-review-submit data-review-copy="publish" class="account-invite-button">Publicar en Vyneural</button>
+            </form>
+            <p data-review-status role="status" aria-live="polite" hidden></p>
+          </aside>
         <aside class="account-invite-card account-invite-summary" data-account-invite="summary" aria-label="Cuenta opcional" hidden>
           <div class="account-invite-copy">
             <strong>Haz que tu próxima sesión sea más fácil</strong>

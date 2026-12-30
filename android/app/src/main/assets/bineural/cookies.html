@@ -35,8 +35,8 @@
     <meta name="twitter:image" content="https://www.vyneural.cl/og.png" />
 
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/vyneural-favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
 
     <script type="application/ld+json">
       {
@@ -48,16 +48,17 @@
         "isPartOf": { "@type": "WebSite", "name": "Vyneural", "url": "https://www.vyneural.cl/" }
       }
     </script>
-    <script type="module" src="./assets/client-phMsNx2l.js"></script>
-    <script type="module" src="./assets/auth-CnC5MWUM.js"></script>
-    <script type="module" src="./assets/marketing-DPaaUnh_.js"></script>
-    <script type="module" src="./assets/site-zplMA-vz.js"></script>
-    <link rel="stylesheet" href="./assets/client-f5SCmrAN.css">
+    <script type="module" src="./assets/client-BqnjU3_8.js"></script>
+    <script type="module" src="./assets/auth-CwSpSy2n.js"></script>
+    <script type="module" src="./assets/marketing-mmcaP663.js"></script>
+    <script type="module" src="./assets/site-BlP7rBh3.js"></script>
+    <link rel="stylesheet" href="./assets/client-BokywxU5.css">
+    <link rel="stylesheet" href="./assets/auth-C53ZFnpQ.css">
   </head>
   <body>
     <header class="site-nav">
       <a class="site-brand" href="/">
-        <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
         Vyneural
       </a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
@@ -81,8 +82,9 @@
         <p class="page-lead">
           Resumen en una frase: Vyneural <strong>no usa cookies de rastreo</strong>. Lo que ves como
           "el aviso de cookies" al entrar es, técnicamente, sobre almacenamiento local del
-          navegador (<code>localStorage</code>) — te lo mostramos igual por transparencia, aunque no
-          sea el mismo mecanismo que una cookie HTTP tradicional.
+          navegador (<code>localStorage</code>) y sobre si nos dejás enviar estadísticas opcionales de
+          uso — te lo mostramos igual por transparencia, aunque no sea el mismo mecanismo que una
+          cookie HTTP tradicional.
         </p>
       </header>
 
@@ -102,6 +104,12 @@
             abierto, si ya viste el aviso de cookies, etc.</li>
           <li><strong>Contenido sin cuenta:</strong> si usás Vyneural sin crear cuenta, tus
             favoritos, alarmas e itinerarios también viven acá, solo en tu dispositivo.</li>
+          <li><strong>Estadísticas de uso (solo si aceptás el aviso):</strong> si elegís
+            "Aceptar estadísticas", guardamos un identificador aleatorio de dispositivo y una cola de
+            eventos de uso pendientes de enviar. Si elegís "Solo lo esencial en esta visita" o "No volver a preguntar" no se genera
+            ningún identificador. Elegir lo esencial en esta visita permite que el aviso aparezca
+            en una visita posterior; la otra opción conserva tu rechazo hasta que abras
+            "Gestionar cookies". En ambos casos, si cambiás de opinión, la cola pendiente se borra.</li>
         </ul>
         <p>
           El detalle completo de qué se guarda y por qué está en la
@@ -112,10 +120,21 @@
         <h2><span class="h2-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>Analítica: sin cookies</h2>
         <p>
           Usamos <strong>Vercel Web Analytics</strong> y <strong>Vercel Speed Insights</strong> para
-          saber cuánta gente visita el sitio y qué tan rápido lo siente — ninguna de las dos usa
-          cookies ni identifica personas concretas, solo agregados (páginas vistas, país
-          aproximado, tipo de dispositivo). Más detalle en la
+          saber cuánta gente visita el sitio y qué tan rápido lo siente, solo tras aceptar
+          el aviso actualizado. No se activan en la app Android nativa ni en páginas privadas;
+          excluimos los parámetros y fragmentos de las URL y los datos de formularios.
+          No usan cookies; los informes muestran agregados (páginas vistas, país aproximado y tipo de dispositivo). Más detalle en la
           <a href="/privacidad#analitica">Política de privacidad</a>.
+        </p>
+        <p>
+          Aparte de eso, si aceptás el aviso enviamos a <em>nuestro propio</em> servidor
+          estadísticas de uso de la app: actividad visible, banda de frecuencia, duración de la sesión,
+          plataforma, fallos técnicos confirmados de inicio de reproducción e interacciones con planes y ayuda, invitaciones visibles y pulsadas para crear cuenta, apertura y envío del formulario, respuesta recibida y acceso exitoso (con el aviso actualizado). No enviamos datos del formulario, correos, audio ni mensajes.
+          Sin cuenta se agrupan por un identificador aleatorio; con sesión iniciada se asocian a tu cuenta.
+          La señal de actividad requiere aceptar el aviso actualizado y no registra páginas visitadas.
+          Tampoco usan cookies, y las podés apagar cuando quieras
+          desde "Gestionar cookies" en el pie de página. El detalle completo está en la
+          <a href="/privacidad">Política de privacidad</a>.
         </p>
 
         <h2><span class="h2-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg></span>Cookies de terceros (Transbank)</h2>
@@ -149,7 +168,7 @@
           <p>
             ¿Preguntas sobre esto? Usá la burbuja 🐞 (abajo a la derecha, en cualquier página)
             para escribirnos.
-            Última actualización: <time datetime="2026-09-13">13 de septiembre de 2026</time>.
+            Última actualización: <time datetime="2026-12-24">24 de diciembre de 2026</time>.
           </p>
         </div>
       </div>
@@ -159,7 +178,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="site-brand" href="/">
-            <span class="brand-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+            <span class="brand-ico"><img src="./icons/icon-192.png" width="34" height="34" alt=""></span>
             Vyneural
           </a>
           <p>

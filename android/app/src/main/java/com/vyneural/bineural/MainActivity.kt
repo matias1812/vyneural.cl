@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity() {
                 if (url.startsWith("http://") || url.startsWith("https://")) {
                     // Para URLs de canje de Google Play, intentar abrir
                     // directamente en la Play Store app (si está disponible).
-                    if (url.startsWith("https://play.google.com/redeem")) {
+                    if (url.startsWith("https://play.google.com/redeem") || url == "https://play.google.com/store/apps/details?id=com.vyneural.bineural") {
                         if (tryOpenInPlayStoreApp(url)) {
                             return true
                         }
