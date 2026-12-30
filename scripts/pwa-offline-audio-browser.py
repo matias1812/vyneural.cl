@@ -36,11 +36,18 @@ with sync_playwright() as p:
     page.wait_for_function("typeof window.__vyneural?.state==='function' && typeof window.__audioProbe==='function'")
     assert page.locator('#play-btn').is_visible()
     assert not page.evaluate("window.__vyneural.state().playing")
-    page.locator('#play-btn').click(timeout=8000)
+    # Browser smooth-scroll can remain queued under simultaneous GPU/CPU work.
+    # Scroll normally to center, require the real hit target, then genuine click.
+    def click_play():
+        play=page.locator('#play-btn')
+        play.evaluate("(el)=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+        page.wait_for_function("()=>{const e=document.querySelector('#play-btn'),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}",timeout=15000)
+        play.click(timeout=15000)
+    click_play()
     page.wait_for_function("window.__vyneural.state().playing && window.__audioProbe().ctx?.state==='running'",timeout=12000)
     t=page.evaluate("window.__audioProbe().ctx.currentTime")
     page.wait_for_function("t=>window.__audioProbe().ctx.currentTime>t+1.0",arg=t,timeout=12000)
-    page.locator('#play-btn').click(timeout=8000)
+    click_play()
     page.wait_for_function("!window.__vyneural.state().playing")
     assert not page.evaluate("localStorage.getItem('vy-measure-device')")
     assert not any('/engagement' in x for x in posts),posts
