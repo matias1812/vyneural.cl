@@ -29,6 +29,8 @@ import com.vyneural.bineural.notifications.NotificationHelper
 import com.vyneural.bineural.permissions.PermissionManager
 import com.vyneural.bineural.util.AuthStore
 import com.vyneural.bineural.util.BineuralLog
+import com.vyneural.bineural.update.PlayAppUpdateCoordinator
+import com.vyneural.bineural.update.UpdateStrings
 
 /**
  * Shell Android (P1): carga la web Vyneural desde assets locales (offline,
@@ -41,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var scheduler: AlarmScheduler
     private lateinit var permissions: PermissionManager
+    private lateinit var appUpdates: PlayAppUpdateCoordinator
     // P4-B — historial MANUAL de páginas: con file:// + shouldOverrideUrlLoading
     // el WebView no acumula historial (canGoBack() siempre false), así que el
     // BACK del sistema salía de la app en vez de volver a la página anterior.
@@ -115,6 +118,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         scheduler = AlarmScheduler(this)
         permissions = PermissionManager(this)
+        appUpdates = PlayAppUpdateCoordinator(this, ::readUpdatePromptLanguage)
         NotificationHelper.ensureChannels(this)
         Diagnostics.bridgeStatus = "PENDING"
 
@@ -267,6 +271,7 @@ class MainActivity : ComponentActivity() {
                 // sí garantiza que el bundle ya se ejecutó, así que repetir la
                 // sincronización acá cierra la carrera sin tocar onResume().
                 syncAuthFromNativeStore()
+                appUpdates.onPageReady()
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -452,10 +457,32 @@ class MainActivity : ComponentActivity() {
         webView.evaluateJavascript(js, null)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (::appUpdates.isInitialized) appUpdates.onWindowFocusChanged(hasFocus)
+    }
+
+    /** Read-only safe-state/language query. No web prompt and no playback changes. */
+    private fun readUpdatePromptLanguage(result: (String?) -> Unit) {
+        fun shellIdle() = ::webView.isInitialized && currentPage == "index" && hasWindowFocus() &&
+            !Diagnostics.immersiveActive && !AudioForegroundService.isRunning(this)
+        if (!shellIdle()) {
+            result(null)
+            return
+        }
+        webView.evaluateJavascript(
+            "try { window.__vyneural?.nativeUpdatePromptLanguage?.() ?? null } catch (_) { null }"
+        ) { value ->
+            val language = value?.removeSurrounding("\"")
+            result(if (shellIdle() && UpdateStrings.supports(language)) language else null)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         webView.onResume()
         LifecycleManager.onResume()
+        appUpdates.onResume()
         // v13 — el id del canal de alarmas depende del acceso a No Molestar, que
         // el usuario concede en una pantalla de AJUSTES del sistema (no hay
         // diálogo in-app, ver NotificationHelper.dndAccessGranted). Al volver de
@@ -513,6 +540,7 @@ class MainActivity : ComponentActivity() {
         super.onPause()
         webView.onPause()
         LifecycleManager.onPause()
+        appUpdates.onPause()
     }
 
     override fun onStop() {
@@ -521,6 +549,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        appUpdates.onDestroy()
         webView.destroy()
         super.onDestroy()
     }

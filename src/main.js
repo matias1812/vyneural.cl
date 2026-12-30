@@ -80,6 +80,8 @@ import { wireBreathing } from './ui/breathing.js';
 import { wireAccountInvites } from './ui/account-invite.js';
 import { wireAppReview } from './ui/app-review.js';
 import './ui/app-review.css';
+import { nativeUpdatePromptLanguage } from './core/native-update-gate.js';
+import { getLanguage as getUpdateLanguage } from './core/language.js';
 import { wireSessionJam } from './ui/session-jam.js';
 // Backend (aditivo, FASE 17): sin VITE_API_URL ni flag local no hace nada.
 import { initBackendIfConfigured } from './api/integration.js';
@@ -3536,6 +3538,17 @@ const moveTrack = (dir) => {
 // cualquier integración/automatización) simplemente no existía ahí, aunque
 // no tiene nada que ver con la Media Session API.
 window.__vyneural = {
+  // Native Play update coordinator can only ask whether the foreground home
+  // is idle. It never changes playback or triggers a web prompt.
+  nativeUpdatePromptLanguage: () => {
+    const overlay = [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], .modal:not(.hidden)')]
+      .some(el => !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+    return nativeUpdatePromptLanguage({
+      playing, sessionStarted: Boolean(sessionStartTime), routine: Boolean(seq), jam: sessionJam.active(),
+      hidden: document.hidden, listening: document.documentElement.classList.contains('vy-listening'),
+      overlay, language: getUpdateLanguage(),
+    });
+  },
   play: () => { if (!playing) resumeSession('api'); return window.__vyneural.state(); },
   pause: () => { if (playing) pauseSession('api'); return window.__vyneural.state(); },
   toggle: () => { if (playing) pauseSession('api'); else resumeSession('api'); return window.__vyneural.state(); },

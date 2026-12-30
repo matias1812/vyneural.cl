@@ -49,20 +49,21 @@
         "isPartOf": { "@type": "WebSite", "name": "Vyneural", "url": "https://www.vyneural.cl/" }
       }
     </script>
-    <script type="module" src="./assets/cuenta-yVtSXrMj.js"></script>
+    <script type="module" src="./assets/cuenta-Cyq5h2XX.js"></script>
     <link rel="modulepreload" href="./assets/client-BqnjU3_8.js">
-    <link rel="modulepreload" href="./assets/auth-CwSpSy2n.js">
+    <link rel="modulepreload" href="./assets/auth-DS5m1E25.js">
     <link rel="modulepreload" href="./assets/marketing-mmcaP663.js">
-    <link rel="modulepreload" href="./assets/site-BlP7rBh3.js">
-    <link rel="modulepreload" href="./assets/session-snapshot-i3b_lgwB.js">
+    <link rel="modulepreload" href="./assets/site-CuQ167_1.js">
+    <link rel="modulepreload" href="./assets/session-snapshot-C-Pbclhb.js">
     <link rel="modulepreload" href="./assets/freq-cover-BTzoMYwR.js">
     <link rel="modulepreload" href="./assets/_commonjsHelpers-Cpj98o6Y.js">
     <link rel="modulepreload" href="./assets/confirm-modal-eBx4xGlb.js">
     <link rel="modulepreload" href="./assets/celebrate-Ccnvwyzo.js">
     <link rel="modulepreload" href="./assets/marketing-ui-COFpFqZ7.js">
-    <link rel="modulepreload" href="./assets/breathing-language-D8-beNdn.js">
+    <link rel="modulepreload" href="./assets/breathing-language-BeDho5Tf.js">
     <link rel="stylesheet" href="./assets/client-BokywxU5.css">
-    <link rel="stylesheet" href="./assets/auth-C53ZFnpQ.css">
+    <link rel="stylesheet" href="./assets/auth-DxcAUBoj.css">
+    <link rel="stylesheet" href="./assets/breathing-language-j9ZFk-ex.css">
     <link rel="stylesheet" href="./assets/cuenta-BUgFSVbA.css">
     <link rel="stylesheet" href="./assets/growth-CJCTZOb7.css">
     <link rel="stylesheet" href="./assets/marketing-Bz0m6mb6.css">
@@ -165,7 +166,13 @@
                     <button type="button" class="cuenta-item-btn" id="cuenta-verify-resend">Reenviar correo de confirmación</button>
                   </div>
 
-                  <p id="cuenta-jam-handle" hidden>Identificador de Jam <strong></strong></p>
+                  <div id="cuenta-jam-handle" class="friend-handle-card" hidden>
+                    <span id="jam-handle-label">Tu identificador de Jam</span>
+                    <strong aria-labelledby="jam-handle-label"></strong>
+                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" id="jam-handle-copy">Copiar</button>
+                    <small id="jam-handle-hint">Comparte solo este nombre y código; no necesitas compartir tu correo.</small>
+                    <small id="jam-handle-status" role="status"></small>
+                  </div>
 
                   <!-- Auto-edición de nombre/email (self-service) — distinto del panel
                        admin (edita OTROS usuarios, ver src/api/admin.js). Oculto hasta
@@ -192,6 +199,27 @@
                     </div>
                   </form>
                 </div>
+                <section class="page-card friends-card" id="cuenta-friends-card" aria-labelledby="friends-title" hidden>
+                  <div class="rutina-head">
+                    <h3 id="friends-title" data-friends-text="title">Amigos</h3>
+                    <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" data-friends-refresh data-friends-text="refresh">Actualizar lista</button>
+                  </div>
+                  <p class="rutina-hint" data-friends-text="description"></p>
+                  <form class="cuenta-form friends-form">
+                    <label for="friends-handle"><span data-friends-text="handle">Nombre y código de Jam</span>
+                      <input id="friends-handle" name="handle" placeholder="Nombre#0000" maxlength="133" required autocomplete="off" autocapitalize="none" spellcheck="false">
+                    </label>
+                    <div class="friends-form-row">
+                      <button type="submit" class="cuenta-btn" data-friends-text="send">Enviar solicitud</button>
+                      <button type="button" class="cuenta-btn cuenta-btn-ghost" data-friends-block data-friends-text="block">Bloquear</button>
+                    </div>
+                  </form>
+                  <p class="rutina-hint" role="status"></p><p class="auth-error" role="alert" hidden></p>
+                  <details data-friends-group="accepted" open><summary><span data-friends-text="accepted">Mis amigos</span><span data-count>–</span></summary><ul></ul></details>
+                  <details data-friends-group="incoming"><summary><span data-friends-text="incoming">Solicitudes recibidas</span><span data-count>–</span></summary><ul></ul></details>
+                  <details data-friends-group="outgoing"><summary><span data-friends-text="outgoing">Solicitudes enviadas</span><span data-count>–</span></summary><ul></ul></details>
+                  <details data-friends-group="blocked"><summary><span data-friends-text="blocked">Bloqueados</span><span data-count>–</span></summary><ul></ul></details>
+                </section>
               </section>
 
               <section class="account-section" id="cuenta-suscripcion" data-account-section aria-labelledby="account-premium-title" hidden>
