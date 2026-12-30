@@ -97,7 +97,7 @@ def open_pick(page,loc,option_value,name):
 
 def header_geometry(page):
     geometry=page.locator('.jam-dialog').evaluate("""d=>{
-      const r=d.getBoundingClientRect(),h=d.querySelector('.session-dialog-head'),
+      const r=d.getBoundingClientRect(),h=d.querySelector('.session-dialog-head'),body=d.querySelector('.jam-dialog-body'),
       hr=h.getBoundingClientRect(),c=h.querySelector('[data-close]'),cr=c.getBoundingClientRect();
       const top=r.top+d.clientTop,left=r.left+d.clientLeft,right=left+d.clientWidth;
       const owns=(x,y)=>h.contains(document.elementFromPoint(x,y));
@@ -105,7 +105,9 @@ def header_geometry(page):
         height:hr.height,scroll:d.scrollTop,background:getComputedStyle(h).backgroundColor,
         hitTop:[owns(left+18,top+3),owns((left+right)/2,top+3),owns(right-18,top+3)],
         closeHit:c.contains(document.elementFromPoint(cr.x+cr.width/2,cr.y+cr.height/2)),
-        closeHeight:cr.height,contentWidth:d.scrollWidth,clientWidth:d.clientWidth};
+        closeHeight:cr.height,contentWidth:d.scrollWidth,clientWidth:d.clientWidth,
+        bodyPadding:parseFloat(getComputedStyle(body).paddingInlineStart),
+        bodyWrapped:d.children.length===2&&body.contains(d.querySelector('[data-config-summary]'))};
     }""")
     assert abs(geometry['headerTop']-geometry['top'])<=2, geometry
     assert abs(geometry['headerLeft']-geometry['left'])<=2, geometry
@@ -113,6 +115,7 @@ def header_geometry(page):
     assert all(geometry['hitTop']) and geometry['closeHit'],geometry
     assert geometry['background']=='rgb(20, 24, 41)',geometry
     assert geometry['closeHeight']>=44 and geometry['contentWidth']<=geometry['clientWidth']+1,geometry
+    assert geometry['bodyWrapped'] and geometry['bodyPadding']>=12,geometry
     return geometry
 
 def check_jam_dialogs(browser):

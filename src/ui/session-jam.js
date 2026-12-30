@@ -21,6 +21,7 @@ export function wireSessionJam({ capture, prepare, unlock, playback, stop, busy,
   dialog.innerHTML = `
     <div class="session-dialog-head"><h2 id="session-jam-title">Jam</h2>
       <button type="button" aria-label="Cerrar" data-close>×</button></div>
+    <div class="jam-dialog-body">
     <p class="session-dialog-description" data-status role="status"></p>
     <p data-own-handle hidden><span data-id-label>Tu identificador:</span> <strong></strong>
       <button type="button" class="cuenta-item-btn cuenta-item-btn-ghost" data-jam-copy>Copiar</button></p>
