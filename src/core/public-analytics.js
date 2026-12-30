@@ -1,6 +1,7 @@
+import { hasStatisticsConsent, STATISTICS_CONSENT_KEYS } from './stats-consent.js';
 // Optional third-party traffic/performance metrics. Separate from Vyneural's
 // first-party playback statistics. Fail closed without explicit current consent.
-export const ANALYTICS_CONSENT_KEY = 'vyneural-cookie-consent-v4';
+export const ANALYTICS_CONSENT_KEY = STATISTICS_CONSENT_KEYS[0];
 const PUBLIC_PATHS = new Set([
   '/', '/index', '/estudiar', '/dormir', '/meditar', '/solfeggio',
   '/que-son-las-ondas-binaurales', '/beneficios', '/como-usar',
@@ -32,8 +33,7 @@ export function safePublicReferrer(referrer, base) {
   } catch { return false; }
 }
 export function hasCurrentAnalyticsConsent(storage) {
-  try { return storage.getItem(ANALYTICS_CONSENT_KEY) === 'accepted'; }
-  catch { return false; }
+  return hasStatisticsConsent(storage,'current');
 }
 export function filterPublicAnalytics(event, { storage, base, referrer }) {
   if (!hasCurrentAnalyticsConsent(storage) || !safePublicReferrer(referrer, base)) return null;

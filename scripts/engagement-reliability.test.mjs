@@ -153,3 +153,18 @@ test('coarse playback-start failure is v4-only, valid-provider-only, zero-second
  window.location.pathname='/';localStorage.setItem(activityConsent,'rejected');localStorage.setItem('vyneural-cookie-consent-v4','rejected');deny();
  assert.equal(playbackStartFailed('audio_web'),false);await tick();assert.equal(requests.length,2);assert.equal(localStorage.getItem(device),null);
 });
+
+test('v4-only and discordant choices measure correctly; cross-tab refusal purges queued data',async()=>{
+ reset();const current='vyneural-cookie-consent-v4';
+ localStorage.setItem(current,'accepted');assert.equal(enabled(),true);
+ activityPing();await tick();assert.equal(requests.at(-1).body[0].kind,'activity_ping');
+ localStorage.setItem(activityConsent,'rejected');localStorage.setItem(consent,'rejected');
+ event();await tick();assert.equal(requests.at(-1).body[0].kind,'heartbeat');
+ const account=randomUUID();setAccessToken(token(account));event();await tick();
+ assert.equal(requests.at(-1).headers.Authorization,'Bearer '+token(account));
+ navigator.onLine=false;event();assert.equal(queue().length,1);
+ localStorage.setItem(consent,'accepted');localStorage.setItem(activityConsent,'accepted');localStorage.setItem(current,'rejected');
+ const e=new Event('storage');Object.defineProperty(e,'key',{value:current});window.dispatchEvent(e);
+ assert.equal(enabled(),false);assert.equal(localStorage.getItem(device),null);assert.equal(localStorage.getItem(diag),null);
+ const sent=requests.length;navigator.onLine=true;event();activityPing();await flush();await tick();assert.equal(requests.length,sent);
+});

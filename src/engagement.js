@@ -1,5 +1,6 @@
 import { getAccessToken, request } from './api/client.js';
 import { secureUuid } from './core/secure-uuid.js';
+import { hasStatisticsConsent, STATISTICS_CONSENT_KEYS } from './core/stats-consent.js';
 
 // First-party usage, only after explicit statistics consent. A device UUID is
 // not an account credential. Never attach queued anonymous events to an account.
@@ -10,9 +11,6 @@ function owner() {
   } catch { return null; }
 }
 const DEVICE_KEY = 'vy-measure-device';
-const CONSENT_KEY = 'vyneural-cookie-consent-v2';
-const ACTIVITY_CONSENT_KEY = 'vyneural-cookie-consent-v3';
-const ACCOUNT_CONSENT_KEY = 'vyneural-cookie-consent-v4';
 const ACCOUNT_KINDS = new Set([
   'signup_invite_shown', 'signup_invite_clicked', 'signup_viewed', 'signup_submitted',
   'signup_acknowledged', 'login_succeeded',
@@ -27,7 +25,7 @@ const key = id => 'vy-measure-v3:' + id + ':queue';
 const oldKey = id => 'vy-measure-v2:' + id + ':queue';
 let busy = false, retryTimer = null, consentGeneration = 0;
 export function enabled() {
-  try {const updated=localStorage.getItem(ACTIVITY_CONSENT_KEY);return updated===null?localStorage.getItem(CONSENT_KEY)==='accepted':updated==='accepted';} catch { return false; }
+  try {return hasStatisticsConsent(localStorage);} catch {return false;}
 }
 function jsonArray(k) {
   try {const v = JSON.parse(localStorage.getItem(k) || '[]');return Array.isArray(v) ? v : [];} catch {return [];}
@@ -166,7 +164,7 @@ export async function flush() {
 function accountSignalAllowed(kind, source) {
   try {
     if (!ACCOUNT_KINDS.has(kind) || !enabled() ||
-        localStorage.getItem(ACCOUNT_CONSENT_KEY) !== 'accepted' ||
+        !hasStatisticsConsent(localStorage,'current') ||
         /(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname || '')) return false;
     const invitation = kind === 'signup_invite_shown' || kind === 'signup_invite_clicked';
     if (invitation ? !INVITE_SOURCES.has(source) : source !== 'account') return false;
@@ -188,7 +186,7 @@ export function accountSignal(kind, source = 'account') {
 function playbackStartFailureAllowed(source) {
   try {
     if (!PLAYBACK_FAILURE_SOURCES.has(source) || !enabled() ||
-        localStorage.getItem(ACCOUNT_CONSENT_KEY) !== 'accepted' ||
+        !hasStatisticsConsent(localStorage,'current') ||
         /(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname || '')) return false;
     return !getAccessToken() || Boolean(owner()); // no misattribution of an invalid token
   } catch { return false; }
@@ -234,12 +232,11 @@ function onConsentChanged(){
 // the new, explicit v3 notice. Never count a hidden/background page as active.
 export function activityPing(){
   try{
-    if(!enabled()||localStorage.getItem(ACTIVITY_CONSENT_KEY)!=='accepted'||document.visibilityState!=='visible')return;
+    if(!hasStatisticsConsent(localStorage,'activity')||document.visibilityState!=='visible')return;
     if(/(?:^|\/)admin(?:\.html)?(?:\/|$)/.test(window.location?.pathname||''))return;
     const who=owner(),now=Date.now(),last=JSON.parse(localStorage.getItem(ACTIVITY_KEY)||'null');
     if(last&&last.owner===who&&now-last.at<300000&&now>=last.at)return;
-    localStorage.setItem(ACTIVITY_KEY,JSON.stringify({owner:who,at:now}));
-    signal('activity_ping','site');
+    if (signal('activity_ping','site')) localStorage.setItem(ACTIVITY_KEY,JSON.stringify({owner:who,at:now}));
   }catch{/* Recording activity must not affect playback. */}
 }
 let activityInitialized=false;
@@ -255,6 +252,13 @@ export function initActivityTracking(){
   activityPing();
 }
 document.addEventListener('vyneural:cookie-consent-changed',onConsentChanged);
+// Consent is shared across tabs on this origin. A withdrawal in one tab must
+// also invalidate in-flight queue bookkeeping and stop new sends elsewhere.
+window.addEventListener('storage', event => {
+  if (event.key !== null && !STATISTICS_CONSENT_KEYS.includes(event.key)) return;
+  onConsentChanged();
+  if (activityInitialized && enabled()) activityPing();
+});
 window.addEventListener('online',flush);
 // MainActivity delivers this explicit native resume callback because a
 // WebView restored from the launcher/task switcher may not emit visibilitychange.
