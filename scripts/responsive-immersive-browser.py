@@ -327,6 +327,25 @@ with sync_playwright() as p:
     if shots: page.locator('.visualizer-wrap').screenshot(path=str(shots/'desktop-star-row.png'))
     page.locator('#fullscreen-btn').click()
     page.wait_for_function('document.body.classList.contains("immersive") && document.querySelector("#breathing-guide").dataset.layout==="row"')
+    # Fullscreen resize can update the pause control one frame ahead of the
+    # guide width. Require settled, hit-testable geometry (not just stale
+    # data-layout=row) before the original assertions, no forced clicks.
+    page.evaluate("window.__testDesktopRow={prior:null,frames:0}")
+    page.wait_for_function("""()=>{
+      const selectors=['#visualizer','#breathing-guide','#breathing-pause','.ov-volume','#play-btn'];
+      const els=selectors.map(s=>document.querySelector(s));
+      const rs=els.map(e=>e.getBoundingClientRect());
+      const [visual,guide,pause,volume,play]=rs;
+      const hit=document.elementFromPoint(pause.x+pause.width/2,pause.y+pause.height/2);
+      const inside=(a,b)=>a.left>=b.left-2&&a.right<=b.right+2&&a.top>=b.top-2&&a.bottom<=b.bottom+2;
+      const state=window.__testDesktopRow,current=rs.flatMap(r=>[r.x,r.y,r.width,r.height]);
+      const stable=state.prior&&current.every((v,i)=>Math.abs(v-state.prior[i])<.5);
+      const valid=inside(pause,guide)&&inside(guide,visual)&&guide.left>=volume.right+8&&guide.right<=play.left-8&&els[2].contains(hit);
+      const transitions=els.some(e=>e.getAnimations().some(a=>a.constructor.name==='CSSTransition'&&a.playState==='running'));
+      state.frames=stable&&valid&&!transitions?state.frames+1:0;
+      state.prior=current;
+      return state.frames>=4;
+    }""",timeout=20000)
     assert_row(); screenshot(page,'desktop-star-fullscreen')
     page.locator('#fullscreen-btn').click();page.wait_for_function('!document.body.classList.contains("immersive")')
     assert page.evaluate('window.__vyneural.state().playing')
