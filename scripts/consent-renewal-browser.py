@@ -17,7 +17,7 @@ flag='vyneural-cookie-no-reminder-v3'
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--mute-audio','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     expect.set_options(timeout=12000)
-    def context(values,platform='web'):
+    def context(values,platform='web',legacyVisit=True):
         ctx=b.new_context(viewport={'width':390,'height':844},locale='es-CL',service_workers='block')
         events=[];sdk=[]
         def intercept(route):
@@ -34,7 +34,7 @@ with sync_playwright() as p:
         page=ctx.new_page();page.goto(url+'/beneficios.html',wait_until='domcontentloaded')
         page.evaluate('values=>Object.entries(values).forEach(([k,v])=>localStorage.setItem(k,v))',values)
         page.close()
-        ctx.add_init_script("sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');" + ("const mm=window.matchMedia.bind(window);window.matchMedia=q=>q.includes('display-mode: standalone')?{matches:true}:mm(q);" if platform=='pwa' else ''))
+        ctx.add_init_script(("sessionStorage.setItem('vyneural-cookie-prompt-visit-v4','1');" if legacyVisit else '')+"localStorage.setItem('ob-quickstart-v1','true');localStorage.setItem('vyneural-welcome-premium-v1','1');" + ("const mm=window.matchMedia.bind(window);window.matchMedia=q=>q.includes('display-mode: standalone')?{matches:true}:mm(q);" if platform=='pwa' else ''))
         return ctx,events,sdk
     def open(ctx,path='/beneficios.html'):
         page=ctx.new_page();page.goto(url+path,wait_until='domcontentloaded');page.wait_for_timeout(1400);return page
@@ -61,6 +61,12 @@ with sync_playwright() as p:
         expect(page.locator('#cookie-banner')).to_be_hidden();assert not events and not sdk
         assert page.evaluate(f'localStorage.getItem({json.dumps(key)})') is None
         ctx.close()
+    # A temporary refusal from an old build does not interrupt the same visit,
+    # but the next browser session can receive the renewed banner.
+    ctx,events,sdk=context({old[0]:'rejected'});page=open(ctx)
+    expect(page.locator('#cookie-banner')).to_be_hidden();assert not events;ctx.close()
+    ctx,events,sdk=context({old[0]:'rejected'},legacyVisit=False);page=open(ctx)
+    expect(page.locator('#cookie-banner')).to_be_visible();assert not events;ctx.close()
     ctx,events,sdk=context({old[0]:'accepted'},'pwa');page=open(ctx)
     expect(page.locator('#cookie-banner')).to_be_visible();assert not events
     page.locator('#cookie-reject').click();page.reload();page.wait_for_timeout(1400);expect(page.locator('#cookie-banner')).to_be_hidden();assert not events

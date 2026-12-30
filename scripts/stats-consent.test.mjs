@@ -21,6 +21,9 @@ test('renewal requires a new explicit v5 choice; durable refusal survives',()=>{
    const old=storage({[key]:'accepted'});
    assert.equal(hasStatisticsConsent(old),false);
    assert.equal(shouldPromptStatistics(statisticsPromptState(old,visit)),true);
+   const temporary=storage({[key]:'rejected'});
+   assert.equal(shouldPromptStatistics(statisticsPromptState(temporary,visit)),false);
+   assert.equal(shouldPromptStatistics(statisticsPromptState(temporary,storage({}))),true);
    const durable=storage({[key]:'rejected',[flag]:'1'});
    assert.equal(shouldPromptStatistics(statisticsPromptState(durable,visit)),false);
  }

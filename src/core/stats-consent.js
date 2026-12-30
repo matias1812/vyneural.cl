@@ -22,7 +22,13 @@ export function statisticsPromptState(storage, visitStorage) {
   // A NEW explicit choice is the only way to override it.
   const noReminder = current===null ? storage.getItem(STATISTICS_NO_REMINDER_KEY)==='1' : current==='rejected_durable';
   const choice = current==='accepted' ? 'accepted' : current==='rejected'||current==='rejected_durable' ? 'rejected' : null;
-  return {choice,noReminder,shownInVisit:visitStorage.getItem(STATISTICS_VISIT_KEY)==='1'};
+  // A temporary legacy refusal stays in force on this same visit. Only prior
+  // acceptance may re-prompt despite an older visit marker; no statistics until
+  // a fresh explicit choice. On the next visit, old refusal can prompt again.
+  const legacyChoice=current===null ? STATISTICS_CONSENT_KEYS.slice(1).map(k=>storage.getItem(k)).find(v=>v!==null) : null;
+  const sameLegacyRefusal=current===null && legacyChoice==='rejected' &&
+    ['vyneural-cookie-prompt-visit-v4','vyneural-cookie-prompt-visit-v3'].some(k=>visitStorage.getItem(k)==='1');
+  return {choice,noReminder,shownInVisit:visitStorage.getItem(STATISTICS_VISIT_KEY)==='1'||sameLegacyRefusal};
 }
 export function writeStatisticsChoice(storage, choice, noReminder=false) {
   if(choice!=='accepted' && choice!=='rejected')return;
