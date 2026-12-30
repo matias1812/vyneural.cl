@@ -1,29 +1,4 @@
-.vy-language-toggle {
-  display: inline-block;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 44px;
-  padding: 0 8px;
-  min-width: 72px;
-  max-width: 104px;
-  width: 94px;
-  color-scheme: dark;
-  flex: none;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: rgba(255,255,255,.04);
-  color: var(--text-dim);
-  /* Inherit the site font stack, including platform fallbacks. */
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.25;
-  cursor: pointer;
-}
-.vy-language-toggle option { background: #18172a; color: #e8ddff; }
-.vy-language-toggle { color: #d8caff; }
-.vy-language-toggle:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.vy-language-toggle { display: inline-block; height: 44px; flex: none; font: inherit; }
 .vy-language-note {
   padding: 3px 12px;
   color: var(--text-dim);

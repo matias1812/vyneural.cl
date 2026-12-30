@@ -902,23 +902,8 @@ body {
 
 #custom-load-freq {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
   font-size: 13.5px;
   font-family: inherit;
-}
-
-/* El <select> cerrado toma el fondo oscuro de arriba, pero la lista
-   desplegada la pinta el sistema operativo/navegador, no esta hoja de
-   estilos — sin esto quedaba blanca por defecto con texto blanco (heredado
-   del select), ilegible salvo al pasar el mouse (el highlight de hover sí
-   se veía). Mismo patrón que .select-row select option. */
-#custom-load-freq option {
-  background: #14162b;
-  color: #fff;
 }
 
 /* Selector de hora propio (solo APK, ver ui/apk-time-picker.js) — reemplaza

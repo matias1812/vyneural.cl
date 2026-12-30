@@ -1,0 +1,165 @@
+/* Shared select skin. Still real HTML selects: labels, required/disabled,
+   form values, change events, keyboard and platform accessibility are unchanged. */
+:root {
+  --vy-select-surface: #181b31;
+  --vy-select-picker: #15182d;
+  --vy-select-border: #464460;
+  --vy-select-accent: #c4b5fd;
+  --vy-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none'%3E%3Cpath d='M2 2l5 5 5-5' stroke='%23c4b5fd' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+/* Leave listboxes, multiselects and OS special widgets alone. The shared
+   appearance is deliberately quiet: the visualizer, not the form, shines. */
+:root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])) {
+  appearance: none;
+  color-scheme: dark;
+  color: #eef0ff;
+  border: 1px solid var(--vy-select-border);
+  border-radius: 10px;
+  background-color: var(--vy-select-surface);
+  background-image: var(--vy-select-chevron);
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  padding: 9px 34px 9px 12px;
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+:root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(:disabled):hover {
+  border-color: #8274b7;
+  background-color: #20233c;
+}
+:root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):focus-visible {
+  outline: 2px solid var(--vy-select-accent);
+  outline-offset: 2px;
+  border-color: var(--vy-select-accent);
+  box-shadow: none;
+}
+:root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):disabled {
+  color: #9aa0c3;
+  background-color: #141628;
+  border-color: #393a50;
+  cursor: not-allowed;
+}
+:root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])) option {
+  background-color: var(--vy-select-picker);
+  color: #eef0ff;
+}
+:root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])) option:disabled {
+  color: #9aa0c3;
+}
+/* Compact controls retain their existing placement and width constraints. */
+:root select.vy-language-toggle {
+  width: 106px;
+  min-width: 0;
+  max-width: 106px;
+  padding: 8px 26px 8px 10px;
+  background-position: right 8px center;
+  font-size: 12px;
+  font-weight: 650;
+  color: #e0d7ff;
+}
+:root .apk-time-picker select {
+  padding: 7px 20px 7px 7px;
+  background-position: right 5px center;
+  background-size: 10px 7px;
+}
+:root .apk-time-picker select.apk-time-hour,
+:root .apk-time-picker select.apk-time-minute { width: 4.5em; }
+:root .apk-time-picker select.apk-time-ampm { width: 5em; }
+@media(max-width:360px) {
+  :root select.vy-language-toggle { width: 94px; max-width: 94px; }
+}
+/* Progressive enhancement: supported browsers customize the open native
+   picker too. No JS listbox or widget replacement. Older browsers keep
+   their OS menu with its own full accessibility and touch behavior.
+   Keep time selectors native to avoid changing Android alarm semantics. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select),
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select)::picker(select) {
+    appearance: base-select;
+  }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select) {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline-end: 12px;
+    background-image: none;
+  }
+  :root select.vy-language-toggle:not([multiple]):not([size]) { padding-inline-end: 9px; gap: 5px; }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select)::picker-icon {
+    content: '';
+    display: block;
+    inline-size: 14px;
+    block-size: 9px;
+    background: var(--vy-select-chevron) center / contain no-repeat;
+    margin-inline-start: auto;
+    flex: none;
+    transition: transform .16s ease;
+  }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select):open::picker-icon {
+    transform: rotate(180deg);
+  }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select)::picker(select) {
+    background: var(--vy-select-picker);
+    color: #eef0ff;
+    border: 1px solid #5a527a;
+    border-radius: 12px;
+    padding: 5px;
+    margin-block: 5px;
+    min-width: min(anchor-size(width), calc(100vw - 24px));
+    max-width: min(440px, calc(100vw - 24px));
+    max-height: min(52dvh, 340px);
+    overflow-y: auto;
+    box-shadow: 0 16px 32px #030411aa;
+  }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select) option {
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    line-height: 1.35;
+    font-weight: 500;
+    gap: 9px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    align-items: center;
+  }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select) option:checked {
+    background: #343052;
+    color: #f3eeff;
+    font-weight: 650;
+  }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select) option::checkmark {
+    color: var(--vy-select-accent);
+  }
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select) option:not(:disabled):is(:hover,:focus-visible) {
+    background: #423a64;
+    outline: 1px solid #9380cf;
+    outline-offset: -1px;
+  }
+  :root select.vy-language-toggle:not([multiple]):not([size])::picker(select) { min-width: min(164px, calc(100vw - 24px)); font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])) { transition: none; }
+  @supports selector(::picker-icon) {
+    :root select::picker-icon { transition: none; }
+  }
+}
+@media (forced-colors: active) {
+  :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])) {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: 12px;
+  }
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    :root :is(select:not([multiple]):not([size]), select[size="1"]:not([multiple])):not(.apk-time-picker select) {
+      appearance: auto;
+      display: revert;
+      background-image: none;
+    }
+  }
+}
+

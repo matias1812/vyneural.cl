@@ -1,6 +1,7 @@
 import { getLanguage, getLanguagePreference, setLanguage, onLanguageChange, tr, translateText } from '../core/language.js';
 import { knownTranslation } from '../core/language-catalog.js';
 import './language-ui.css';
+import './select-theme.css';
 
 // Each entry is a reference to initial, authored markup (or an explicitly
 // passed trusted UI template). No MutationObserver, no scanning of user
@@ -136,7 +137,8 @@ export function initLanguageUI() {
     toggle.value=getLanguagePreference();
     toggle.dataset.active=active;
     const autoOption=toggle.options[0];
-    autoOption.textContent=tr('Automático','Automatic')+' · '+active.toUpperCase();
+    autoOption.textContent='Auto · '+active.toUpperCase();
+    autoOption.setAttribute('aria-label',tr('Automático','Automatic')+' · '+active.toUpperCase());
     autoOption.lang=active;
     toggle.setAttribute('aria-label',tr('Idioma','Language'));
     toggle.setAttribute('title',tr('Idioma','Language'));
