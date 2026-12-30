@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceReviewPreference, normalizeReviewPreference, publicReviewPayload, REVIEW_COOLDOWN_MS, PLAY_REVIEW_URL } from '../src/core/app-review.js';
 const now = 1800000000000;
-const next = (state, seconds, time = now, native = true) => advanceReviewPreference(state, { elapsedSeconds: seconds, now: time, native });
-test('native only, two meaningful completed sessions', () => {
-  assert.equal(next(null, 120, now, false).state.count, 0);
+const next = (state, seconds, time = now) => advanceReviewPreference(state, { elapsedSeconds: seconds, now: time });
+test('web and native share the same two meaningful completed sessions', () => {
+  assert.equal(next(null, 0).state.count, 0);
   assert.equal(next(null, 119).state.count, 0);
   assert.equal(next(null, Infinity).state.count, 0);
   const first = next(null, 120);

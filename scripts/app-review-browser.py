@@ -65,7 +65,7 @@ try:
         play=page.locator("[data-review-play]")
         form=page.locator("#app-review-form")
         button=page.locator("[data-review-submit]")
-        page.evaluate("fixture.native=false; review.showSummary(300)")
+        page.evaluate("fixture.native=true; review.showSummary(119)")
         expect(card).to_be_hidden()
         page.evaluate("fixture.native=true; review.showSummary(120)")
         expect(card).to_be_hidden()
@@ -74,6 +74,7 @@ try:
         expect(play).to_have_attribute("href",link)
         expect(play).to_be_visible()
         expect(form).to_be_hidden()
+        expect(play).to_have_attribute("target","_self")
         page.locator("[data-review-expand]").click()
         expect(form).to_be_visible()
         for rating in range(1,6):
@@ -103,7 +104,7 @@ try:
         assert page.evaluate("fixture.clicks.length")==0
         page.evaluate("setReviewLanguage('en')")
         expect(play).to_contain_text("Review on Google Play")
-        page.screenshot(path=str(root.parent/"vyneural-review-success.png"),animations="disabled")
+        page.screenshot(path=str(root.parent/"vyneural-review-expanded-native-success.png"),animations="disabled")
         play.click()
         assert page.evaluate("fixture.clicks")==[link]
         page.evaluate("review.close(); fixture.now+=31*86400000; review.showSummary(500)")
@@ -114,12 +115,40 @@ try:
         expect(play).to_be_visible()
         page.locator("[data-review-expand]").click()
         expect(button).to_be_disabled()
-        page.screenshot(path=str(root.parent/"vyneural-review-mobile.png"),animations="disabled")
+        page.screenshot(path=str(root.parent/"vyneural-review-expanded-native-mobile.png"),animations="disabled")
         page.locator("[data-review-dismiss]").click()
         page.evaluate("review.showSummary(500)")
         expect(card).to_be_hidden()
+        # Independent desktop browser fixture (no Android bridge).
+        desktop=browser.new_context(viewport={"width":1280,"height":800})
+        desktop.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
+        web=desktop.new_page()
+        web.on("pageerror",lambda error:errors.append(str(error)))
+        web.goto(origin+"/fixture")
+        web.wait_for_function("window.review")
+        web.evaluate("fixture.native=false; review.showSummary(119); review.showSummary(120)")
+        expect(web.locator("#app-review-card")).to_be_hidden()
+        web.evaluate("review.showSummary(120)")
+        expect(web.locator("#app-review-card")).to_be_visible()
+        wp=web.locator("[data-review-play]")
+        expect(wp).to_have_attribute("href",link)
+        expect(wp).to_have_attribute("target","_blank")
+        expect(wp).to_have_attribute("rel","noopener noreferrer")
+        web.locator("[data-review-expand]").click()
+        web.get_by_role("radio",name="2 de 5 estrellas").check()
+        web.locator("[data-review-content]").fill("Prueba web sin filtro")
+        web.locator("[data-review-consent]").check()
+        web.locator("[data-review-submit]").click()
+        expect(web.locator("[data-review-status]")).to_contain_text("Ya se publicó")
+        expect(wp).to_be_visible()
+        assert web.evaluate("fixture.posts")==[{"rating":2,"content":"Prueba web sin filtro"}]
+        assert web.evaluate("fixture.clicks.length")==0
+        web.screenshot(path=str(root.parent/"vyneural-review-desktop-success.png"),animations="disabled")
+        wp.click()
+        assert web.evaluate("fixture.clicks")==[link]
+        desktop.close()
         assert not errors,errors
-        print("BROWSER PASS: native gate, threshold, neutral all stars and Google Play, public consent, unverified, failure, success, translation, cooldown, mobile viewport")
+        print("BROWSER PASS: web AND native, threshold, neutral all stars and Google Play, public consent, unverified, failure, success, translation, cooldown, mobile viewport")
         browser.close()
 finally:
     server.shutdown()

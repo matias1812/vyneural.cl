@@ -148,13 +148,15 @@ export function wireAppReview({
   return {
     showSummary(elapsedSeconds) {
       close();
-      if (!isNative() || busy) return false;
+      if (busy) return false;
       const previous = readPreference();
       if (!previous) return false;
-      const next = advanceReviewPreference(previous, { elapsedSeconds: Number(elapsedSeconds), now: now(), native: true });
+      const next = advanceReviewPreference(previous, { elapsedSeconds: Number(elapsedSeconds), now: now() });
       // If durable preference cannot be stored, don't risk repeated prompts.
       if (!next.show && next.state.finished) return false;
       if (!writePreference(next.state) || !next.show) return false;
+      link.target = isNative() ? '_self' : '_blank';
+      link.rel = 'noopener noreferrer';
       root.hidden = false;
       render();
       return true;

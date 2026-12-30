@@ -11,9 +11,9 @@ export function normalizeReviewPreference(raw) {
   return { count, lastShown, finished: raw?.finished === true };
 }
 
-export function advanceReviewPreference(raw, { elapsedSeconds, now, native }) {
+export function advanceReviewPreference(raw, { elapsedSeconds, now }) {
   const state = normalizeReviewPreference(raw);
-  if (!native || state.finished || !Number.isFinite(elapsedSeconds) || elapsedSeconds < REVIEW_MIN_SECONDS ||
+  if (state.finished || !Number.isFinite(elapsedSeconds) || elapsedSeconds < REVIEW_MIN_SECONDS ||
       !Number.isFinite(now) || now <= 0) return { state, show: false };
   state.count = Math.min(REVIEW_MIN_SESSIONS, state.count + 1);
   const show = state.count >= REVIEW_MIN_SESSIONS && (!state.lastShown || now - state.lastShown >= REVIEW_COOLDOWN_MS);
