@@ -339,7 +339,9 @@ with sync_playwright() as p:
     ctx,page,errs,traffic=fresh(b,1280,800,fallback=False,desktop=True,reduced=True)
     screenshot(page,'desktop-nav')
     initial=configure_play(page); wall=page.evaluate('window.__sessionLog.startWall')
-    page.locator('#fullscreen-btn').click()
+    # Playing starts near the lower controls; move the upper control clear
+    # of the sticky desktop navigation using normal scroll and real hit test.
+    scroll_control(page,'#fullscreen-btn').click()
     page.wait_for_function("document.body.classList.contains('immersive')")
     assert page.locator('#breathing-cursor').evaluate("e=>getComputedStyle(e).display==='none'")
     assert page.locator('#breathing-guide').get_attribute('data-renderer')=='svg'
