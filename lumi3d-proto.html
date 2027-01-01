@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>LUMI 3D · prototipo aislado</title>
+  <!--
+    PROTOTIPO AISLADO DE VALIDACIÓN VISUAL. No es parte de la app.
+    No está declarado en rollupOptions.input de vite.config.js, así que
+    `npm run build` lo ignora y nunca llega a dist/ ni a la APK.
+  -->
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #110d23;      /* clear (.007,.005,.024) del kit pasado por film()+gamma */
+      --panel: #171233;
+      --text: #d7d2f0;
+      --muted: #8d86b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 28px 16px 48px;
+    }
+    body[data-bg="dark"] { --bg: #06050f; }
+    body[data-bg="transparent"] {
+      --bg: #ffffff;
+      background-image:
+        linear-gradient(45deg, #ccc 25%, transparent 25%),
+        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ccc 75%),
+        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+    h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: .04em; }
+    .note { color: var(--muted); max-width: 62ch; text-align: center; margin: 0; }
+    #stage {
+      display: grid;
+      place-items: center;
+      /* Sin fondo propio: el canvas es transparente y debe componer contra la
+         página, igual que harán los WebP recortados que reemplaza. */
+    }
+    canvas { display: block; }
+    #hud {
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid #2a2252;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 11.5px;
+      white-space: pre-wrap;
+      text-align: center;
+    }
+    .controls {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: var(--panel);
+      border: 1px solid #2a2252;
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+    label { display: flex; gap: 7px; align-items: center; color: var(--muted); }
+    input[type="range"] { width: 190px; }
+    a { color: #9a8ff0; }
+    .links { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  </style>
+</head>
+<body>
+  <h1>LUMI 3D · prototipo aislado</h1>
+  <p class="note">
+    Geometría y animación portadas del kit <code>LUMI_V7_Editable</code>
+    (<code>escena.py</code>, <code>movimiento.py</code>, <code>luz.glsl</code>,
+    <code>optica.glsl</code>) a three.js. Personaje completo: cabeza, los seis
+    abanicos de plumas y el halo, con bloom y viñeta del post-proceso original,
+    y la máquina de estados completa (dormir/meditar/estudiar/energía/saludo/
+    despedida/despertar) re-faseada de las tomas reales del kit.
+  </p>
+
+  <div id="stage"><canvas id="lumi-canvas"></canvas></div>
+  <div id="hud">iniciando…</div>
+
+  <div class="controls">
+    <label>órbita <input type="range" id="orbit" min="-40" max="40" value="0" step="1" /></label>
+    <label><input type="checkbox" id="auto-orbit" /> auto</label>
+  </div>
+
+  <p class="note" style="margin-top:4px">
+    <strong>Estados</strong> — <code>?state=</code> fija uno saltándose la
+    prioridad (para verificarlos uno por uno); <code>?goal=</code> y
+    <code>?playing=1</code> son las entradas reales del producto y SÍ pasan por
+    la jerarquía <em>saludo &gt; objetivo &gt; dormida &gt; sonando &gt; idle</em>.
+  </p>
+  <div class="links">
+    <a href="?state=idle&amp;size=420">idle</a>
+    <a href="?state=dormir&amp;size=420">dormir</a>
+    <a href="?state=meditar&amp;size=420">meditar</a>
+    <a href="?state=estudiar&amp;size=420">estudiar</a>
+    <a href="?state=energia&amp;size=420">energía</a>
+    <a href="?state=saludo&amp;size=420">saludo</a>
+    <a href="?state=despedida&amp;size=420">despedida</a>
+    <a href="?state=despertar&amp;size=420">despertar (transición)</a>
+    <a href="?demo=4&amp;size=420">demo: cicla todos</a>
+  </div>
+  <div class="links">
+    <a href="?size=420">libre 420px (jerarquía viva)</a>
+    <a href="?size=300">libre 300px</a>
+    <a href="?size=140">140px (tamaño widget)</a>
+    <a href="?goal=concentrarse&amp;playing=1&amp;size=420">goal=concentrarse + sonando</a>
+    <a href="?mode=shot3&amp;size=560">toma 3 del kit (comparación 1:1)</a>
+    <a href="?state=idle&amp;size=420&amp;bloom=0">sin bloom</a>
+    <a href="?state=idle&amp;size=420&amp;post=0">sin post</a>
+    <a href="?state=idle&amp;size=420&amp;part=head">solo cabeza</a>
+    <a href="?state=idle&amp;size=420&amp;bg=transparent">fondo transparente</a>
+  </div>
+
+  <script type="module" src="/src/lumi3d-proto/main.js"></script>
+</body>
+</html>

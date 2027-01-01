@@ -19,6 +19,7 @@
     "@vercel/speed-insights": "^2.0.0",
     "jspdf": "4.2.1",
     "jspdf-autotable": "5.0.9",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "three": "^0.188.0"
   }
 }

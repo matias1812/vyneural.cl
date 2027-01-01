@@ -208,6 +208,7 @@ Historial de sesiones|Session history
 Tu práctica del día y las últimas sesiones|Today's practice and recent sessions
 Chat de soporte|Support chat
 Disponible también en pantalla completa|Also available in fullscreen
+La mascota del reproductor, reacciona a la sesión activa|The player's mascot, it reacts to the active session
 Frecuencia 1 ·|Frequency 1 ·
 Cerebro · latido|Brain · beat
 Frecuencia 2 ·|Frequency 2 ·

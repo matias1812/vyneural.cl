@@ -1,0 +1,162 @@
+/* LUMI — mascota del reproductor. Visible siempre que el toggle del menú ⋯
+   esté activo (ver wireLumi() en lumi.js — ya no depende de pantalla
+   completa, pedido explícito del usuario). La posición (--lumi-x/--lumi-y)
+   la calcula lumi.js anclada al canvas real del visualizador
+   (getBoundingClientRect + ResizeObserver), no un offset fijo al viewport —
+   un offset fijo colisionaba con el texto de sesión y el botón Compartir en
+   el layout de escritorio (confirmado en vivo). */
+.lumi {
+  /* left/top reales los calcula lumi.js (measure(), ResizeObserver sobre el
+     propio canvas del visualizador) — un offset fijo al viewport colisionaba
+     con el texto de la sesión y el botón Compartir en layouts de escritorio
+     (confirmado en vivo). Anclarse al canvas se adapta a cualquier layout. */
+  position: fixed;
+  left: 0;
+  top: 0;
+  transform: translate(var(--lumi-x, -200px), var(--lumi-y, -200px));
+  z-index: 50;
+  width: 84px;
+  height: 84px;
+  display: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.lumi.is-enabled { display: block; }
+.lumi.is-offscreen { display: none; }
+
+/* El "orbe": las dos capas de pose (crossfade) comparten exactamente el
+   mismo recorte circular con borde difuminado hacia transparente — el PNG
+   fuente conserva el fondo real del render (no hay canal alfa disponible,
+   ver PLAN.md H0), así que el efecto de "medallón flotante" lo hace esta
+   máscara, no el archivo. */
+.lumi-orb {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  filter: drop-shadow(0 6px 18px rgba(8, 10, 26, 0.55));
+  transform: translateZ(0);
+  will-change: transform;
+}
+.lumi-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 92%);
+  mask-image: radial-gradient(circle, #000 58%, transparent 92%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.lumi-face.is-active { opacity: 1; }
+
+/* Capa 3D (ui/lumi-3d-view.js, chunk cargado con import() dinámico). El canvas
+   vive DENTRO del mismo `.lumi` que el sprite, así hereda sin duplicar nada el
+   anclado al canvas del visualizador (--lumi-x/--lumi-y), el ocultado por
+   scroll (.is-offscreen) y los breakpoints de tamaño de más abajo. El tamaño
+   real en px lo pone three.js como estilo en línea (renderer.setSize), que
+   coincide siempre con el lado del `.lumi`.
+   Sin drop-shadow a propósito (el sprite 2D sí lleva): un filter sobre un
+   canvas que se redibuja cada fotograma obliga a rerasterizar la sombra en
+   cada frame, y el bloom del propio post-proceso ya le da presencia. */
+.lumi-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+/* El relevo: el canvas aparece y el sprite se va, en la misma transición. La
+   clase la pone lumi-3d-view.js recién cuando el 3D YA pintó su primer
+   fotograma (dos rAF después de montarlo), nunca antes — si no, se vería un
+   hueco transparente donde estaba el orbe. */
+.lumi.is-3d .lumi-3d { opacity: 1; }
+.lumi.is-3d .lumi-orb { opacity: 0; transition: opacity 0.55s ease; }
+/* Salida del 3D al apagar el toggle del menú ⋯. A diferencia del sprite, aquí
+   hay un GESTO de verdad debajo (`despedida` de lumi3d-proto/states.js: una
+   reverencia de 1.7 s), así que la salida dura lo que dure ese gesto y no al
+   revés: la duración llega desde JS en `--lumi-exit-ms` (lumi-mascot.js la lee
+   del propio motor), y el 1700ms de aquí es solo el respaldo si por lo que sea
+   no llegara. Los mismos ms se usan para el display:none del sprite
+   (setLeaveMs en lumi.js) y para parar el bucle — los tres tienen que ir
+   juntos. */
+.lumi.is-exiting-3d .lumi-3d {
+  animation: lumi-leave-3d var(--lumi-exit-ms, 1700ms) ease-in forwards;
+}
+/* El desvanecido entra RECIÉN al final, no repartido por todo el gesto: el
+   arco principal de la reverencia termina a ~0.9 s y asienta hasta ~1.55 s
+   (ver la definición del estado), así que hasta el 62% se ve entera y el
+   último tramo es el que se la lleva. Con una curva pareja de 1.7 s la
+   reverencia se vería a media opacidad justo cuando es más legible. */
+@keyframes lumi-leave-3d {
+  0%, 62% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.72); opacity: 0; }
+}
+
+/* Respiración: solo mientras no hay otro gesto en curso (ver lumi.js, que
+   quita esta clase durante gestos cortos para no competir con ellos). */
+.lumi-orb.is-breathing { animation: lumi-breathe 4.2s ease-in-out infinite; }
+@keyframes lumi-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+
+/* Seguir cursor: rotación/traslación acotada aplicada vía custom properties
+   desde JS (nunca más de unos pocos grados/píxeles — un gesto, no un giro). */
+.lumi-orb.is-looking {
+  transform: translate(var(--lumi-look-x, 0px), var(--lumi-look-y, 0px)) rotate(var(--lumi-look-r, 0deg));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Gesto de saludo (hover/tap): un salto corto y asimétrico, no un loop. */
+.lumi-orb.is-greeting { animation: lumi-greet 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
+@keyframes lumi-greet {
+  0% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.12) rotate(-6deg); }
+  60% { transform: scale(0.97) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* Despedida: se achica y desvanece antes de desmontarse (al apagar el
+   toggle del menú ⋯ — un display:none instantáneo no deja ver nada). */
+.lumi-orb.is-leaving { animation: lumi-leave 0.7s ease-in forwards; }
+@keyframes lumi-leave {
+  to { transform: scale(0.6); opacity: 0; }
+}
+
+/* Entrada: al reactivar el toggle. Asimétrica a propósito (no es solo el
+   inverso exacto de is-leaving) — llega "flotando", no simplemente crece. */
+.lumi-orb.is-entering { animation: lumi-enter 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes lumi-enter {
+  0% { transform: scale(0.4) translateY(10px); opacity: 0; }
+  60% { transform: scale(1.06) translateY(-2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lumi-orb.is-breathing { animation: none; }
+  .lumi-orb.is-looking { transition: none; transform: none; }
+  .lumi-orb.is-greeting, .lumi-orb.is-leaving, .lumi-orb.is-entering { animation-duration: 0.01ms; }
+}
+
+/* Pantallas angostas / landscape bajo: LUMI se reduce un poco (lumi.js remide
+   el canvas en el mismo resize y recalcula --lumi-x/--lumi-y para el tamaño
+   nuevo, mismo criterio que los breakpoints de site.css ~2770-2869).
+   76 px, no los 60 px heredados del medallón 2D: aquel era un círculo con una
+   cara dentro y se leía bien pequeño, pero el personaje 3D tiene alas
+   extendidas que a 60 px se volvían una mancha. Verificado en vivo a 390×844
+   y 844×390 comparando 60/72/76/84: a 76 px las alas vuelven a leerse, sigue
+   entero dentro del canvas del visualizador y no toca .ov-share/.ov-volume en
+   ninguna de las dos orientaciones (es measure() quien lo coloca, así que al
+   crecer sube, no invade los controles). */
+@media (max-width: 560px), (orientation: landscape) and (max-height: 640px) {
+  .lumi { width: 76px; height: 76px; }
+}
+
+/* Menú ⋯: ítem con icono alternable (mostrar/ocultar). */
+.more-item[data-action="lumi"] .ico-off { display: none; }
+.more-item[data-action="lumi"][aria-pressed="false"] .ico-on { display: none; }
+.more-item[data-action="lumi"][aria-pressed="false"] .ico-off { display: inline; }

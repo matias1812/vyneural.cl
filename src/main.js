@@ -106,6 +106,7 @@ import { automaticOfferEligible } from './core/funnel-eligibility.js';
 import { setSessionActive, idleForWelcome } from './session-promotion.js';
 import { isPremiumUser, invalidatePremiumCache, openPremiumRequired } from './ui/premium-gate.js';
 import { initLampColor } from './ui/lamp-color.js';
+import { wireLumi } from './ui/lumi-mascot.js';
 // Alarmas en la nube (P6-FEAT-001): la alarma del generador se sincroniza al
 // backend cuando hay sesión, para que el scheduler server-side pueda enviar
 // el Web Push a la hora exacta (app cerrada). Best-effort: un fallo nunca
@@ -961,6 +962,13 @@ initLampColor({
   onError: showToast,
 });
 
+// LUMI — mascota del reproductor, visible siempre que su toggle del menú ⋯
+// esté activo. `ui/lumi-mascot.js` elige el motor por su cuenta (3D real por
+// import() dinámico cuando el hardware da, sprite 2D mientras carga y como
+// respaldo permanente); la API que se usa aquí abajo es la misma en los dos
+// casos y el reproductor no distingue cuál está vivo.
+const lumi = wireLumi();
+
 // ---------------------------------------------------------------- Portadora
 // La portadora (f1) es ortogonal al estado: el estado define el Δf (latido)
 // y la portadora define la frecuencia base. Así cualquier combinación es
@@ -1190,6 +1198,7 @@ function selectState(state, { restoreNative = false } = {}) {
   const leavingFixed = selected.fixedTone && !state.fixedTone;
   if (enteringFixed) fixedTonePrevious = { carrier, wave: selectedWave, condition: expCondition, volume: volumeLevel, changedVolume: restoreNative };
   selected = state;
+  lumi.setGoal(goalOf(state).id);
   if (enteringFixed) {
     carrier = 'estandar'; selectedWave = 'sine';
     if (!restoreNative) setVolume(Math.min(volumeLevel, FIXED_TONE_INITIAL_LEVEL), { fixedEntry: true });
@@ -3830,6 +3839,7 @@ function updateStatus() {
   if (dotL) dotL.style.setProperty('--c', LANE_LEFT_COLOR);
   if (dotR) dotR.style.setProperty('--c', LANE_RIGHT_COLOR);
   statusState.textContent = playing ? tUI('● Reproduciendo','● Playing') : tUI('○ En pausa','○ Paused');
+  lumi.setPlaying(playing);
   breathingGuide.sync();
   syncImmersiveTimer();
   updateMediaSession();
@@ -3854,12 +3864,21 @@ function closeMoreMenu() {
   if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
 }
 
+function syncLumiMenuItem(value = lumi.isEnabled()) {
+  const item = moreMenu?.querySelector('[data-action="lumi"]');
+  if (!item) return;
+  item.setAttribute('aria-pressed', String(value));
+  item.querySelector('[data-lumi-label]').firstChild.textContent = value
+    ? tUI('Ocultar LUMI', 'Hide LUMI') : tUI('Mostrar LUMI', 'Show LUMI');
+}
+
 if (moreBtn && moreMenu) {
   moreBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const open = moreMenu.classList.contains('hidden');
     moreMenu.classList.toggle('hidden', !open);
     moreBtn.setAttribute('aria-expanded', String(open));
+    if (open) syncLumiMenuItem();
   });
   moreMenu.addEventListener('click', (e) => {
     const item = e.target.closest('.more-item');
@@ -3894,6 +3913,8 @@ if (moreBtn && moreMenu) {
       // módulo que hay detrás ya no es el reporte de bugs por FormSubmit).
       if (window.__bugReport) window.__bugReport.open();
       else console.warn('[vyneural] support-chat no inicializado');
+    } else if (action === 'lumi') {
+      syncLumiMenuItem(lumi.toggleEnabled());
     }
   });
   document.addEventListener('click', (e) => {
